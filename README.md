@@ -360,3 +360,65 @@ SIM.start({ err: 0.22, react: 0.55 }); SIM.run(200000)   // devolve a wave em qu
 - **"A CASA CAIU"**: entra com uma pancada grave e pesada e um tranco na tela.
 - **Ajustes da abertura**: o fundo do loadout ficou quase opaco (só o loadout em destaque) e ele abre sem o "tchan" dramático, que agora toca junto com o "DEFENDA SUA CASA". Durante o loadout fica em silêncio; a música do jogo começa do início junto com a abertura, e recomeçar a partida (ESC → recomeçar ou R) também volta a faixa do início. Dentro de casa o jacaré e a arma não aparecem; saindo, só pelo vão da porta.
 - **Música de game over** com volume maior (ganho 2,6x sobre o volume da música).
+
+## Açu albino, cerca e testes (rodada 'albino')
+
+- **Açu albino**: o segundo Açu (wave 21) e os seguintes são albinos (sprites novos em `sprites/boss/anim/albino-*`, retrato e cauda próprios). Comparado ao primeiro: 2x vida, 2x dano, 35% mais rápido e o rugido chama 9 rushers (em vez de 5). Furioso, pisca em vermelho.
+- **Caudas**: até 2 por partida (uma por Açu), cada uma libera um item diferente da cauda (sorteados no começo). Sem arrancar nenhuma, nenhum item. Cada Açu derrotado mostra mais um item na loja, bloqueado até pegar a cauda.
+- **Inimigo básico**: anda de costas (subindo) e de frente (descendo), tem quadro de hit e animação de morte; o corpo fica no chão uns segundos e some. Com chapéu, capacete, colete ou dinamite ele continua de lado.
+- **Gelo e fogo**: o inimigo não fica congelado/lento e queimando ao mesmo tempo; vale o efeito que pegou por último.
+- **Cerca menos META**: menos vida (50 → 200 por nível, era 60 → 300), mais cara (70/140/230/340/470) e conserto mais caro. Só 4 cercas no meio de cada lado (as diagonais e os cantos ficam abertos). Cada nível do cercado dá +3% de chance de rusher com dinamite (até 17%). No máximo, o botão e a lista mostram CONSERTAR.
+- **Recarga**: não dá para atirar no meio da recarga (clique seco). O golpe ainda cancela.
+- **Loja**: item bloqueado fica com o ícone apagado, um "?" grande, a faixa BLOQUEADO e o requisito em vermelho ("? PRECISA: ...").
+- **Nuvens**: poucas sombras de nuvens passam pelo mapa com o vento (mais fechadas na chuva, quase somem à noite).
+- **Muitos dentes**: no máximo 60 no chão (os mais antigos voam sozinhos até você), um "+N" só quando vários são pegos juntos, som e anel sem estourar e sem brilho quando há muitos.
+
+## Ajustes de UI e balanceamento (rodada 'r2')
+
+- **Boca de Ouro**: +37% de dentes (nerf de 25%; era +50%). **Arrancador**: +5% por carta (era +6%). **Olhar Voraz**: +7% de crítico (era +10%).
+- **Escopeta**: o crítico é sorteado uma vez por disparo (todos os chumbos juntos), não por chumbo.
+- **Lança-chamas**: +55% de dano, gasta 40% mais combustível e a reserva é 300 (arma especial). O range de lança-chamas ronda mais longe (fica atrás da cerca) e o jato dele alcança mais.
+- **Relógio de Bolso** não para o Açu.
+- **Loja**: no horda só aparece a arma escolhida no loadout (para melhorar); armas novas não são vendidas. Novo item **AMOLAR** (aba armas, 5 níveis): +20% de dano e +5% de alcance no corpo a corpo por nível. Seta de "tem mais embaixo" vermelha. Ícone novo das placas de metal.
+- **Casa**: não se cura mais de graça quando o Bill chega (só pagando CURAR CASA). Depois do Açu albino a casa não é curada e as cercas não são reconstruídas (só no primeiro Açu).
+- **Primo Antony caiu**: aviso no canto superior esquerdo por 4 s.
+- **UI**: a tela de SUPER UPGRADE não mistura carta comum (se sobram menos de 3 supers, aparecem menos); o Açu albino aparece albino na apresentação e no game over; o fogo do "o que te destruiu" é pixel art; o inventário diminui os ícones para caber tudo e as relíquias em pixel art aparecem; o corpo do inimigo básico fica mais escuro e termina deitado inteiro.
+- **Cenário**: sprites novos das 3 árvores do pântano; neblina removida e menos nuvens.
+- **Firefox**: o primo Antony (e o título do menu) usavam `ctx.filter` a cada quadro, que é bem lento no Firefox; agora a cor é calculada uma vez e guardada.
+
+## Armas mais pesadas (rodada 'r3')
+
+- **Cadência bem menor**: escopeta 0,42 → 0,65 s; uzi 0,09 → 0,15 s no nível 1 (duas uzis 0,05); revólver 0,22 → 0,38 s no nível 1.
+- **Jacaré básico com 60 de vida** (era 30): 3 tiros de revólver (22 de dano no nível 1) ou 4 de uzi (16 no nível 1).
+- **Escopeta**: 8 de dano por chumbo (era 10).
+- **Revólver**: alcance de ~560 px (não cruza mais o mapa; magnum um pouco mais) e atravessa 2 inimigos (era 3).
+- **Uzi**: estilhaço pequeno no acerto (35% do dano em quem está colado no alvo) e sprite novo da bala (`sprites/itens/bala-uzi.png`).
+
+- **Escopeta bombada**: depois de cada tiro ela é bombeada (`sprites/jogador/escopeta-bombada.gif`, com som de telha) antes do próximo tiro ficar disponível; a escopeta serrada não bombeia.
+
+## Biomas: o pântano muda a cada 20 waves (rodada 'biome')
+
+A luta com o Açu (waves 21, 41, 61, 81) é a última do bioma antigo. Quando ela termina (depois das cartas, ou ao entrar em casa na visita do Bill), o jacaré vai sozinho para casa; com a tela preta aparece o que aconteceu lá fora ("enquanto você dormia... uma terrível tempestade inundou a região", "a seca chegou e o pântano inteiro pegou fogo", "das cinzas, algo estranho fez a mata renascer", "uma névoa amaldiçoada cobriu o pântano"), o mapa é remontado e, ao sair, aparece "O PÂNTANO MUDOU" com o nome do bioma. As faixas ficam 1-21, 22-41, 42-61, 62-81 e 82+. Partida nova volta ao primeiro.
+
+| Waves | Bioma | Como fica |
+|---|---|---|
+| 1-20 | Pântano | grama e árvores normais, sem lagoas |
+| 21-40 | Cheia | 24 lagoas grandes que se juntam (mais água que grama) com água própria (`sprites/cenario/agua-cheia-*`: mais clara na margem, bem escura no fundo; a água não anima, só os reflexos claros deslizam de leve por cima), árvores saindo de dentro da água (o pé do tronco some na água; a marola contorna o tronco: metade atrás, metade na frente) e várias delas perto da margem com juncos em volta, sem pedras, muito mais lama e barro, terra da clareira molhada com manchas de barro, muitas vitórias-régias, menos mato, 2,5x vagalumes, chove 2,6x mais |
+| 41-60 | Queimada | sem água, chão seco e marrom, árvores carbonizadas e 55% mortas (só o tronco), pedras queimadas próprias (`pedra-queimada-*`), brasas e cinzas no ar, de vez em quando uma árvore volta a pegar fogo, nunca chove |
+| 61-80 | Pântano místico | paleta azulada/lilás, 3x mais vagalumes (azuis) |
+| 81-100 | Pântano assombrado | cinza-esverdeado e escuro, névoa, 4 lápides (recoloridas) e 4 galões radioativos próprios (um pouco menores) (`lapide-*`, `galao-radioativo-*`; os galões brilham à noite), árvores mortas |
+
+Depois da wave 100 continua no assombrado. Fora os sprites próprios, a cor do cenário é aplicada por código sobre os sprites atuais (em cache). Os inimigos ficam com os sprites normais em todos os biomas (por enquanto).
+
+**Painel dev**: seção "CENÁRIO" com um botão para cada bioma (troca na hora e a próxima wave continua nele).
+
+## Ajuste das armas (rodada 'r4')
+
+- Escopeta: 0,50 s entre tiros e 10 de dano por chumbo. Uzi: 0,12 s no nível 1 (duas uzis 0,045 s) e 10 de dano (+2 por nível). Revólver: 0,31 s no nível 1 e 23 de dano (+4 por nível), atravessa 2, alcance de ~780 px (era 560).
+- Jacaré básico com 50 de vida.
+- Ícone das placas de metal na loja no tamanho certo.
+
+## Ajustes (rodada 'r5')
+
+- Revólver: 25 de dano no nível 1. Uzi: 0,10 s entre tiros no nível 1 (duas uzis 0,04 s).
+- Golpes na cauda do Açu para arrancar: katana 6, faca 5, machado 4.
