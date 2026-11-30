@@ -422,3 +422,213 @@ Depois da wave 100 continua no assombrado. Fora os sprites próprios, a cor do c
 
 - Revólver: 25 de dano no nível 1. Uzi: 0,10 s entre tiros no nível 1 (duas uzis 0,04 s).
 - Golpes na cauda do Açu para arrancar: katana 6, faca 5, machado 4.
+
+## Ranking online (Supabase)
+
+- **1 score por jogador.** No fim da primeira partida do JOGAR (depois da sequência do game over) aparece "ENTRE NO RANKING" pedindo um apelido (3 a 16 letras, números, espaço, `_ . -`; não pode repetir). Dá para pular ("AGORA NÃO") e registrar numa próxima partida.
+- Depois de registrado, cada game over envia a partida sozinho; o servidor só troca o score se for melhor (wave, depois abates, depois menor tempo) e mostra a posição ("NOVO RECORDE!" ou a marca que continua).
+- Menu: botão **RANKING** com o top 50 e a sua posição (destacada, ou embaixo se estiver fora do top).
+- Identidade: um token aleatório fica no `localStorage` do navegador (`gs_token`) e o apelido em `gs_nick`; o banco guarda só o hash do token. Trocar de navegador = jogador novo.
+- `isRegistered()` diz se o jogador já tem apelido (para desbloqueios futuros).
+- Banco: rode `supabase/schema.sql` no SQL Editor do projeto. A tabela `players` fica trancada (RLS sem políticas); o jogo só usa as funções `submit_score`, `get_leaderboard` e `get_me`, que validam o apelido, números impossíveis (wave 1-500, abates até 400 por wave, no mínimo 5 s por wave) e um envio a cada 15 s.
+- A URL e a chave publishable do Supabase ficam no `index.html` (são públicas por natureza). Nunca colocar a service_role/secret key no jogo.
+
+## Armas novas na loja (rodada 'armas')
+- Ícones das armas **sem as mãos** na loja e no HUD (`sprites/armas/icone-*.png`); na mão do jogador as armas continuam com as mãos.
+- 7 armas novas aparecem **bloqueadas** na aba ARMAS e liberam de 10 em 10 waves. Cada uma tem 5 níveis (caros e fortes), munição própria (enche no reabastecimento) e 3 cartas exclusivas.
+
+| Wave | Arma | Jeito | Cartas exclusivas |
+|---|---|---|---|
+| 10 | Rifle | dano alto e preciso, atravessa 5, lento, pente de 5 | Calibre Pesado, Carregador Extra, Bala de Aço |
+| 20 | Besta | 1 flecha por vez, atravessa todos, dano médio | Flecha Tripla, Flecha Incendiária, Corda Tensa |
+| 30 | Tommy Gun | rápida, dano fraco, espalha médio, atravessa 2 | Tambor de 100, Calibre .45, Mão Firme |
+| 40 | Magnum | dano massivo, lentíssima, 4 balas, perfura todos, coice gigante | Bala Explosiva, Cilindro Extra, Cão Leve |
+| 50 | Lança-granadas | lenta, 4 granadas, explode uma área, coice forte | Pólvora Extra, Bomba Cacho, Tambor Giratório |
+| 60 | Arma alien | feixe reto que acerta tudo na linha, lenta, dano médio | Sobrecarga, Feixe Largo, Raio Duplo |
+| 70 | Minigun | dano médio, rapidíssima (gira até a velocidade máxima), coice crescente | Rolamento Novo, Cinta Longa, Cano Reforçado |
+
+- O lança-chamas continua igual (cauda do Açu).
+- Teclas 1–9 agora escolhem pela ordem das armas que você tem.
+
+## Painel dev em abas e balanço das armas novas (rodada 'dev')
+- Painel dev (0806) agora em abas: JOGO (wave, Bill, trapaças), CARTAS, INIMIGOS (inclui o chefão), ARMAS (armas, corpo a corpo, cauda), DEFESA, MUNDO (cenário e eventos). A wave vai até 120.
+- Explosões (granada, dinamite etc.) agora acertam o Jacaré Açu: a distância conta até a borda do corpo dele, não até o centro.
+- Armas novas mais fortes (elas chegam tarde, quando os jacarés já têm mais vida), nível 1:
+
+| Arma | Dano | Intervalo |
+|---|---|---|
+| Rifle | 110 | 0,65 s |
+| Besta | 80 | recarga 0,6 s |
+| Tommy Gun | 13 | 0,075 s |
+| Magnum | 320 | 1,1 s |
+| Lança-granadas | 120 (área 120) | 0,85 s |
+| Arma alien | 80 | 0,6 s |
+| Minigun | 14 | até 0,045 s |
+
+## Rangeds, armadura e painel dev (rodada "range")
+
+- Os jacarés ranged não usam mais uzi, duas uzis nem lança-chamas: só revólver, dois revólveres ou escopeta.
+- A chance de escopeta subiu de 5% para 16%.
+- Os jacarés não nascem mais de capacete nem de colete (o Antony continua com o equipamento dele).
+- No painel dev, aba INIMIGOS, cada botão de invocar mostra a miniatura do inimigo com a arma.
+
+## Sprites novos dos inimigos: dano e morte (rodada "sheets")
+
+- Rusher, range e healer ganharam as cores novas das sheets (o rusher agora é laranja); pernas, piscada e braços do healer foram recoloridos junto.
+- Rusher, range, healer e tank têm quadro de dano (2 quadros, ao levar tiro ou explosão) e sprite de morte; o elite ganhou o sprite de morte.
+- Arquivos: `sprites/inimigos/<tipo>/<tipo>-hit-1.png`, `<tipo>-hit-2.png`, `<tipo>-morte.png` e `elite/elite-morte.png`.
+- Quem morre queimado (fogo, lança-chamas) ou explodido deixa o corpo bem mais escuro, carbonizado. Vale para o básico também.
+
+## Inimigos da CHEIA (rodada "cheia")
+
+A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempre param de aparecer e cada um dá lugar a um novo:
+
+| Antes | Agora | O que faz |
+|---|---|---|
+| básico | **Croc** | básico mais forte (85 de vida, mordida 8) |
+| tank | **Armoured** | 300 de vida, capacete (120) e colete (160) que levam o tiro antes, com metade do dano; golpe corpo a corpo vai direto nele |
+| range | **Shielded** | tronco de 1000 de vida na frente: segura todo o dano e nenhuma bala atravessa; acerte por trás, com fogo ou veneno |
+| healer | **Bomber** | corre com dinamite e explode casa, cerca e Antony; morto antes, explode nos jacarés |
+| rusher | **Dasher** | muito rápido, mordiscadas a cada 0,35 s, pula para o lado e desvia de ~45% dos tiros |
+| elite | **Crusher** | raro como o elite, 520 de vida, esmaga a casa (55 de dano), não recua e não tem quadro de dano; solta presente |
+
+- Sprites em `sprites/inimigos/cheia/`.
+- O corpo caído agora fica sempre com a cabeça para longe da casa.
+- No painel dev (aba INIMIGOS) dá para invocar os 6 novos em qualquer cenário.
+
+### Ajustes da CHEIA (rodada "cheia 2")
+
+- O cenário novo recomeça as estreias: as primeiras waves só têm crocs. Nas waves 5, 10, 15 e 19 do cenário (26, 31, 36 e 40) estreia um inimigo novo, com apresentação, em ordem sorteada. O Crusher entra como o elite, a partir da 10ª wave do cenário, também com apresentação. Os inimigos antigos ficam só no pântano, e eventos de inimigos antigos não acontecem mais lá.
+- Croc: 110 de vida e velocidade 95.
+- Dasher: velocidade 270. Quando o jogador atira, os dashers por perto dão um dash para o lado (60%, com recarga). Andam em zigue-zague, dão uma mordida e fogem antes de voltar.
+- Tronco do Shielded: cada tiro absorvido mostra "0". Só dá para acertar o Shielded por trás.
+- Sprites: o tronco e o braço do Crusher ficam na frente das pernas, e as pernas do Bomber ficaram embaixo do corpo.
+- (cheia 3) O Crusher e o Shielded com tronco tinham pernas já desenhadas no corpo e ganhavam outro par por cima. Essas pernas saíram do corpo, e as de todos os inimigos da CHEIA foram reposicionadas embaixo da barriga.
+- (cheia 3) O esmagamento do Crusher termina com um par de braços só. O Dasher esquiva agachado de lado. O Shielded ficou maior (escala 5).
+
+## A Cuca: chefão da CHEIA (rodada "cuca")
+
+- Nas waves de chefão da CHEIA em diante (31, 41...), quem vem é a Cuca no lugar do Açu. Sprites em `sprites/boss/cuca/`.
+- Ela fica parada com o caldeirão de um lado da casa e faz um ciclo:
+  1. **Mexe o caldeirão e ri.** O caldeirão fica verde ou roxo, e a cor decide o próximo ataque.
+  2. **Magia.** No verde, solta 3 leques de 5 bolas no jogador e, no fim, uma bola grande na casa. No roxo, solta um anel de 12 bolinhas e 2 bolas grandes que perseguem o jogador.
+  3. Depois de 3 magias, **cai tonta sobre o caldeirão** por 5,5 s. É a única hora em que leva dano, e leva 50% a mais.
+  4. Acorda, some numa fumaça e aparece do outro lado da casa.
+- Fora do tonto ela é imune a tudo, inclusive explosões, fogo e veneno. O tiro bate num escudo mágico, mostra "0" e não atravessa.
+- Com menos de metade da vida, fica **furiosa**: mexe mais rápido, cai tonta depois de 2 magias e solta mais bolas.
+- Tem 4200 de vida, +50% a cada volta.
+- As bolas empurram e atordoam o jogador e tiram vida da casa, da cerca e do Antony.
+- Painel dev, aba JOGO: botão "bossfight (Cuca)".
+- As estreias da CHEIA mudaram de 5, 10, 15, 19 para 5, 11, 15, 19, para não cair na wave da Cuca.
+
+### Ajustes da Cuca (rodada "cuca 2")
+
+- Só vem de noite: as waves de chefão da CHEIA em diante (31, 41...) agora são noturnas.
+- Fica longe da casa e se move pulando com o caldeirão até outro ponto. Cada pulo derruba as árvores e os tufos embaixo dela.
+- O caldeirão, a varinha e as bolas brilham forte em verde ou roxo, principalmente à noite.
+- Menos bolas por magia:
+  - Verde: 2 leques de 3 bolas no jogador e uma grande na casa.
+  - Roxo: anel de 8 bolas e uma grande que persegue o jogador.
+- As bolas só empurram o jogador: não atordoam e não tiram vida, nem no treino.
+- Para interromper a magia: depois de começar a magia ela mostra um "!" e "GOLPEIE!". Um golpe corpo a corpo nesse momento a deixa tonta por 5 s, e é aí que ela leva dano (50% a mais).
+- 2ª fase (menos de metade da vida): só magias roxas, sem escudo (tiro também machuca) e bem mais rápida para mexer, lançar e pular.
+
+### Cuca: wave 21, música e ataques novos (rodada "cuca 3")
+
+- A Cuca reveza com o Açu nas waves de chefão. Ela vem nas waves 21, 41, 61..., sempre de noite; o Açu fica com 11, 31, 51...
+- Música própria na luta: `musica/cuca.mp3`.
+- **Pulos:** cada pouso sacode bastante a tela e atordoa o jogador que estiver a até ~210 px.
+- **Verde:** é o mesmo ataque de antes (2 leques de 3 bolas no jogador e uma grande na casa), mas agora ela lança bem de longe da casa. A bola atordoa o jogador por 1,5 s.
+- **Roxo, fogos perseguidores:** ela lança 3 fogos, um de cada vez:
+  - um pequeno e rapidíssimo;
+  - um médio;
+  - um grande e lento.
+
+  Eles não acertam a casa enquanto perseguem o jogador. Se um pegar o jogador, ele fica tonto por 2,4 s, a Cuca ri e os fogos que sobraram passam a mirar a casa.
+- **Caldeirão:** durante a magia, os tiros no caldeirão contam, e uma barra embaixo dele mostra a vida. Com 800 de dano, a magia é cancelada (somem as bolas e os fogos dela) e a Cuca fica tonta por 2,2 s.
+- **Indicador de golpe:** quando dá para interromper a magia, aparece em cima dela o ícone da arma corpo a corpo com "GOLPE!" piscando.
+
+### Cuca: ajustes (rodada "cuca 4")
+
+- O velho Bill agora também joga a caixa de munição durante a luta da Cuca quando a munição acaba.
+- Brilho das magias, do caldeirão e da varinha bem mais fraco.
+- Ícone próprio na barra do chefão (`sprites/boss/cuca/icone.png`) e sprite próprio na apresentação e na tela de game over (`sprites/boss/cuca/apresentacao.png`).
+- A Cuca é desenhada por cima da grama.
+- O atordoamento funciona como o da cauda do Açu: o jogador é empurrado e fica parado, com as estrelinhas na cabeça e "ATORDOADO!". Duração:
+  - pouso perto: 1,2 s;
+  - bola verde: 1,5 s;
+  - fogo roxo: 2,4 s.
+- A Cuca tonta mostra as mesmas estrelinhas.
+- O caldeirão agora tem 400 de vida durante a magia.
+
+### Cuca: sons, sequência e desempenho (rodada "cuca 5")
+
+- **Desempenho no pulo:** cada pouso derruba no máximo 1 árvore e 3 tufos, com menos poeira e uma onda de choque menor. O tremor da tela continua forte.
+- **Fogos roxos:** mais lentos (pequeno 400, médio 260, grande 160) e com mais dano na casa (12, 20 e 32).
+- **Brilho:** cores mais saturadas (verde e roxo) e menos clarão branco.
+- **Sons novos:**
+  - magia: subida mágica com brilhinho, mais grave na roxa;
+  - Cuca tonta: um "boing" descendo com sininhos;
+  - pouso do pulo: baque grave com o caldeirão batendo.
+- **Sequência:**
+  1. Fim da wave 20: o Bill aparece.
+  2. Ao entrar em casa, toca uma risada maligna e aparece "uma risada maligna ecoa no pântano...".
+  3. O jogador sai ainda de noite e começa a luta com a Cuca.
+  4. Depois da luta e das cartas, o jogador volta para casa e o cenário troca.
+  5. No texto da inundação tocam chuva forte e dois trovões.
+
+## Chefões como interlúdio (rodada "interlúdio")
+
+- O chefão não conta como wave. O jogador vê: waves 1–10, Açu, 11–20, Cuca (troca de cenário), 21–30, Açu, 31–40, Cuca...
+- Por dentro, o chefão ocupa um número a cada 11 (`BOSS.every = 11`). `dispWave(n)` é o número mostrado no HUD, nos banners, no game over, no ranking e no desbloqueio das armas.
+- Estreias de inimigos, noite e visitas do Bill seguem o número mostrado (5, 10, 15, 20).
+- Durante o chefão o HUD mostra "CHEFÃO".
+- Depois da Cuca:
+  - o título é "A CUCA FOI DERROTADA";
+  - depois da carta, o jogador vai direto para casa, ainda de noite e sem o Bill;
+  - o cenário troca e começa a wave 21.
+- Música da Cuca 50% mais alta.
+- A apresentação dela dura 2,4 s e o sprite ficou menor.
+
+### Cerca, tronco e croc (rodada "cerca")
+
+- **Cerca nível 2+:** fecha também as 4 diagonais da clareira com 3 cercas em cada uma (16 → 28 cercas). Ao subir para o nível 2, as novas já aparecem.
+- **Tronco do Shielded:** não toma mais dano. Pela frente segura tudo (tiro, golpe e explosão) e mostra "0". Para matar o Shielded, só acertando por trás ou com fogo e veneno.
+- **Croc:** velocidade de 95 para 86.
+
+### Música, cerca 3, armas e ranking no menu (rodada "menu")
+
+- **Música:**
+  - menu: a música da história;
+  - tela da história: sem música;
+  - campo de treinamento: a música principal antiga (`gator-shooter-theme.mp3`).
+- **Cerca nível 3+:** fecha a clareira inteira, cercando toda a borda (16 → 28 → 44 cercas).
+- **Armas novas:** o dano é multiplicado pelo crescimento de vida dos jacarés na wave em que a arma desbloqueia:
+
+  | Arma | Wave | Multiplicador |
+  |---|---|---|
+  | Rifle | 10 | 1,16 |
+  | Besta | 20 | 1,38 |
+  | Tommy | 30 | 1,60 |
+  | Magnum | 40 | 1,82 |
+  | Granada | 50 | 2,45 |
+  | Alien | 60 | 3,95 |
+  | Minigun | 70 | 5,70 |
+
+- **Ranking:** saiu do menu como botão. Agora é uma tabela com o top 10 no canto superior direito do menu, atualizada a cada minuto; o seu apelido aparece em verde. A janela de ranking no fim da partida continua igual.
+
+### Menu "Beware Gators!" e braços da Cuca (rodada "menu 2")
+
+- **Nome:** o logo do menu agora é "Beware Gators!" (`sprites/interface/logo-beware-gators.png`), e a aba do navegador usa o mesmo nome.
+- **Fundo do menu:** a casa aparece com uma defesa sorteada: cerca nível 1 a 3, torreta ou minas.
+- **Cenário do menu:** é sorteado a cada vez:
+
+  | Cenário | Chance |
+  |---|---|
+  | Pântano | 60% |
+  | Cheia | 20% |
+  | Queimada | 2% |
+  | Pântano místico | 15% |
+  | Pântano assombrado | 3% |
+
+- **Cuca:** na magia, a mão segura a varinha na altura do peito (antes o braço passava na frente da boca). O ícone ao lado da vida ficou cerca de 30% menor.
