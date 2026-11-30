@@ -632,3 +632,36 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
   | Pântano assombrado | 3% |
 
 - **Cuca:** na magia, a mão segura a varinha na altura do peito (antes o braço passava na frente da boca). O ícone ao lado da vida ficou cerca de 30% menor.
+
+### Balanceamento de armas e healer (rodada "balanço")
+- **Cadência base +15%** em todas as armas (`BASE_ATK` multiplica `atkMul`).
+- **Healer mais fraco:** raio de cura de 400 → 290 px, cura de 18 + 6% → 12 + 4% da vida máx., e a cura ao morrer caiu de 30% → 20%.
+- **Rifle:**
+  - recarga de 1,6 s → 1,05 s;
+  - som próprio (`sfx.rifle`), um estalo alto com estrondo grave e eco;
+  - empurra os inimigos 6× mais por acerto (`knock`);
+  - coice maior na tela e no jogador.
+- **Uzi:** caixas de 9 mm caem cerca de 70% mais e trazem 25% mais balas (`mult` 4 → 5).
+- **Tommy gun:** dano de 13–25 → 19–35 por nível. No nível 1 já dá cerca de 30 por bala (com o bônus da wave), contra 10–18 da uzi.
+
+### Munição nova, loja e armas compradas (rodada "munição")
+- **Sprites novos de munição** (`sprites/itens/municao-nova-*.png`):
+  - escopeta (verde), revólver (vermelho), uzi (azul);
+  - rifle (prata), besta (flechas), tommy (rosa), magnum (preto), lança-granadas (granada).
+  - São desenhados um pouco maiores, porque são caixas de 14x8.
+  - O galão do lança-chamas continua o mesmo.
+- **Arma alien e minigun:** munição infinita (`INF_GUNS`); o HUD mostra ∞.
+- **Armas compradas** (rifle, besta, tommy, magnum, granadas):
+  - agora têm caixa própria (`ammo_<id>`) que cai dos inimigos;
+  - pesam 1,8× no sorteio, e ter uma dá +40% de chance de drop.
+- **Golpe corpo a corpo** não cancela mais a recarga.
+- **Loja:** arma nova bloqueada mostra só "? BLOQUEADO: chega na wave X", sem frase nem descrição.
+- **Buff das armas novas:**
+  - `gunWaveK` passa a ser 1,3 × (1 + 3,5% por wave), antes 2% por wave;
+  - a vida dos jacarés cresce 2% por wave, então a arma chega mais forte que a wave dela;
+  - resultado: rifle cerca de 1,66×, tommy cerca de 2,67×, minigun cerca de 10,7×.
+
+### Ícones das cartas das armas novas (rodada "ícones")
+- `sprites/interface/upgrades-armas-novas.png` (grade 3×7, células de 32 px) entrou como terceira folha de ícones (`UPG_SHEET3` / `UPG_ICON_ORDER3`).
+- Cada linha é uma arma, na ordem rifle, besta, tommy, magnum, granada, alien e minigun.
+- As 21 cartas dessas armas agora têm ícone próprio.

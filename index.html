@@ -311,7 +311,12 @@ const UPG_ICON_ORDER2 = ['heavyHand', 'swampPact', null, 'pavio', 'brasa', 'frio
 // ícones avulsos (sprites/interface/icones-veneno.png): substituem o quadro da folha
 const ICON_OVERRIDE = { rToxic: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACSUlEQVR4nMWXv0sDMRTHn2dANyu6WStKoYN4KKJ2UHGQ6h+goOhQQVwEpy7iLC6dFDdBEURFRwdR/wB/IJaDDoI41LoJnpsO/uBFI7lrkkuuhX7hmneXl/f95C69pjXT1tT3UNMgVEsEP0Yji1Uxv3A3fwFQc6+jWoMSkVjJteWWLVh7nqfxvVvQqrPdeEFbEtYUjXY6z6gxM/fn6sBYYcxRaO4H0h3Li4QxR/GzVuXiddWdIKbmx0/emfs10ZoygiAm5kxv70Xh9Yb6qHSMDMIyMe9ptml7mXukB4tFOTIIJUBCw3y1JwNjyWEab+yewY3zQCFw9thnCmFJMwXmvJLdHcJYNUYkK4y56NabjBUCJDS+s7z4WevA8OK9iMkMVu6yShjWz9YCq3H34kg9iC41Fue/fvysMeb7+AUZJGJizkxx5fPCczz67Dg9x1xdCKKFCQAPI1+QyS94XigsZu2h5HeiIgCxfQfOi7NaubVRB6Bdr64FhrraOwLXuRaeY2wqS9XJr97PYo4aJbraIGL30xiPgZnJ/xzsQwjMFdVQPoL7v2cpU220GyLcOUL4Y2wH7H6aqxJdQ40+AJnYDArTNqTzmRJIth3DFpXOp2Aq7nrGVmQNnH6sB25MWM543ZJuWfDcAdVjwKIHcCLdWKTdVCAs85ACyCBwl9N7GYPbZIEWRxi+RfExvrhEOyMRPCm5EgBBDSDraf2xrrkUQAURRqpNqRV2YCXMAwHKhdAZS0wLBW1cTIEJC9h/tbL194YzAsB/qdXSDwawF/kGnLIlAAAAAElFTkSuQmCC'), poison: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACiElEQVR4nMVXPUgjQRSeLNMKCV6rIHjkGo8TLBVBgjaWFrHU1kKLK4SrBQsLLWy1TWGZRhHBXshhGoOC4LWKAVvB45vk6Zu3b2Z3VcwH66zz875vvnkzsyktJ/WXmeFpMyhY/KmV1wZCftrd7wkAVh5rX0p+WDl1pf1IkPr4oisbN031f6D9dPX6PjH0IxXDvoewdX/p1VfLo2by20+vH/qgrt26Mt/3fpnr9b9qTJuXHCQSJKTTvXMPF3n078Q9buyENdfMDe6ELULMCbV+qOf2L55Nmdmxsnufva2Z89uuac5d9EQ+ZAioM7vJXh6c2rk4EkvWg6zZF4L3dy9BI0IsQWK3Jn+78k9rx3Taz14dxC6UIgKq5VHXiVut5YAUh611bHZTfSgB0VfGSTRygCcVzXqzdBAkD50lmDWepZF5L25QACAzmlu78LBhYpCiOCgeF5HkIZeAiCwhHLR7eKISrPkE8OyHA1IcEu54+C03VAeq/SAoszKdr7c8JzBW5gInB3j8RAbGLORR62ZRwPIiSDRbSAStdRY57Q65SwoJAPJYr2H7ZdUrJeQEuMOJNgCJBBfk2mmQzoW2IUSAGO18jJXE0gmI0JYApx4lGwXULimK4dpv0u2JrAgduTFgTGj3EHnIGSsr6G73vm7Ge23SCXJBOkCfWxpx7oOoUWA5JNBPm7F3z1QUAVVxEWWRAIfmLRekeBlXg80i504gi1tm1fv+c0IeM/V6sbkgyxs1pdqnVmy7cbF8Mqn3irILOkJEno8QTTAdNLQ7YrChIJryUBu5pI3hl1x0CbQ8iKmXhKEc4m1avIRetAB5lyQv+O+HlAObdJP1k8ND3rpYfaDNCcCv1EHhP8aSevQ74eKYAAAAAElFTkSuQmCC') };
 const iconCell = id => { if (ICON_OVERRIDE[id]) return { img: ICON_OVERRIDE[id] }; let i = UPG_ICON_ORDER.indexOf(id); if (i >= 0) return { sh: UPG_SHEET, i };
-  i = UPG_ICON_ORDER2.indexOf(id); return i >= 0 ? { sh: UPG_SHEET2, i } : null; };
+  i = UPG_ICON_ORDER2.indexOf(id); if (i >= 0) return { sh: UPG_SHEET2, i };
+  i = UPG_ICON_ORDER3.indexOf(id); return i >= 0 ? { sh: UPG_SHEET3, i } : null; };
+// cartas das armas novas (sprites/interface/upgrades-armas-novas.png, 3 por linha)
+const UPG_ICON_ORDER3 = ['rfDmg', 'rfPierce', 'rfMag', 'bsMulti', 'bsFire', 'bsDraw', 'tmDrum', 'tmDmg', 'tmSpray', 'mgBoom', 'mgMag', 'mgFast',
+  'grR', 'grCluster', 'grMag', 'alDmg', 'alWide', 'alTwin', 'mnSpin', 'mnBelt', 'mnDmg'];
+const UPG_SHEET3 = img('data:image/png;base64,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');
 function drawIconCell(c, x, y, d) { if (c.img) { if (c.img.complete) ctx.drawImage(c.img, x, y, d, d); return; } if (c.sh.complete && c.sh.width) ctx.drawImage(c.sh, (c.i % 3) * 32, Math.floor(c.i / 3) * 32, 32, 32, x, y, d, d); }
 // ícones das cartas (recortados de icones-upgrades.png)
 const UPGRADE_ICONS = {
@@ -351,7 +356,8 @@ const critChance    = () => (0.07 * lv.crit + 0.1 * lv.sCrit) * hatMul();   // O
 const critMul       = () => CRIT_MULT + 0.5 * lv.sCrit;        // Mira Letal: crítico 2,5x
 const pepperK = () => player.pepperT > 0 ? GIFT_FX.pepperDmg : 1, coffeeK = () => player.coffeeT > 0 ? GIFT_FX.coffeeCd : 1;   // presentes: pimenta e café
 const dmgMul        = () => pepperK() * (1 + 0.1 * lv.shotDmg) * (1 + 0.2 * lv.sFury) * hatMul() * (lv.swampPact ? 1.4 : 1) * (syn('chumbo', 3) ? 1.25 : 1) * (syn('chumbo', 4) ? 1.25 : 1);   // Chumbo 10 e 20
-const atkMul        = () => (player.coffeeT > 0 ? GIFT_FX.coffeeAtk : 1) * (1 + 0.1 * lv.atkSpd) * (1 + 0.12 * lv.sFury) * hatMul() * (syn('chumbo', 2) ? 1.15 : 1);
+const BASE_ATK = 1.15;   // cadência base de todas as armas (+15%)
+const atkMul        = () => BASE_ATK * (player.coffeeT > 0 ? GIFT_FX.coffeeAtk : 1) * (1 + 0.1 * lv.atkSpd) * (1 + 0.12 * lv.sFury) * hatMul() * (syn('chumbo', 2) ? 1.15 : 1);
 const staminaMax    = () => RUN.stamina * (1 + 0.3 * lv.stamina);
 const meleeArc      = () => lv.sSpin || syn('lamina', 3) ? Math.PI * 2.01 : MELEE_ARC * meleeKind().arc;   // Lâmina 10: em volta toda
 const vampirism     = () => 0.01 * Math.min(10, lv.vamp);
@@ -1066,7 +1072,7 @@ function drawBillSupply() {
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y, 22 * (0.6 + 0.4 * k), 6, 0, 0, Math.PI * 2); ctx.fill();
   if (!im || !im.complete) return;
   ctx.save(); ctx.translate(Math.round(x), Math.round(y - z - 20)); ctx.rotate(k * Math.PI * 3);
-  ctx.drawImage(im, -im.width * 2.1, -im.height * 2.1, im.width * 4.2, im.height * 4.2); ctx.restore();
+  const bk = 4.2 * AMMO_DRAW_K(mainAmmo()); ctx.drawImage(im, -im.width * bk / 2, -im.height * bk / 2, im.width * bk, im.height * bk); ctx.restore();
 }
 function spawnBoss() {
   TEETH.drop.acu = [100, 25, 32];                      // derrota: chuva de dentes
@@ -2323,6 +2329,13 @@ const sfx = (() => {
       noise({ dur: 0.06, peak: 0.32, type: 'bandpass', f0: 1800, q: 1 });
       tone({ dur: 0.05, peak: 0.1, wave: 'square', f0: 180, f1: 90 });
     },
+    rifle() {         // rifle: estalo forte + estrondo grave com eco
+      if (!ok('rifle', 0.05)) return;
+      noise({ dur: 0.22, peak: 1.0, type: 'lowpass', f0: 5000, f1: 250 });
+      tone({ dur: 0.28, peak: 0.6, wave: 'sine', f0: 150, f1: 38, attack: 0.003 });
+      tone({ dur: 0.08, peak: 0.35, wave: 'square', f0: 700, f1: 160 });
+      noise({ dur: 0.5, peak: 0.25, type: 'bandpass', f0: 900, f1: 200, q: 1, delay: 0.08 });
+    },
     revolver() {
       if (!ok('revolver', 0.04)) return;
       noise({ dur: 0.14, peak: 0.5, type: 'lowpass', f0: 3200, f1: 300 });
@@ -3268,11 +3281,11 @@ function ammoNeed(kind) {
   return player[K.res] > 0 ? 1 : (player.mags[id] || 0) > 0 ? AMMO_NEED.noReserve : AMMO_NEED.empty;
 }
 function rollDrop(x, y) {
-  const kinds = (ownsWeapon('shotgun') ? ['ammo'] : []).concat(has9mm() ? ['ammo9'] : [], hasRev() ? ['ammoR'] : [], shop.lv.flame ? ['ammoF'] : []);   // só cai munição das armas que você tem
+  const kinds = (ownsWeapon('shotgun') ? ['ammo'] : []).concat(has9mm() ? ['ammo9'] : [], hasRev() ? ['ammoR'] : [], shop.lv.flame ? ['ammoF'] : [], Object.keys(NEW_GUNS).filter(id => shop.lv[id] > 0 && !INF_GUNS.has(id)).map(id => 'ammo_' + id));   // só cai munição das armas que você tem
   if (!kinds.length) return;
-  const need = kinds.map(ammoNeed);
+  const need = kinds.map(k => ammoNeed(k) * (k === 'ammo9' ? 1.7 : k.startsWith('ammo_') ? 1.8 : 1));   // 9 mm (uzi) e armas compradas caem mais
   const early = mode === 'rogue' && run.wave <= 2 ? EARLY_DROP : 1;     // waves 1 e 2: cai mais (ainda sem cartas)
-  let r = Math.random() / (1 + 0.05 * lv.ammoDrop) / Math.max(...need) / early;   // Catador de Cartucho: +5% por nível
+  let r = Math.random() / (1 + 0.05 * lv.ammoDrop) / Math.max(...need) / early / (kinds.some(k => k.startsWith('ammo_')) ? 1.4 : 1);   // com arma comprada: +40% de chance   // Catador de Cartucho: +5% por nível
   for (const d of DROP_TABLE) {
     if (r < d.chance) {
       let pickR = Math.random() * need.reduce((a, b) => a + b, 0), ki = 0;   // a munição que está faltando cai mais
@@ -3485,8 +3498,8 @@ function drawPickup(b) {
   // pisca nos últimos 3 segundos
   const left = b.life - b.age;
   if (left < 2 && Math.floor(left * (left < 0.8 ? 16 : 8)) % 2 === 0) return;
-  const SW = spr.width, SH = spr.height;
-  const w = SW * b.scale, h = SH * b.scale;
+  const SW = spr.width, SH = spr.height, dk = AMMO_BOX_IMGS[b.kind] ? AMMO_DRAW_K(b.kind) : 1;
+  const w = SW * b.scale * dk, h = SH * b.scale * dk;
   const lift = pickupFloat(b) - b.pop * 30;
 
   // sombra no chão: menor quando a caixa sobe
@@ -3695,7 +3708,7 @@ function hitEnemy(e, b, ang, dmg = PELLET_DAMAGE) {
   e.hitAt = clock;              // básico: quadro de hit
   e.jiggle = e.T.noFlinch ? 0 : 1;   // tremidinha (o crusher nem sente)
   e.hpShow = 2;                 // mostra a barra de vida por um tempo
-  if (!e.homeRel) { const kk = 6 * e.T.knockMul * (b.sgMax ? 2.4 : 1); e.x += Math.cos(ang) * kk; e.y += Math.sin(ang) * kk; }  // leve empurrão do impacto (escopeta nível 6: bem mais)
+  if (!e.homeRel) { const kk = 6 * e.T.knockMul * (b.sgMax ? 2.4 : 1) * (b.gun && NEW_GUNS[b.gun] && NEW_GUNS[b.gun].knock || 1); e.x += Math.cos(ang) * kk; e.y += Math.sin(ang) * kk; }  // leve empurrão do impacto (escopeta nível 6: bem mais)
   cam.trauma = Math.min(1, cam.trauma + (e.T.boss ? 0.05 : 0.015));
   for (let i = 0; i < 4; i++) { // respingo vermelho na direção do tiro
     const a = ang + rand(-0.7, 0.7), sp = rand(120, 320);
@@ -4232,8 +4245,8 @@ function buffIco(id) {
   if (BUFF_SHEET.complete && BUFF_SHEET.naturalWidth) paint(); else BUFF_SHEET.addEventListener('load', paint);
   return (buffCache[id] = c);
 }
-const HEALER = { targets: 3, every: 0.9, radius: 400, amount: 18, pct: 0.06, rx: 520, ry: 350, behind: 110,   // behind: distância atrás do tank que ele usa de escudo
-  shield: 0.25, shieldTime: 4, deathHeal: 0.3 };   // escudo: 25% da vida máx. por 4 s; ao morrer cura 30% de quem está perto   // anel onde ele anda (px a partir do centro da casa)
+const HEALER = { targets: 3, every: 0.9, radius: 290, amount: 12, pct: 0.04, rx: 520, ry: 350, behind: 110,   // behind: distância atrás do tank que ele usa de escudo
+  shield: 0.25, shieldTime: 4, deathHeal: 0.2 };   // escudo: 25% da vida máx. por 4 s; ao morrer cura 20% de quem está perto   // anel onde ele anda (px a partir do centro da casa)
 const healBeams = [];
 const healerTorch = e => {                         // chama verde na mão (raio de cura e luz)
   const T = e.T, flip = e.facing === -1 ? 1 : -1;
@@ -6315,14 +6328,14 @@ const startGunPrice = id => run.gun === id && shop.lv[id] === 1 ? START_GUN_FIRS
 // ARMAS NOVAS: chegam na loja bloqueadas; cada uma libera numa wave (de 10 em 10). 5 níveis caros e fortes
 // =====================================================================
 const NEW_GUNS = {
-  rifle:   { name: 'RIFLE', wave: 10, mag: 5, reload: 1.6, res: 60, spread: 0.002, pierce: 5, speed: 3400, range: 1700, scale: 4.5, pad: 14, kind: 'revolvers',
-             dmg: [110, 140, 175, 215, 260], cd: [0.65, 0.6, 0.55, 0.5, 0.45], price: [100, 160, 230, 320, 430], kick: 8, arm: 1.8, shake: 0.2, push: 40,
+  rifle:   { name: 'RIFLE', wave: 10, mag: 5, reload: 1.05, res: 60, spread: 0.002, pierce: 5, speed: 3400, range: 1700, scale: 4.5, pad: 14, kind: 'revolvers',
+             dmg: [110, 140, 175, 215, 260], cd: [0.65, 0.6, 0.55, 0.5, 0.45], price: [100, 160, 230, 320, 430], kick: 14, arm: 2.4, shake: 0.32, push: 120, knock: 6,
              quote: 'Pra quem gosta de acertar o olho do bicho lá do outro lado do pântano.', desc: 'dano alto e preciso, atravessa 5, lento, pente pequeno' },
   besta:   { name: 'BESTA', wave: 20, mag: 1, reload: 0.7, res: 45, spread: 0, pierce: 999, speed: 1500, range: 1300, scale: 4, pad: 14, kind: 'revolvers', noFall: true,
              dmg: [80, 100, 125, 155, 190], cd: [0.2, 0.2, 0.2, 0.2, 0.2], reloadLv: [0.6, 0.54, 0.48, 0.43, 0.38], price: [100, 160, 230, 320, 430], kick: 3, arm: 1.2, shake: 0.08, push: 0,
              quote: 'Silenciosa e teimosa: a flecha só para quando acaba o pântano.', desc: '1 flecha por vez, lenta, atravessa todos, dano médio' },
   tommy:   { name: 'TOMMY GUN', wave: 30, mag: 50, reload: 1.3, res: 450, spread: 0.1, pierce: 2, speed: 1800, range: 900, scale: 4.5, pad: 16, kind: 'uzi',
-             dmg: [13, 15, 18, 21, 25], cd: [0.075, 0.068, 0.062, 0.056, 0.05], price: [130, 200, 280, 380, 500], kick: 2.4, arm: 0.9, shake: 0.05, push: 0,
+             dmg: [19, 22, 26, 30, 35], cd: [0.075, 0.068, 0.062, 0.056, 0.05], price: [130, 200, 280, 380, 500], kick: 2.4, arm: 0.9, shake: 0.05, push: 0,
              quote: 'A máquina de escrever de Chicago. Cada rajada é uma carta de despedida.', desc: 'rápida, dano fraco, espalha médio, atravessa 2' },
   magnum:  { name: 'MAGNUM', wave: 40, mag: 4, reload: 1.9, res: 28, spread: 0, pierce: 999, speed: 3200, range: 1600, scale: 6, pad: 22, kind: 'revolvers', noFall: true,
              dmg: [320, 400, 500, 620, 760], cd: [1.1, 1.0, 0.92, 0.84, 0.76], price: [150, 230, 320, 430, 560], kick: 26, arm: 3.4, shake: 0.7, push: 260,
@@ -6609,16 +6622,22 @@ const BULLET_IMGS = {
   uzi:       [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAAMCAYAAABBV8wuAAAAbklEQVR4nGNggAIFBYX/IAzjs8AEufj1oAoY/j948ICRBSYoIasAlngBlWQCcWCCyGywUXvDlsElQEDxCg9EgkFNEEWCgeE3A9gobIBMCcWI3wwMt96DMZgNk7jf9AXiADVBhvsrWMESjMjBgAwALOcdQsBC9q8AAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAAMCAYAAABBV8wuAAAAZUlEQVR4nGNggAIFBYX/IAzjs8AEpWSUYWL/Hzx4wMgCE5SUkoNJgCWZQCSyIIwNNirY8Duyaoazp6ASTPxKKBIMDCcYwEZhA6RLMMI81ZZuARaomnkCoQMkCHIACHeURaHqQAcAVz8Yi0zdHdoAAAAASUVORK5CYII=')],             // municao-uzi.gif (6x12)
   revolvers: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAKCAYAAAB8OZQwAAAAaUlEQVR4nGNkYGBgUFBQ+A+iQeDBgweMLCABLn49BglZBYYXjx8wKCgw/GcCyYIEkGkWELE3bBlMN4PiFR6IIIOaIFyQgeE3A1g7OsAtqBjxm4Hh1nsIDRO83/QFbO79FaxgQUZkh8MAACMsGLw2c9gZAAAAAElFTkSuQmCC'), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAKCAYAAAB8OZQwAAAAZElEQVR4nGNkYGBgUFBQ+A+iQeDBgweMLCABCyt3BkVlZYb7d+8yMDDs/M8EkgUJINMsIMJe/jlMN8NymOCLD7/hgiAA1o4OcAs2TNnCICHACqbhgjNqAsHmNuT4gAUZkR0OAwA2LBsC0l3QnQAAAABJRU5ErkJggg==')],   // municao-revolver.gif (5x10)
 };
-const AMMO_BOX_IMGS = { ammoF: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAxUlEQVR42q2TsQqDMBCG/yspBiwIncXFoTj2ETr0qR36CI7FwUWcBaFCJNJ0aUJijVrwn+7g8t1d7o4wkVJKYUZERFgQzQEiHjtBnWj8gG8CB2QDjvcrAEDmhRfSicYF6WoiHuN9ybBFh/JpKiUiYnY7GnK+ncyDvhoRpgx9NWKoBYKEI0wZWmSIeGxgbC5b+3g5/lDbtnB8UyF20m4gp7Ug4d5A/T+2LcvJHtlT02Nfg8m8cKbm3aMt+tmjpdNY09rp/K0Px4xXOudA6E8AAAAASUVORK5CYII='),   // sprites/itens/caixa-combustivel.png
+const AMMO_BOX_IMGS0 = { ammoF: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAxUlEQVR42q2TsQqDMBCG/yspBiwIncXFoTj2ETr0qR36CI7FwUWcBaFCJNJ0aUJijVrwn+7g8t1d7o4wkVJKYUZERFgQzQEiHjtBnWj8gG8CB2QDjvcrAEDmhRfSicYF6WoiHuN9ybBFh/JpKiUiYnY7GnK+ncyDvhoRpgx9NWKoBYKEI0wZWmSIeGxgbC5b+3g5/lDbtnB8UyF20m4gp7Ug4d5A/T+2LcvJHtlT02Nfg8m8cKbm3aMt+tmjpdNY09rp/K0Px4xXOudA6E8AAAAASUVORK5CYII='),   // sprites/itens/caixa-combustivel.png
   ammoR: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAANCAYAAABPeYUaAAAAuUlEQVR4nGNkYGBg+P///38GMgEjCMAMeG1sS7IBomcPQwwCGXJU1ZBBjY+HYf6b90QbkCgiyHDr0xcG69vnGVjQJctW/WJguPWegUFNECfdFcaGoocJwwAiALo6DJekrc5luHvzDoOyugpOelboZNwuIcaAuzfvgNUhA5SAJRXcQg7Yo79+MzB8+kKyIUd//WawhrkELKBqSLIh1rfPg2kmUIIjWTcSAOmHxw7YS6S6BGYQiKA07wAA6O1nYSp+Tz8AAAAASUVORK5CYII='), ammo: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAANCAYAAABPeYUaAAAAt0lEQVR4nGNkYGBg+P///38GMgEjCMAMmPU8gWQD0iQXQAwCGWIy04chzU+EobXzI9EGVJfzM8za9IbhTPoWBhZ0yez1txnO/fvDYMTEgpOeGqiKoocJ3QBiALo6DJeUrfrFwHDrPQODmiBOuiuMDbdLiDGA4dZ7iDpcLpklZ8XAIAflEKLRDXl9nZVhFsMbBlLB6+usCO88nLCeZAMYkPQxgRIcWSZAAUg/PExgTiPLIBBBad4BADwuVKvCalRMAAAAAElFTkSuQmCC'), ammo9: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAANCAYAAABPeYUaAAAAp0lEQVR4nGNkYGBg+P///38GMgEjCMAMYDz3i2QD/huxQQwCGcI48y4Dg6ksA8OcjcSbkOLPwHD6McP/dGUGJgYqABYMJ8ZXMzDces/AoCaIk2Zc2IqihwnDACIAujoMl6StzmW4e/MOg7K6Ck56VuhkFD2oAUsqgAYsxCUXz5FuAFyfMsQlID7YNSQCkCtAgAmU4EjWjQRA+hEBS5aXIC4Bu4LSvAMAW3hM6nBSY4AAAAAASUVORK5CYII=') };   // caixas-municao.png: verde = cartuchos da escopeta, azul = 9 mm
+// munição nova (sprites/itens/municao-nova-*.png); o galão do lança-chamas continua
+const AMMO_BOX_IMGS = { ammoF: AMMO_BOX_IMGS0.ammoF, ammo: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAICAYAAADJEc7MAAAAmUlEQVR4nGP8////fwYyAAuImLxoF4aEqZ4Kw+lLd8A0CIDYly/dBLNn9eRCNJ5QmYahkV1cgOGEygcwDVHzgeHIOUaoLFTjhNy3DLc+fWFQ4+MB09MWyhN0KhM5/oP7UXSnNIPo3XMMDMrqYHraXyI1mqz9wsDAoMbAcAFKM/xhYGD4wHDzMoQGARD765ITEF0TGBgYyY0OAIT7Oe+CSRcsAAAAAElFTkSuQmCC'), ammoR: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAICAYAAADJEc7MAAAAm0lEQVR4nGP8////fwYyAAuImLxoF4aEqZ4Kw+lLd8A0CIDYly/dBLNn9eQyMIJsPKpqiKFRjY+H4danL2AaBEDsyT++g9krHt+A2LjQP4nh7s07DMrqKmC66cYh4pw6q+IoA8PdcwwMykZg+mgMN0GNTARV4LOxy/gKAwMDGwMDA4z+zcDw6QvD0V8QGgRA7D3f38A1ggOHHBsBnStDA7x+cQoAAAAASUVORK5CYII='), ammo9: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAICAYAAADJEc7MAAAAlUlEQVR4nGP8////fwYyAAuImLxoF4aEqZ4Kw+lLd8A0CIDYly/dBLNn9eRCNObpOGBo5FFiY/jyTwZMgwCIzXDiI0QjAwMDEznOZIA5NXXZTIa7N+8wKKurgOl9jd3EaZxVcZSB4e45BgZlIzDNyECkRsa1rRDeBZjwY4YvDLIMDKehNAicfszAcOEwVD6UgZHc6AAA48Y1HN6eY60AAAAASUVORK5CYII='),
+  ammo_rifle: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAICAYAAADJEc7MAAAAfElEQVR4nGP8////fwYyAAuImLxoF4aEqZ4Kw+lLd8A0CIDYly/dBLNn9eRCNMIkkYGFgRIKDQIbVm+Fs5lARHXtRAZsNAMeANa4d/5LMAedJqiR4e45CA+dxgMggXNzCgMDwx2G0wwI2pT9HjhAYADEfvH4AZzPSG50AAA1bzdQt9Py4wAAAABJRU5ErkJggg=='), ammo_besta: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAAOCAYAAAD0f5bSAAAAr0lEQVR4nGNgwAH+////H5ccEzZF/////3/iwj0MMRibBZuiExfuMZy+dAdFMUyekZGRkQWm4TRUkYWBEph9+dJNOB/dELBNp9EU5ca5MVgpZDDM6rnHgE0erttSXvE/zCmE+PCAIAUMoKb/////P6pqyBDwn4sBRGOLZCZ0RSCgxsfDUPbwClwRuiFgm9AViZ49zACKRJA4NnkWkCTMCTBFIDFkzejyGP7BFwAweQCm9qlCSujZhQAAAABJRU5ErkJggg=='), ammo_tommy: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAICAYAAADJEc7MAAAAk0lEQVR4nGP8////fwYyAAuIOB18CkNC01yH4frJK2AaBEDsGZdmgNlzb8+DaBRWFcbQyOX5g0H4nTCYBqt5J8xg+EwPLs9EjjMZYE7t+LON4e7NOwzK6ipgerZ2HnEaZ1UcZWC4e46BQdkITN9bT6TG0+lFaMJvGcS2SzK8vQ2hwSK33zKsuLMFzM5hKGBgJDc6ANIoN7eQaM9lAAAAAElFTkSuQmCC'), ammo_magnum: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAICAYAAADJEc7MAAAAhElEQVR4nGP8////fwYyAAuIkJGRwZDg4eFh+PLlC5gGARD7x48fYPabN28gGmGSyEBMTAyFxmqjnU82w92bdxiU1VXA9NPbO4lz6qyKowwMd88xMCgbgWmNeCaCGgmrwAEYQaHaJa+DIWHNxspw9NdvMA0CIPa5f3/A7BWPb0A0kmMjAF8VM71wzENcAAAAAElFTkSuQmCC'), ammo_granada: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAMCAYAAABbayygAAAAxElEQVR4nGNkgIL/////Z0ADjIyMjDA2C0zR5EW7GC5fuglXpKunDhaHKQYrBHEgJroxOPvmwxVPXgQxBNlksACPngscg0Bq8SQwjWI1r74rg5AjD1iTqOZvBhD/88XdDCAngeSZYIrY5TgYvt79A8avr7OC+bz6rnAbwSaCALcynAk2kYGBleHnIwaoB90YmNCDBB2AfI9iIshKBGCF83Pj3MChwgILGnTPvNv/E+wZWNDAwwemGAaQFaEohCnGFn0gMQBFlW2d+cJscAAAAABJRU5ErkJggg==') };
+const AMMO_DRAW_K = k => k === 'ammoF' ? 1 : k === 'ammo_besta' || k === 'ammo_granada' ? 1.05 : 1.3;   // as caixas novas são menores (14x8): desenha maior
+const INF_GUNS = new Set(['alien', 'minigun']);   // munição infinita
 // tipos de caixa: qual reserva enche e quanto vale em relação à da escopeta
 const AMMO_KINDS = {
   ammo:    { res: 'reserve',    weapon: 'shotgun',   mult: 1, max: () => reserveMax() },
-  ammo9:   { res: 'reserve9',   weapon: 'uzi',       mult: 4, max: () => AMMO9.max },   // 9 mm (caixa azul): uzi
+  ammo9:   { res: 'reserve9',   weapon: 'uzi',       mult: 5, max: () => AMMO9.max },   // 9 mm (caixa azul): uzi
   ammoR:   { res: 'reserveR',   weapon: 'revolvers', mult: 2, max: () => AMMOR.max },   // bala de revólver (caixa vermelha)
   ammoF:   { res: 'reserveF',   weapon: 'flame',     mult: 15, max: () => FLAME.reserve },   // combustível (galão): lança-chamas
 };
-const ammoKindOf = w => w === 'shotgun' ? 'ammo' : w === 'revolvers' ? 'ammoR' : 'ammo9';
+for (const id in NEW_GUNS) if (!INF_GUNS.has(id)) AMMO_KINDS['ammo_' + id] = { res: 'res_' + id, weapon: id, mult: Math.max(1, Math.round(NEW_GUNS[id].res / 22)), max: () => NEW_GUNS[id].res };
+const ammoKindOf = w => NEW_GUNS[w] && !INF_GUNS.has(w) ? 'ammo_' + w : w === 'shotgun' ? 'ammo' : w === 'revolvers' ? 'ammoR' : 'ammo9';
 const altRes = id => NEW_GUNS[id] ? 'res_' + id : id === 'revolvers' ? 'reserveR' : id === 'flame' ? 'reserveF' : 'reserve9';
 const UZI_WAVE_AMMO = 24;   // 9 mm que chegam no começo de cada wave (+2 por wave)
 const AMMO9 = { max: 220, start: 30 };                // reserva de 9 mm (uzi)
@@ -6820,9 +6839,10 @@ function fireAlt() {
 // tiro das armas novas (rifle, besta, tommy, magnum, granada, alien, minigun)
 const beams = [];
 // arma nova chega forte como os jacarés da wave em que desbloqueia (mesmo crescimento de vida deles)
+const NG_BUFF = 1.3;
 function gunWaveK(id) {
   const w = NEW_GUNS[id].wave || 1, n = w + Math.floor(Math.max(0, w - 1) / 10);   // wave mostrada → número interno (com os chefões)
-  return (1 + 0.02 * Math.max(0, n - 2)) * (n > ENDLESS.from ? 1 + ENDLESS.hp * (n - ENDLESS.from) : 1);
+  return NG_BUFF * (1 + 0.035 * Math.max(0, n - 2)) * (n > ENDLESS.from ? 1 + ENDLESS.hp * (n - ENDLESS.from) : 1);   // cresce mais rápido que a vida deles (2%/wave)
 }
 function fireNew(id) {
   const g = NEW_GUNS[id], wl = Math.max(1, shop.lv[id] || 1), a0 = player.aim;
@@ -6831,7 +6851,7 @@ function fireNew(id) {
     player.mgSpin = Math.max(0, (player.mgSpin || 0) - Math.max(0, idle - 0.12) * 1.6);
     player.mgSpin = Math.min(1, player.mgSpin + (lv.mnSpin ? 0.09 : 0.045)); player.mgLast = clock;
   }
-  player.mags[id]--;
+  if (!INF_GUNS.has(id)) player.mags[id]--;   // alien e minigun: infinitas
   let cd = g.cd[wl - 1];
   if (id === 'magnum') cd *= Math.pow(0.88, lv.mgFast || 0);
   if (id === 'minigun') cd = 0.16 + (cd - 0.16) * player.mgSpin;
@@ -6853,7 +6873,7 @@ function fireNew(id) {
         noFall: g.noFall, arrow: id === 'besta', grenade: id === 'granada', magnum: id === 'magnum', mgBoom: id === 'magnum' && lv.mgBoom,
         forceCrit: id === 'rifle' && lv.rfPierce && Math.random() < 0.15, fire: player.pepperT > 0 || (id === 'besta' && !!lv.bsFire) || syn('fogo', 4) });
     }
-    if (id === 'besta') sfx.bow(); else if (id === 'magnum') sfx.magnum(); else if (id === 'granada') sfx.toss(); else if (id === 'rifle') sfx.revolver(); else sfx.uzi();
+    if (id === 'besta') sfx.bow(); else if (id === 'magnum') sfx.magnum(); else if (id === 'granada') sfx.toss(); else if (id === 'rifle') sfx.rifle(); else sfx.uzi();
   }
   // coice: tela, braço e empurrão no jogador (minigun: cresce enquanto gira)
   const kk = id === 'minigun' ? 0.4 + spin * 2.2 : 1;
@@ -8419,12 +8439,13 @@ function drawShopCard(c) {
   }
   const textTop = iy + ih + 14, textBot = topBtn - (it.max || it.stack || it.id === 'rod' ? 44 : 14);
   const eff0 = it.effect ? it.effect() : it.desc ? it.desc() : '';
-  const eff = locked ? `? PRECISA: ${lockWhy}` + (eff0 && eff0 !== TAIL_LOCKED ? `  ·  ${eff0}` : '') : FINAL_GOLD.has(it.id) && it.max && (shop.lv[it.id] || 0) === it.max - 1 ? `★ UPGRADE FINAL ★  ${eff0}` : eff0;
+  const ngLock = locked && !!NEW_GUNS[it.id];   // arma nova bloqueada: só o aviso
+  const eff = ngLock ? `? ${lockWhy}` : locked ? `? PRECISA: ${lockWhy}` + (eff0 && eff0 !== TAIL_LOCKED ? `  ·  ${eff0}` : '') : FINAL_GOLD.has(it.id) && it.max && (shop.lv[it.id] || 0) === it.max - 1 ? `★ UPGRADE FINAL ★  ${eff0}` : eff0;
   // tamanho da fonte: o maior que faz frase + efeito caberem
   let qs = Math.max(16, Math.min(26, Math.floor(w / 13))), ql = [], el = [], es;
   for (; qs >= 11; qs--) {
     es = Math.min(qs, 22);
-    ql = it.quote ? shopWrap(`"${it.quote}"`, tw, `italic ${qs}px monospace`) : [];
+    ql = it.quote && !ngLock ? shopWrap(`"${it.quote}"`, tw, `italic ${qs}px monospace`) : [];
     el = shopWrap(eff, tw, `bold ${es}px monospace`);
     const need = ql.length * (qs + 6) + (ql.length ? 10 : 0) + el.length * (es + 6);
     if (need <= textBot - textTop) break;
@@ -8730,7 +8751,6 @@ function startMelee() {
   player.meleeCd = meleeCooldown();
   player.meleeAngle = player.aim;
   player.meleeHit = false; player.melee2 = false;
-  player.reloading = false; player.reloadT = 0;   // golpe cancela a recarga
   if (shop.lv.rlSpring) { player.vx += Math.cos(player.aim) * 950; player.vy += Math.sin(player.aim) * 950; }   // Mola de Carroça: avanço
   sfx.swing(run.melee);
 }
@@ -11227,7 +11247,7 @@ function drawGunHud() {
   const cap = sg ? ammoMax() : magOf(id), have = sg ? player.ammo : player.mags[id], res = sg ? player.reserve : player[altRes(id)];
   const many = cap > 12, p = Math.max(2, Math.round((many ? 2 : 3) * u)), bw = (sg ? 3 : many ? 1 : 2) * p, bh = (many ? 6 : 8) * p, bg = many ? Math.round(2 * u) : Math.round(5 * u);
   ctx.font = `bold ${Math.round(24 * u)}px ${PF}`;
-  const txt = `${Math.ceil(have)} / ${Math.ceil(res)}`, tw = ctx.measureText(txt).width, pad = Math.round(16 * u), h = Math.round(56 * u);
+  const txt = INF_GUNS.has(id) ? '∞' : `${Math.ceil(have)} / ${Math.ceil(res)}`, tw = ctx.measureText(txt).width, pad = Math.round(16 * u), h = Math.round(56 * u);
   const fuel = id === 'flame' || cap > 60, sw = fuel ? Math.round(150 * u) : cap * bw + (cap - 1) * bg, w = Math.round(pad * 2 + sw + 18 * u + tw);
   const shake = emptyFlash > 0.05 ? rand(-1, 1) * emptyFlash * 5 : 0, x = Math.round(W - 12 - w + shake), y = H - 12 - h;
   hudPanel(x, y, w, h, emptyFlash > 0.05 ? '#a33' : '#4b4456');
@@ -11324,7 +11344,7 @@ function drawGunHudOld() {
   const sg = id === 'shotgun', inGun = sg ? player.ammo : player.mags[id], res = sg ? player.reserve : player[altRes(id)];
   const sc = 1 + reservePop * 0.3;
   ctx.save(); ctx.translate(sx + sw, sy - 12); ctx.scale(sc, sc);
-  hudText(`${inGun}/${res}`, 0, 0, 26, res === 0 && inGun === 0 ? '#e63946' : reservePop > 0.1 ? '#ffe08a' : '#f4f1de', 'right');
+  hudText(INF_GUNS.has(id) ? '∞' : `${inGun}/${res}`, 0, 0, 26, res === 0 && inGun === 0 ? '#e63946' : reservePop > 0.1 ? '#ffe08a' : '#f4f1de', 'right');
   ctx.restore();
   // outras armas: menores, à esquerda
   let ox = sx - 12;
