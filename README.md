@@ -665,3 +665,12 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
 - `sprites/interface/upgrades-armas-novas.png` (grade 3×7, células de 32 px) entrou como terceira folha de ícones (`UPG_SHEET3` / `UPG_ICON_ORDER3`).
 - Cada linha é uma arma, na ordem rifle, besta, tommy, magnum, granada, alien e minigun.
 - As 21 cartas dessas armas agora têm ícone próprio.
+
+### Dentes dos inimigos da CHEIA e dos chefões (rodada "dentes")
+- Os 6 inimigos da CHEIA não estavam na tabela `TEETH.drop`, então não soltavam dente nenhum.
+  - Agora cada um usa a chance e a quantidade do inimigo antigo que substitui: croc = básico, armoured = tank, shielded = range, dasher = rusher, bomber = healer, crusher = elite.
+- Os chefões também não soltavam dentes. Agora sempre soltam uma chuva deles: Açu 25–30 e Cuca 30–36. Cada dente pode valer 1, 5, 10 ou 25.
+- **Ajuste:**
+  - os inimigos da CHEIA agora soltam mais dentes que os antigos: croc [0,6; 1–2], armoured [1; 3–4], shielded [1; 2–3], dasher [0,45; 1–2], bomber [1; 2–3], crusher [1; 7–9];
+  - os chefões soltam um número fixo: Açu 30 e Cuca 60;
+  - a Cuca ficou mais forte: vida de 4200 → 5600, bolas de 3/4/12 → 4/6/17 de dano, fogos na casa de 12/20/32 → 16/26/42.
