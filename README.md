@@ -674,3 +674,30 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
   - os inimigos da CHEIA agora soltam mais dentes que os antigos: croc [0,6; 1–2], armoured [1; 3–4], shielded [1; 2–3], dasher [0,45; 1–2], bomber [1; 2–3], crusher [1; 7–9];
   - os chefões soltam um número fixo: Açu 30 e Cuca 60;
   - a Cuca ficou mais forte: vida de 4200 → 5600, bolas de 3/4/12 → 4/6/17 de dano, fogos na casa de 12/20/32 → 16/26/42.
+
+### Repaginação dos upgrades (rodada "cartas")
+- **Removidas:** Mestre dos Chapéus, Coice Brutal, Sangue Frio e Mão Pesada. Elas entraram em `RETIRED_UPGRADES` e ficam sempre em 0.
+- **Buffs:**
+  - Cano Serrado: +3 projéteis (antes +4) e +15% de dano;
+  - Sangria: veneno de 5%/s;
+  - Farpas na Porta: 10 de dano.
+- **Nerfs:**
+  - Pacto do Pântano: a casa perde 50% da vida máxima;
+  - Terremoto: a onda dá 25% do dano e o golpe do machado recarrega 15% mais devagar;
+  - Corte Duplo: o segundo corte dá 25%.
+- **Tiro Quente → Chumbo Quente:** "20% de chance de seus tiros incendiarem inimigos".
+- **Pré-requisitos:**
+  - Brasa Viva só aparece com Chumbo Quente;
+  - Frio de Rachar só aparece com Disparo Congelante;
+  - Pavio Curto só aparece com alguma carta, relíquia ou bônus de explosão.
+- **Épicas:** as cartas exclusivas de arma ou de corpo a corpo e as cartas de regra viraram épicas (roxas). Agora só aparecem nas telas épicas, com o rótulo "ÉPICO · ARMA" ou "ÉPICO · REGRA".
+- **Peso pelo dano:** com várias armas, a carta de uma arma pesa mais conforme o dano que ela causou na wave (`run.gunDmg`, zerado a cada tela de cartas).
+- **Troca por carta:**
+  - cada carta tem seu botão TROCAR, e R troca a carta embaixo do mouse;
+  - o preço dobra, triplica... na mesma tela e volta ao base na próxima escolha;
+  - a base é 5 e sobe 5 a cada 20 waves.
+- **Status:** a janela de atributos mostra o crítico dos revólveres (`revCrit`), no lugar do "Empurrão faca".
+- **Dica do inventário (TAB):** não aparece mais no começo do jogo.
+- **Correção:** as cartas exclusivas das armas novas (rifle etc.) agora mostram o nome da arma no rótulo.
+- **Botão de troca:** só tem uma seta circular (gira quando o mouse passa), o preço e o dente. O texto "TROCAR" saiu.
+- **Ícone de dente novo** (`sprites/interface/icone-dente.png`): substitui o `toothImg` em todos os lugares da interface (HUD, loja, troca, cartas). Os dentes que caem no chão continuam iguais.
