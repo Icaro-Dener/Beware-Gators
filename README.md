@@ -701,3 +701,41 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
 - **Correção:** as cartas exclusivas das armas novas (rifle etc.) agora mostram o nome da arma no rótulo.
 - **Botão de troca:** só tem uma seta circular (gira quando o mouse passa), o preço e o dente. O texto "TROCAR" saiu.
 - **Ícone de dente novo** (`sprites/interface/icone-dente.png`): substitui o `toothImg` em todos os lugares da interface (HUD, loja, troca, cartas). Os dentes que caem no chão continuam iguais.
+
+### Munição escassa, menu, noite e Cuca 2 (rodada "escassez")
+- **Munição:**
+  - drop normal 30% menor;
+  - a caixa é sempre coletada, mesmo com a reserva cheia;
+  - no último pente (reserva da arma em mãos vazia), 50% de chance de cair munição dessa arma;
+  - sem nenhuma bala, o próximo inimigo morto sempre solta.
+- **Menu:** hover nos botões com som, o botão desliza e mostra uma seta ▶.
+- **Noite e chuva:** a noite ficou mais clara (escuridão 0,74 → 0,6) e a chuva mais sutil (tinta e gotas com cerca de metade da opacidade).
+- **Cuca:**
+  - vida 5600 → 9000;
+  - caldeirão 400 → 750;
+  - a magia e o pouso destroem as cercas;
+  - ao mexer o caldeirão, tem 45% de chance de invocar um healer ao lado dela (no máximo 2 vivos);
+  - os healers invocados ficam colados nela e a curam com valor fixo (sem escudo).
+- **Cartas épicas:** chance de 15% → 25%.
+- **Rushers:** não nascem mais com dinamite.
+
+### Loja, serviços do Bill e ajustes (rodada "serviços")
+- **Minas e armadilhas:** máximo de 5 níveis (armadilha ganhou o 5º, por 105).
+- **Caixas de munição:** são atraídas até o jogador quando ele chega a 170 px (o Ímã aumenta o raio).
+- **Dentes:**
+  - +35% de chance de dente para todos os inimigos (`TEETH.dropK`);
+  - Boca de Ouro caiu para +25%.
+- **Escopeta:**
+  - cada melhoria comprada no Bill dá +12% de dano;
+  - preços de 20/40/65/95/135/185 (antes 15/25/40/60/85/115);
+  - a carta Espoleta Premium dá +3 projéteis.
+- **Revólveres:** as melhorias aceleram bem menos a cadência (0,31 → 0,26 s no nível 6; antes ia até 0,2).
+- **Cuca:**
+  - os fogos roxos somem em 4,5 s;
+  - o golpe só a deixa tonta no ataque verde.
+- **Serviços do Bill:**
+  - lista com nome em verde e preço com dente, sem a tecla e sem subtítulo;
+  - Curar Casa fica sempre em cima;
+  - Consertar Cerca, Cano Novo e Ressuscitar (Antony) aparecem quando fazem sentido;
+  - os três saíram da lista de itens das abas.
+- O cercado nível 1 já custava 70.

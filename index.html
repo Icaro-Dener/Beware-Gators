@@ -130,7 +130,7 @@ const UPGRADES = [
   // AZUL = ARMAS
   { id: 'shotDmg',   title: 'Chumbo Grosso',       desc: '{dmg|+10% de dano} das armas de fogo',      cat: 'armas'   , tags: ['chumbo'] },
   { id: 'bulletSz',  title: 'Calibre Amplificado', desc: '{size|+10% de tamanho} dos projéteis',      cat: 'armas'   , tags: ['chumbo'] },
-  { id: 'pellets',   title: 'Espoleta Premium',    desc: '{proj|+2 projéteis} por disparo',           cat: 'armas'   , gun: 'shotgun', tags: ['chumbo'] },
+  { id: 'pellets',   title: 'Espoleta Premium',    desc: '{proj|+3 projéteis} por disparo',           cat: 'armas'   , gun: 'shotgun', tags: ['chumbo'] },
   { id: 'reload',    title: 'Recarga Rápida',      desc: '{reload|-8% de tempo} de recarga',         cat: 'armas'   , tags: ['chumbo'] },
   // VERMELHO = MELEE
   { id: 'meleeDmg',  title: 'Lâmina Afiada',       desc: '{dmg|+15% de dano} corpo a corpo',          cat: 'melee'   , tags: ['lamina'] },
@@ -193,10 +193,10 @@ const EPIC_UPGRADES = [
   { id: 'rFire',     title: 'Chumbo Quente',       desc: '{fire|20% de chance} de seus tiros {fire|incendiarem} inimigos', cat: 'epico', max: 3, need: () => !lv.rFreeze , tags: ['fogo'] },
   { id: 'rToxic',    title: 'Sangue Tóxico',       desc: 'inimigos envenenados deixam uma {poison|poça de veneno} ao morrer ({poison|+25% maior} por carta)', cat: 'epico', max: 3, need: () => lv.poison > 0 , tags: ['veneno'] },
 ];
-const EPIC = { chance: 0.15, from: 3 };          // chance de uma das 3 cartas virar épica (a partir da wave 2)
+const EPIC = { chance: 0.25, from: 3 };          // chance de uma das 3 cartas virar épica (a partir da wave 2)
 // SUPER cartas: aparecem depois de vencer o chefão (mais fortes; cada uma só uma vez)
 const SUPER_UPGRADES = [
-  { id: 'sGold',     title: 'Boca de Ouro',     desc: 'os jacarés soltam {teeth|37% mais dentes}', cat: 'super', max: 1 , tags: ['ganancia'] },
+  { id: 'sGold',     title: 'Boca de Ouro',     desc: 'os jacarés soltam {teeth|25% mais dentes}', cat: 'super', max: 1 , tags: ['ganancia'] },
   { id: 'sLungs',    title: 'Pulmão de Aço',    desc: 'correr cansa {stam|pela metade} e você corre {speed|10% mais rápido}', cat: 'super', max: 1 , tags: [] },
   { id: 'sFortress', title: 'Fortaleza',        desc: '{hp|+30% de vida máxima} da casa e {hp|conserta tudo} agora', cat: 'super', max: 1 , tags: ['fortaleza'] },
   { id: 'sFury',     title: 'Fúria do Pântano', desc: '{dmg|+20% de dano} e {reload|+12% de velocidade de ataque}', cat: 'super', max: 1 , tags: ['chumbo', 'lamina'] },
@@ -362,7 +362,8 @@ const VAMP = { kill: 0.12, rate: 0.6, bank: 2 };
 const poisonPct     = () => 0.014 * lv.poison * (syn('veneno', 3) ? 2 : 1);   // Veneno 10: dobro               // veneno: % da vida máx. do alvo por segundo, por 3 s
 const healPct       = () => ROGUE.rewardHeal + 0.05 * lv.medic;  // Médico de Campo: +5% por kit
 const shotCooldown  = () => SHOT.cooldown / atkMul();
-const pelletDamage  = () => PELLET_DAMAGE * dmgMul();
+const sgShopUps = () => mode === 'rogue' ? Math.max(0, (shop.lv.shotgun || 0) - (run.gun === 'shotgun' ? 0 : 1)) : 0;   // níveis de melhoria comprados no Bill
+const pelletDamage  = () => PELLET_DAMAGE * dmgMul() * (1 + 0.12 * sgShopUps());   // cada melhoria da escopeta: +12% de dano
 const reloadShell   = () => RELOAD_SHELL * Math.max(0.55, Math.pow(0.92, lv.reload)) / hatMul() / coffeeK();   // Recarga Rápida: -8% por nível, no máximo -45%
 const houseMax      = () => HOUSE_HP * (1 + 0.15 * lv.houseHp) * (syn('fortaleza', 1) ? 1.2 : 1) * (syn('fortaleza', 3) ? 1.4 : 1) * (1 + 0.3 * lv.sFortress) * (lv.swampPact ? 0.5 : 1);
 const meleeCooldown = () => MELEE_COOLDOWN * meleeKind().cd * Math.pow(0.9, lv.meleeCd) / hatMul() * (lv.heavyHand ? 1.5 : 1) * (lv.aQuake && run.melee === 'machado' ? 1.15 : 1) / coffeeK();
@@ -373,7 +374,7 @@ const bulletMul     = () => 1 + 0.1 * lv.bulletSz;
 // chumbo da escopeta: usa o sprite do tiro do revólver; com Calibre Maior a partir de +50% vira o sprite do tiro da uzi
 const pelletLook = () => ({ kind: bulletMul() >= SHOT.bigAt ? 'uzi' : 'revolvers', scale: SHOT.spriteScale * bulletMul(),
   pad: SHOT.bulletScale * (bulletMul() - 1) * 1.5, whiten: SHOT.whiten });
-const pelletCount   = () => SHOT.pellets + 2 * lv.pellets + 3 * (lv.sawedOff || 0) + (syn('chumbo', 4) ? 2 : 0);
+const pelletCount   = () => SHOT.pellets + 3 * lv.pellets + 3 * (lv.sawedOff || 0) + (syn('chumbo', 4) ? 2 : 0);
 const meleeKnock    = () => MELEE_KNOCKBACK * meleeKind().kb * (1 + 0.1 * lv.meleeKb) * hatMul() * (shop.lv.rlGlove ? 1.25 : 1);
 const meleeRangeMul = () => (1 + 0.1 * lv.meleeRng) * (1 + 0.1 * lv.sSpin) * (1 + 0.05 * (shop.lv.meleeUp || 0));
 const meleeRange    = () => MELEE_RANGE * meleeKind().rng * meleeRangeMul();
@@ -392,14 +393,15 @@ const AMMO_MARGIN = 20;   // distância das bordas da tela
 
 // Caixa de munição (17x13)
 const BOX_W = 17, BOX_H = 13;
+const AMMO_PULL = 170;                 // px: perto disso a caixa de munição voa até você
 const BOX_RADIUS = 50;                 // distância para pegar (px de tela)
 const DROP_LIFE = 5;                   // segundos até qualquer drop sumir (pisca nos últimos 2)
 // drop ao matar um inimigo: um único sorteio (sobra 90% = nada).
 // A fonte principal de munição é a caixa do fim de cada wave; o drop é só um alívio.
 const DROP_TABLE = [
-  { amount: 8,  chance: 0.003, scale: 4.2 },
-  { amount: 4,  chance: 0.010, scale: 3.6 },
-  { amount: 2,  chance: 0.028, scale: 3.0 },
+  { amount: 8,  chance: 0.002, scale: 4.2 },   // munição mais escassa (-30%)
+  { amount: 4,  chance: 0.007, scale: 3.6 },
+  { amount: 2,  chance: 0.020, scale: 3.0 },
 ];
 const BOX_SHINE_EVERY = [1.8, 3.2];    // intervalo aleatório entre brilhos (s)
 const BOX_SHINE_TIME = 0.45;           // duração da passada do brilho (s)
@@ -1106,19 +1108,19 @@ const CU = {
   bola_roxa_g: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAASCAYAAAApH5ymAAABSUlEQVR4nMWWTQ4BQRCFu7GQltlwBRsJNhbO4ES2tk7kDBY2SGxcgY0QGz8pUZ2antfDUMZLyKTn70vVezVtDdBlubvx8WlW9+tudDbVfsuaEmURmIQKRZCkskAt/R2mR18x1ma+zlzcGXZhNQ/B/cm4oQZvuXJcNQYbTNqZixeTbQY0GTdszBIaoKkK5MHFIN2z5VKa7feACK7Sa/rj62qfC1n9kScf7aG2ECDDSbBQDEqQHdFq2VLkaaR3LPAApJfFKhcDjEFqB6UWLuTB8XkJGUozwaSK5sMSZThVQAfSjET+fNejEDCvfei8C8AYAEHwWpFKp8bMJyl24tNHgUPjRsIWtUEqJJxmhng1B6Xk10gDLNNiHhfy5QTFPzSk3XNAExjaYDDUN+FJeRBBSiE4A4BerRWRvzk0dWw385ftlgmEElg2GOsOUQ3Z9lbzCGcAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAASCAYAAAApH5ymAAABP0lEQVR4nM2Wvw6CMBDGKTgQDIu+gguJujj4DDyRK6tPxDM4sKiJi6+gi5GwIKaGa45rKZRQ4rdQjn8/vutdy5wWledHlae+OA/iQoy97ZI5E4mpwPgRw1EBrDcBKNO5djtdpQei/bpxHh7mViHFy1/Hd0XBdslKeiBL7g3QIC6sOsmoczo4HSTWmMAMu6eCczcLMf5cnkrIwKKLLg0AHAfDcDSGfyJP/cYUwWMcgzged4lBerl7bc5RUSejOtU2CmamCurg4DqGBGFXxoJVAg5VaMFBaQ4OVUAq2US6+eiqXq5Kn8l1Uzid88JBPtGhdfRVVhcItBlYJseC+wHS/gWQ3CXqFI7RnynJMtkF1nfOihtwuzFdScKexWECJqWYO8lTBR9tSzeFA/VpvBzMtNK1262/2s04RLp9oW0orC/F6s69w1ToPwAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAASCAYAAAApH5ymAAABYUlEQVR4nL2Wv27CMBDG48AQBbG0r8CC1LJ04Bm69mW6ZuWJ8gwgsVCkLrwCXSKiLpTKUT7rfDmHf2c+KSScL+bn8/kOkwg6bvYnPNdl5uz5+29zH8yeTfIgGQmMQnEBUgKtFofm/fHnSG0Bhk5M9b3cdpyn8xcPtC6zszB07lvADSKHqAHsrZh0nNfFTgQdRNzy1H5cAkftPLrHzf5E81YdMASXvj65KwRZt4uLFcWUrhw/zqG4jUe4LjMv16Schp2PwRZ6x1hAm1s8ciH9ff2453Wx8/JR8/RCQ27og8M4hbzkxN5zkjuAWqrYll0DZt+FvxpgrlBuAEYX404xFNq+0HhOOss9YDRqosPqY9nUMnv1CT7Wv1oc3Hc7T4xamEqdwkaJR4ra4EdFu5GmvF58rpPwdpe3/ZhLs9x4EURNkyLUBzdugXiCa0isVX3/ZnAoOFwSSeLkUtuhYLGhqP4BRPoakXBOAOcAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAASCAYAAAApH5ymAAABSklEQVR4nM2WsQ6CQAyG79DBYFj0FVhM1MXBZ/CJXFl9Ip/BgUVNXHwFXYzGBTU16VlKObkTiH9ixMrRry3tnVYlyran523dM7/Dxd1cd6ZDrVqSlsDgm8JxIWzHAfSyur6fi4qW/UprtS1rh82+sGA0HysfR77SUoQINkviwoI0OeZAw8W90ZJrnjkbnA2Sqk5gTbMnwQWTgbl+7M4iZNhgFgNuQDgAo3DcRoO4sYbiDeEjeAZ8AuxayJ6trJJmSSw2EnXgA4troAG70g08c9L/tNxcVTqbQtjsIqCPLhUzhY7LguD22gC/yXdeds2Y2HyMUD5bmaXyhjV1Mi+x6WIYFzg6qipNjrkxgw33CxyA0WwHPGqEhCzxTFEbDyZj26QLlO010NyBz04SOb5fLgcH8bDgshejAyyPavO49VenGcVkOxc2DUX1AgT83qdya0hjAAAAAElFTkSuQmCC')]
 };
 
-const CUCA = { sc: 5, hp: 5600, tierHp: 0.5,
+const CUCA = { sc: 5, hp: 9000, tierHp: 0.5,
   ring: { verde: { rx: 900, ry: 560 }, roxa: { rx: 640, ry: 400 } },   // verde: ataca bem de longe; roxa: mais perto
   hopT: 0.42, hopLen: 140, hopH: 34, hopShake: 0.38, hopStunR: 210, hopStun: 1.2,
   stir: 2.4, cast: 3.2, volleys: 2, volleyAt: 0.7, volleyEvery: 1.0, openAt: 1.2, stun: 5, stunMul: 1.5,
-  pot: 400, potStun: 2.2,                                              // caldeirão: 800 de dano na hora da magia cancela o ataque
+  pot: 750, potStun: 2.2, healers: 2, healerChance: 0.45,   // invoca healers (no máximo 2 vivos) quando mexe o caldeirão                                              // caldeirão: 800 de dano na hora da magia cancela o ataque
   rage: { stir: 1.1, cast: 2.4, hopT: 0.26, spd: 1.3 },                // 2ª fase: só roxo, sem escudo e bem mais rápida
   dmg: { p: 4, m: 6, g: 17 }, spd: { p: 330, m: 290, g: 200 }, r: { p: 16, m: 24, g: 36 }, push: 380, greenStun: 1.5,
-  fire: { p: { spd: 400, turn: 2.4 }, m: { spd: 260, turn: 1.7 }, g: { spd: 160, turn: 1.2 }, at: [0.6, 1.1, 1.6], life: 8, stun: 2.4, house: { p: 16, m: 26, g: 42 } },
+  fire: { p: { spd: 400, turn: 2.4 }, m: { spd: 260, turn: 1.7 }, g: { spd: 160, turn: 1.2 }, at: [0.6, 1.1, 1.6], life: 4.5, stun: 2.4, house: { p: 16, m: 26, g: 42 } },
   laugh: ['HI HI HI HI!', 'HÉ HÉ HÉ!', 'HÁ HÁ HÁ!', 'IIIH HI HI!'] };
 ENEMY_TYPES.cuca = { id: 'cuca', name: 'A CUCA', boss: true, cuca: true, sc: CUCA.sc, w: 50, h: 55, hitbox: { w: 50, h: 50 },
   knockMul: 0, eye: { x: 20, y: 8 }, stepLen: 14, hp: CUCA.hp, speed: 0, bite: 0 };
 const cucaVuln = e => e.st === 'stun' || e.st === 'dying' || e.rage;   // 2ª fase: sem escudo
-const cucaOpen = e => e.st === 'cast' && e.stT > (e.rage ? CUCA.openAt * 0.6 : CUCA.openAt);   // depois de começar a magia: um golpe a deixa tonta
+const cucaOpen = e => e.st === 'cast' && e.col === 'verde' && e.stT > (e.rage ? CUCA.openAt * 0.6 : CUCA.openAt);   // depois de começar a magia: um golpe a deixa tonta
 const cucaFront = e => Math.sign(house.x - e.x) || -1;           // olha para a casa
 const cucaSpot = (a, col) => { const R = CUCA.ring[col]; return { x: Math.max(160, Math.min(WORLD_W - 160, house.x + Math.cos(a) * R.rx)), y: Math.max(160, Math.min(WORLD_H - 140, house.y + Math.sin(a) * R.ry)) }; };
 function cucaPot(e) { const S = CUCA.sc, feet = e.y + e.T.h * S / 2 - (e.z || 0); return { x: e.x + cucaFront(e) * 11 * S, y: feet - 12 * S, hw: 15 * S, hh: 13 * S }; }
@@ -1138,7 +1140,14 @@ function cucaPuff(e) {
   for (let i = 0; i < 14; i++) particles.push({ x: e.x + rand(-50, 50), y: e.y + rand(-80, 30), vx: rand(-80, 80), vy: rand(-160, -40), life: rand(0.4, 0.8), age: 0, size: rand(3, 6), color: Math.random() < 0.5 ? '#c77dff' : '#9be564', drag: 3 });
 }
 function cucaLaugh(e) { sfx.laugh(); showText(e.x, e.y - 170, CUCA.laugh[Math.floor(Math.random() * CUCA.laugh.length)], e.col === 'roxa' ? '#e0a8ff' : '#b8f28a'); }
-function cucaStir(e) { e.st = 'stir'; e.stT = 0; e.laughed = false; }
+function cucaStir(e) { e.st = 'stir'; e.stT = 0; e.laughed = false; cucaSummon(e); }
+function cucaSummon(e) {                                         // chama healers para curá-la (aparecem ao lado dela)
+  if (e.st === 'dying' || Math.random() > CUCA.healerChance || enemies.filter(o => o.alive && o.serve === e).length >= CUCA.healers) return;
+  const h = spawnEdgeEnemy(run.cfg, 'healer', true); if (!h) return;
+  const a = rand(0, Math.PI * 2); h.x = e.x + Math.cos(a) * 170; h.y = e.y + Math.sin(a) * 110; h.serve = e;
+  for (let i = 0; i < 14; i++) particles.push({ x: h.x + rand(-30, 30), y: h.y + rand(-40, 20), vx: rand(-60, 60), vy: rand(-140, -40), life: rand(0.4, 0.8), age: 0, size: rand(4, 7), color: Math.random() < 0.5 ? '#9be564' : '#c77dff', drag: 2 });
+  showText(h.x, h.y - 80, 'INVOCADO!', '#9be564');
+}
 function cucaHop(e) {                                               // escolhe a próxima magia e pula até o lugar dela (verde: bem longe)
   e.col = e.rage || Math.random() < 0.5 ? 'roxa' : 'verde';
   e.ang += (Math.random() < 0.5 ? 1 : -1) * rand(0.7, 1.4);
@@ -1156,6 +1165,7 @@ function cucaLand(e) {                                              // cada pulo
   particles.push({ x: e.x, y: feet, vx: 0, vy: 0, life: 0.25, age: 0, size: 12, grow: 700, color: 'ring', drag: 0 });
   const tr = trees.find(t => Math.abs(t.x - e.x) < 34 * S && Math.abs(t.baseY - feet) < 16 * S); if (tr) breakTree(tr, e.x, feet, 560);   // no máximo uma árvore por pouso
   let nt = 0; for (const t of tufts.slice()) if (nt < 3 && Math.abs(t.x - e.x) < 30 * S && Math.abs(t.y - feet) < 14 * S) { breakTuft(t, e.x, feet, 360); nt++; }
+  for (const f of fences.slice()) if (Math.hypot(f.x - e.x, f.base - feet) < CUCA.hopStunR) damageFence(f, 9999, f.x, f.base);   // pouso: destrói a cerca em volta
   if (!gameOver && !player.fly && Math.hypot(player.x - e.x, player.y - feet) < CUCA.hopStunR) cucaDaze({ x: e.x, y: feet }, 700, CUCA.hopStun);
 }
 function cucaDaze(src, force, dur) {                               // igual ao rabo do Açu: empurra e o jogador fica parado, tonto
@@ -1268,7 +1278,7 @@ function updateCucaBalls(dt) {
     const hitsHouse = !b.fire || b.target === 'house';
     if (hitsHouse && ally.active && Math.hypot(ally.x - b.x, ally.y - b.y) < r + 30) { damageAlly(b.dmg); cucaBurst(b); cucaBalls.splice(i, 1); continue; }
     const fh = hitsHouse && fenceHitPoint(b.x, b.y, r * 0.5);
-    if (fh) { damageFence(fh, b.dmg, b.x, b.y); cucaBurst(b); cucaBalls.splice(i, 1); continue; }
+    if (fh) { damageFence(fh, 9999, b.x, b.y); cucaBurst(b); cucaBalls.splice(i, 1); continue; }   // magia da Cuca destrói a cerca
     if (hitsHouse && house.active && b.x > R.l - r && b.x < R.r + r && b.y > R.t - 30 - r && b.y < R.b + r) {
       if (!gameOver) {
         const dmg = b.dmg * houseDefMul(); house.hp = Math.max(0, house.hp - dmg); showHouseDamage(b.x, b.y - 10, dmg);
@@ -1935,7 +1945,7 @@ const NIGHT = {
   every: 5,                 // waves por período
   fade: 3,                  // segundos da transição
   color: [5, 9, 26],        // cor da escuridão (azul bem escuro)
-  dark: 0.74,               // quanto escurece (0..1)
+  dark: 0.6,                // quanto escurece (0..1) — mais clara
   playerR: 240, playerLight: 0.9,   // luz em volta do jogador à noite
   shotR: 70, shotLight: 0.3, shotWarm: 0.06,   // cada bala ilumina em volta (dividido quando há muitas juntas)
   fireflies: 48,            // vagalumes extras que só aparecem à noite
@@ -3276,7 +3286,21 @@ function ammoNeed(kind) {
   const K = AMMO_KINDS[kind], id = K.weapon;
   return player[K.res] > 0 ? 1 : (player.mags[id] || 0) > 0 ? AMMO_NEED.noReserve : AMMO_NEED.empty;
 }
+// arma em mãos: no último pente (reserva vazia) 50% de cair munição dela; sem nenhuma bala, o próximo inimigo sempre solta
+const heldAmmoKind = () => { const w = player.weapon; return INF_GUNS.has(w) ? null : w === 'flame' ? 'ammoF' : ammoKindOf(w); };
+function heldAmmoState() {
+  const w = player.weapon, k = heldAmmoKind(); if (!k || !ownsWeapon(w)) return 0;
+  const mag = w === 'shotgun' ? player.ammo : player.mags[w] || 0, res = player[AMMO_KINDS[k].res] || 0;
+  return mag + res <= 0 ? 2 : res <= 0 ? 1 : 0;    // 2 = zerada, 1 = último pente
+}
 function rollDrop(x, y) {
+  const hs = mode === 'rogue' ? heldAmmoState() : 0;
+  if (hs === 2 || hs === 1 && Math.random() < 0.5) {
+    const kind = heldAmmoKind(), d = DROP_TABLE[1];
+    pickups.push({ kind, x, y, amount: Math.round(d.amount * AMMO_KINDS[kind].mult * (1 + 0.05 * lv.ammoDrop)), scale: d.scale, big: false, t: rand(0, 6), age: 0,
+      shine: 0, nextShine: rand(...BOX_SHINE_EVERY), pop: 1, life: DROP_LIFE * 1.6 });
+    return;
+  }
   const kinds = (ownsWeapon('shotgun') ? ['ammo'] : []).concat(has9mm() ? ['ammo9'] : [], hasRev() ? ['ammoR'] : [], shop.lv.flame ? ['ammoF'] : [], Object.keys(NEW_GUNS).filter(id => shop.lv[id] > 0 && !INF_GUNS.has(id)).map(id => 'ammo_' + id));   // só cai munição das armas que você tem
   if (!kinds.length) return;
   const need = kinds.map(k => ammoNeed(k) * (k === 'ammo9' ? 1.7 : k.startsWith('ammo_') ? 1.8 : 1));   // 9 mm (uzi) e armas compradas caem mais
@@ -3419,8 +3443,7 @@ function canCollect(b) {
   if (gameOver) return false;
   if (b.kind === 'heal') return house.active && house.hp < houseMax();
   if (b.kind === 'gift') return true;                  // efeito na hora: sempre dá para pegar
-  const K = AMMO_KINDS[b.kind];
-  return player[K.res] < K.max();
+  return true;                                         // munição: sempre pega (mesmo com a reserva cheia)
 }
 
 function collectHeal(b) {
@@ -3442,7 +3465,7 @@ function collectPickup(b) {
   if (b.kind === 'heal') return collectHeal(b);
   if (b.kind === 'gift') return collectGift(b);
   const K = AMMO_KINDS[b.kind];
-  const gained = Math.min(b.amount, K.max() - player[K.res]);
+  const gained = Math.max(0, Math.min(b.amount, K.max() - player[K.res]));
   player[K.res] += gained;
   reservePop = 1;
   sfx.reload();
@@ -3476,6 +3499,11 @@ function updatePickups(dt) {
     if (b.kind === 'gift' && b.age > 0.35 && !gameOver && (b.pull || Math.hypot(player.x - b.x, player.y - b.y) < GIFT.pull * (1 + 0.6 * shop.lv.magnet))) {   // presente: é puxado até você
       b.pull = (b.pull || 0) + dt;
       const dx = player.x - b.x, dy = player.y - b.y, d = Math.hypot(dx, dy) || 1, sp = 260 + b.pull * 1500;
+      b.x += dx / d * Math.min(d, sp * dt); b.y += dy / d * Math.min(d, sp * dt); b.age = Math.min(b.age, 2);
+    }
+    if (AMMO_KINDS[b.kind] && b.age > 0.3 && !gameOver && (b.pull || Math.hypot(player.x - b.x, player.y - b.y) < AMMO_PULL * (1 + 0.6 * (shop.lv.magnet || 0)))) {   // munição: atraída quando perto
+      b.pull = (b.pull || 0) + dt;
+      const dx = player.x - b.x, dy = player.y - b.y, d = Math.hypot(dx, dy) || 1, sp = 240 + b.pull * 1400;
       b.x += dx / d * Math.min(d, sp * dt); b.y += dy / d * Math.min(d, sp * dt); b.age = Math.min(b.age, 2);
     }
     const near = Math.hypot(player.x - b.x, player.y - b.y) < BOX_RADIUS + b.scale * 4;
@@ -4134,7 +4162,7 @@ function spawnEdgeEnemy(cfg, type = 'basic', raw = false) {
   const e = makeEnemy(x, y, Math.round((T.hp || ROGUE.enemyHp) * (type === 'tank' ? tankHpMul() : 1)), (T.speed || ROGUE.enemySpeed) * grow, null, type);
   if (!T.boss) { const g = waveGrow(); if (g.hp > 1) { e.hp = e.maxHp = Math.round(e.hp * g.hp); e.biteDmg = (T.bite || BITE_DAMAGE) * g.bite; } }   // ficam mais fortes a cada wave
   e.hat = type === 'basic' && Math.random() < HAT.chance ? randomHat() : null;   // só os básicos usam chapéu
-  if (type === 'rusher' && mode === 'rogue' && Math.random() < DYN_RUSH.chance + DYN_RUSH.perFence * (shop.lv.fenceRing || 0)) e.dyn = true;   // carrega uma dinamite
+  if (false && type === 'rusher' && mode === 'rogue' && Math.random() < DYN_RUSH.chance + DYN_RUSH.perFence * (shop.lv.fenceRing || 0)) e.dyn = true;   // carrega uma dinamite
   if (mode === 'rogue' && run.wave > ENDLESS.from && !T.boss) {                  // depois da wave 50: mais vida e mais rápidos a cada wave, sem limite
     const n = run.wave - ENDLESS.from; e.hp = e.maxHp = Math.round(e.hp * (1 + ENDLESS.hp * n)); e.speed *= 1 + ENDLESS.speed * n;
   }
@@ -4144,6 +4172,7 @@ function spawnEdgeEnemy(cfg, type = 'basic', raw = false) {
   if (T.bomber) e.dyn = true;
   if (run.event) applyEvent(e);
   enemies.push(e);
+  return e;
 }
 
 // armadura dos básicos: capacete (wave 26+, +40% de vida; cai quando essa vida extra acaba) e colete (wave 41+, -35% de dano de tiro)
@@ -4275,6 +4304,7 @@ function updateHealer(e, dt) {
     }
     if (anchor) break;
   }
+  if (e.serve && e.serve.alive) anchor = e.serve;      // invocado pela Cuca: fica atrás dela
   if (anchor) {
     const ox = anchor.x - house.x, oy = anchor.y - house.y, od = Math.hypot(ox, oy) || 1;
     tx = anchor.x + ox / od * HEALER.behind; ty = anchor.y + oy / od * HEALER.behind;
@@ -4296,9 +4326,9 @@ function updateHealer(e, dt) {
   const near = enemies.filter(o => o.alive && !o.T.healer && !(o.hp >= o.maxHp && o.shieldT > 0) && Math.hypot(o.x - e.x, o.y - e.y) <= HEALER.radius)
     .sort((a, b) => b.maxHp - a.maxHp).slice(0, HEALER.targets);   // só os mais fortes (mais vida máxima)
   for (const o of near) {
-    const hm = healerMul(), amt = Math.min(o.maxHp - o.hp, (HEALER.amount + o.maxHp * HEALER.pct) * hm);
+    const hm = healerMul(), amt = Math.min(o.maxHp - o.hp, o.T.boss ? HEALER.amount * 6 * hm : (HEALER.amount + o.maxHp * HEALER.pct) * hm);   // chefão: cura fixa, sem escudo
     o.hp += amt; o.hpShow = 2; o.healGlow = 1; healed++;
-    o.shield = Math.max(o.shield || 0, o.maxHp * HEALER.shield * hm); o.shieldMax = o.maxHp * HEALER.shield * hm; o.shieldT = HEALER.shieldTime;
+    if (!o.T.boss) o.shield = Math.max(o.shield || 0, o.maxHp * HEALER.shield * hm); o.shieldMax = o.maxHp * HEALER.shield * hm; o.shieldT = HEALER.shieldTime;
     healBeams.push({ x1: t0.x, y1: t0.y, x2: o.x, y2: o.y - 10, t: 0 });
     particles.push({ x: o.x, y: o.y - 50, vx: 0, vy: -55, life: 0.8, age: 0, size: 0, color: 'text', text: `+${Math.round(amt)}`, tint: '#7dff6a', drag: 1.5 });
     for (let i = 0; i < 6; i++)                    // cruzes de cura subindo
@@ -5914,6 +5944,7 @@ const TEETH = {
   drop: { basic: [0.4, 1, 1], elite: [1, 5, 7], tank: [1, 2, 3], range: [0.8, 1, 2], rusher: [0.25, 1, 1], healer: [0.9, 1, 2],
           croc: [0.6, 1, 2], armoured: [1, 3, 4], shielded: [1, 2, 3], dasher: [0.45, 1, 2], bomber: [1, 2, 3], crusher: [1, 7, 9],   // CHEIA: chance e dentes maiores que os do inimigo que cada um substitui
           acu: [1, 30, 30], cuca: [1, 60, 60] },   // chefões: chuva de dentes   // [chance, mín. e máx. de dentes]   // [chance, valor mínimo, valor máximo]: cada 5 vira um dente grande
+  dropK: 1.35,       // +35% de chance de dente para todos os inimigos
   vacuum: 900,       // velocidade com que os dentes voam até o jogador no fim da wave
   maxGround: 60,     // dentes no chão ao mesmo tempo; os mais antigos voam sozinhos até o jogador
   glowMax: 30,       // com muitos dentes, sem brilho (vários brilhos juntos viravam uma mancha branca)
@@ -5939,8 +5970,8 @@ function dropTeeth(e) {
   if (mode !== 'rogue') return;
   const [chance, lo, hi] = TEETH.drop[e.T.id] || [0, 0, 0];
   // com mais jacarés por wave, cada um tem menos chance de soltar dente (a renda cresce devagar)
-  if (!e.T.boss && Math.random() > Math.min(1, chance / (1 + 0.06 * Math.max(0, run.wave - 1)) * teethMul())) return;   // chefão: sempre solta
-  const base = lo + Math.floor(Math.random() * (hi - lo + 1)), n = base + (lv.sGold ? Math.floor(base * 0.375 + Math.random()) : 0);   // Boca de Ouro: +37,5% (nerf de 25%: era +50%)
+  if (!e.T.boss && Math.random() > Math.min(1, chance * TEETH.dropK / (1 + 0.06 * Math.max(0, run.wave - 1)) * teethMul())) return;   // chefão: sempre solta
+  const base = lo + Math.floor(Math.random() * (hi - lo + 1)), n = base + (lv.sGold ? Math.floor(base * 0.25 + Math.random()) : 0);   // Boca de Ouro: +37,5% (nerf de 25%: era +50%)
   for (let i = 0; i < n; i++)
     teeth.push({ x: e.x, y: e.y + e.T.h * e.T.sc / 2 - 6, z: 20, vx: rand(-110, 110), vy: rand(-50, 50), vz: rand(220, 320),
       age: 0, flip: Math.random() < 0.5, spin: rand(0, 6), fly: false, value: rollToothValue() });
@@ -6354,9 +6385,9 @@ const ngLocked = id => mode === 'rogue' && dispWave(run.wave || 0) < NEW_GUNS[id
 const ngLockMsg = id => `BLOQUEADO: chega na wave ${NEW_GUNS[id].wave}`;
 const SHOP_ITEMS = [
   // ---- ARMAS ----   (quote: fala do card; effect: o que o próximo nível faz)
-  { tab: 'armas', id: 'shotgun', show: () => gunInShop('shotgun'), name: 'ESCOPETA', max: 6, price: () => !ownsWeapon('shotgun') ? 45 : [15, 25, 40, 60, 85, 115][shop.lv.shotgun],
+  { tab: 'armas', id: 'shotgun', show: () => gunInShop('shotgun'), name: 'ESCOPETA', max: 6, price: () => !ownsWeapon('shotgun') ? 45 : [20, 40, 65, 95, 135, 185][shop.lv.shotgun],
     quote: 'A boa e velha escopeta, melhor companhia em tempos difíceis.',
-    effect: () => !ownsWeapon('shotgun') ? 'libera a escopeta (tecla 1, usa cartucho)' : shop.lv.shotgun === 5 ? `+1 cartucho e CANHÃO: coice e empurrão em dobro, o chumbo derruba árvores e arranca o mato` : `+1 cartucho no pente (${ammoMax()} → ${ammoMax() + 1})`,
+    effect: () => !ownsWeapon('shotgun') ? 'libera a escopeta (tecla 1, usa cartucho)' : shop.lv.shotgun === 5 ? `+1 cartucho e CANHÃO: coice e empurrão em dobro, o chumbo derruba árvores e arranca o mato` : `+1 cartucho no pente (${ammoMax()} → ${ammoMax() + 1}) e +12% de dano`,
     buy: () => { const had = ownsWeapon('shotgun'); shop.lv.shotgun++; if (!had) { player.ammo = ammoMax(); player.reserve = Math.max(player.reserve, RESERVE_START); } } },
   { tab: 'armas', id: 'uzi', show: () => gunInShop('uzi'), name: 'UZI', max: 6, price: () => startGunPrice('uzi') ?? [40, 80, 140, 200, 280, 600][shop.lv.uzi],
     quote: 'A Uzi compensa na velocidade: o dano é menor, mas é ótima para controlar hordas.',
@@ -6370,11 +6401,6 @@ const SHOP_ITEMS = [
     quote: 'Pedra de amolar boa, garoto. Corta até couro de jacaré velho.',
     effect: () => `${(MELEE_TYPES[run.melee] || MELEE_TYPES.faca).name}: +20% de dano e +5% de alcance por nível (agora +${20 * shop.lv.meleeUp}%)`,
     label: () => 'AMOLAR', buy: () => { shop.lv.meleeUp++; } },
-  { tab: 'armas', id: 'unsaw', name: 'CANO NOVO', show: () => !!lv.sawedOff, price: () => 15,
-    quote: 'Serrou e se arrependeu? Tenho um cano inteirinho aqui, garoto.',
-    effect: () => 'volta para a escopeta normal (alcance cheio, -4 projéteis)',
-    can: () => lv.sawedOff ? true : 'sua escopeta já está inteira',
-    buy: () => { lv.sawedOff = 0; } },
   { tab: 'armas', id: 'flame', name: 'LANÇA-CHAMAS', max: 1, special: true, price: () => 70, show: () => tailShown('flame'), can: () => tailCan('flame'),
     quote: 'Feito com o gás da cauda do rei. Só sabe fazer uma coisa: queimar.',
     effect: () => !tailOk('flame') ? TAIL_LOCKED : 'arma nova (tecla 4): um jato de fogo em cone. O único dano é o fogo (as cartas de fogo deixam mais forte)',
@@ -6390,7 +6416,7 @@ const SHOP_ITEMS = [
     quote: 'Pregando placas de metal na sua casa. Mordida nenhuma atravessa isso!',
     effect: () => `diminuição de dano: ${Math.round(CABIN_DEF[shop.lv.cabin] * 100)}% → ${Math.round(CABIN_DEF[shop.lv.cabin + 1] * 100)}%`,
     buy: () => { shop.lv.cabin++; } },
-  { tab: 'defesa', id: 'mines', name: 'MINAS TERRESTRES', max: 8, price: () => [20, 35, 55, 80, 110, 150, 190, 240][shop.lv.mines],
+  { tab: 'defesa', id: 'mines', name: 'MINAS TERRESTRES', max: 5, price: () => [20, 35, 55, 80, 110][shop.lv.mines],
     quote: 'CUIDADO! Quem pisar vai mandar TUDO pelos ares.',
     effect: () => `quantidade de minas: ${shop.lv.mines} → ${shop.lv.mines + 1}  (2 de cada lado)`,
     buy: () => { shop.lv.mines++; } },
@@ -6398,28 +6424,22 @@ const SHOP_ITEMS = [
     quote: 'Certeza que ele aparece pra dar uma forcinha.',
     effect: () => shop.antonyDead ? 'caiu em combate: ressuscite (os upgrades resetaram)' : !shop.lv.antony ? 'jacaré aliado que defende a casa' : shop.lv.antony === 1 ? '+Dano  +Vida  ·  ganha um capacete' : '+Dano  +Vida  ·  ganha um colete',
     label: () => shop.lv.antony ? 'MELHORAR' : 'CONTRATAR',
-    can: () => shop.antonyDead ? 'ressuscite o Antony primeiro' : null,
+    can: () => shop.antonyDead ? 'ressuscite o Antony nos serviços do Bill' : null,
     buy: () => { shop.lv.antony++; spawnAntony(); },
-    alt: { label: 'RESSUSCITAR', price: () => 30 + 5 * Math.max(0, shop.visit - 1),
-      can: () => shop.antonyDead || 'o Antony está firme e forte',
-      buy: () => { shop.antonyDead = false; shop.lv.antony = 1; shop.bought.antony = true; spawnAntony(); } } },
+  },
   { tab: 'defesa', id: 'fenceRing', name: 'CERCADO', max: 5, price: () => fenceMaxed() ? fenceRepairPrice() : FENCE.lvPrice[shop.lv.fenceRing],
     quote: 'Melhor maneira de impor limites.',
     effect: () => fenceMaxed() ? `CERCA NO MÁXIMO (${fenceMaxHp()} de vida)  ·  CONSERTAR reconstrói as quebradas` : shop.lv.fenceRing ? `+ VIDA: ${fenceMaxHp()} → ${FENCE.lvHp[shop.lv.fenceRing]} por cerca` : `cerca as bordas da terra (${ringCells().length} cercas, ${FENCE.lvHp[0]} de vida; as diagonais ficam abertas)`,
     label: () => fenceMaxed() ? 'CONSERTAR' : shop.lv.fenceRing ? 'MELHORAR' : 'CERCAR',
     can: () => fenceMaxed() ? (fenceDamage() > 0.01 || 'a cerca está inteira') : null,   // no máximo o botão vira CONSERTAR
-    altHide: () => fenceMaxed(),
-    buy: () => { if (fenceMaxed()) repairFences(); else upgradeFences(); },
-    alt: { label: 'CONSERTAR', price: () => fenceRepairPrice(),
-      can: () => !shop.lv.fenceRing ? 'compre o cercado primeiro' : fenceDamage() > 0.01 || 'a cerca está inteira',
-      buy: () => { repairFences(); } } },
+    buy: () => { if (fenceMaxed()) repairFences(); else upgradeFences(); } },   // consertar: nos serviços do Bill
   { tab: 'defesa', id: 'rod', name: 'PARA-RAIO', price: () => ROD.price,
     quote: 'Ferro bom e bem aterrado. O raio que procure outro lugar.',
     effect: () => `segura ${ROD.charges} raios que iam na casa, no primo ou em você`,
     label: () => shop.rod > 0 ? 'RECARREGAR' : 'INSTALAR',
     can: () => shop.rod >= ROD.charges ? 'o para-raio está novinho' : true,
     buy: () => { shop.rod = ROD.charges; } },
-  { tab: 'defesa', id: 'trap', name: 'ARMADILHAS', max: 4, price: () => [15, 30, 50, 75][shop.lv.trap],
+  { tab: 'defesa', id: 'trap', name: 'ARMADILHAS', max: 5, price: () => [15, 30, 50, 75, 105][shop.lv.trap],
     quote: 'Pisou, ficou. Dente de ferro não perdoa.',
     effect: () => `armadilhas por wave: ${trapCount(shop.lv.trap)} → ${trapCount(shop.lv.trap + 1)}  (prendem ${TRAP.hold} s e tiram ${TRAP.dmg})`,
     buy: () => { shop.lv.trap++; } },
@@ -6655,7 +6675,7 @@ const WEAPONS = {
                // níveis 1-5: mais dano e mais rápida. Nível 6 = DUAS UZIS (uma em cada mão, alternando; pente 60)
                dmg: lv => 10 + 2 * (Math.min(lv, 5) - 1), cd: lv => lv >= 6 ? 0.04 : [0.1, 0.09, 0.08, 0.072, 0.065][lv - 1] || 0.065 },   // cadência bem menor; dano maior (4 tiros no básico)
   revolvers: { name: 'REVÓLVERES', mag: 12, reload: 0.9, spread: 0.004, pierce: 2, scale: 4.5, pad: 14, speed: 2900,
-               dmg: lv => 25 + 4 * (lv - 1), cd: lv => [0.31, 0.28, 0.26, 0.24, 0.22, 0.2][lv - 1] || 0.2 },   // 3 tiros no básico; atravessa 2   // ~118/s no nível 1, atravessa 3
+               dmg: lv => 25 + 4 * (lv - 1), cd: lv => [0.31, 0.3, 0.29, 0.28, 0.27, 0.26][lv - 1] || 0.26 },   // 3 tiros no básico; atravessa 2   // ~118/s no nível 1, atravessa 3
 };
 for (const id in NEW_GUNS) WEAPONS[id] = NEW_GUNS[id];
 const WEAPON_ORDER = ['shotgun', 'uzi', 'revolvers', 'flame', ...Object.keys(NEW_GUNS)];
@@ -7345,8 +7365,8 @@ function drawLeaves() {
 function drawRain() {
   if (weather.k < 0.01 && weather.flash <= 0) return;
   const W = canvas.width, H = canvas.height, k = weather.k;
-  ctx.fillStyle = `rgba(35,50,72,${0.3 * k})`; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = `rgba(200,222,255,${0.6 * k})`; ctx.lineWidth = 2;
+  ctx.fillStyle = `rgba(35,50,72,${0.16 * k})`; ctx.fillRect(0, 0, W, H);   // chuva mais sutil
+  ctx.strokeStyle = `rgba(200,222,255,${0.32 * k})`; ctx.lineWidth = 2;
   ctx.beginPath();
   for (const d of weather.drops) { ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * 0.25, d.y + d.l); }
   ctx.stroke();
@@ -8197,12 +8217,18 @@ function shopRects() {
   const sh = 92, sy = py + ph - 20 - sh * 2 - 12;
   return { px, py, pw, ph, left, rx, rw, rows, sb, card, top, bottom, listH, area: { x: rx, y: top, w: lw, h: listH }, n: items.length,
     tabs: SHOP_TABS.map((t, k) => ({ id: 'tab:' + t.id, tab: t, i: k, x: rx + k * (tw + 8), y: ty, w: tw, h: tabH })),
-    services: ['heal'].map((id, k) => ({ id: 'svc:' + id, svc: id, x: px + 20, y: sy + (sh + 12) + k * (sh + 12), w: left - 30, h: sh })),
+    services: SVC_ORDER.filter(id => id === 'heal' || SERVICES[id].show()).map((id, k, L) => ({ id: 'svc:' + id, svc: id, x: px + 20, y: py + ph - 20 - (L.length - k) * (SVC_H + 8), w: left - 30, h: SVC_H })),
     exit: { id: 'exit', x: px + pw - 172, y: py + 20, w: 150, h: 50 } };
 }
 // serviços do Bill (fora das abas): curar a casa e reabastecer a munição. Uma vez cada por visita;
 // ficam mais caros com o avanço da partida e com os upgrades comprados.
 const SERVICES = {
+  fence: { label: 'CONSERTAR CERCA', key: '', sub: '', show: () => (shop.lv.fenceRing || 0) > 0, price: () => fenceRepairPrice(),
+    need: () => fenceDamage() > 0.01, full: 'a cerca está inteira', run: () => repairFences(), msg: 'cerca nova, garoto' },
+  unsaw: { label: 'CANO NOVO', key: '', sub: '', show: () => !!lv.sawedOff, price: () => 15,
+    need: () => !!lv.sawedOff, full: 'sua escopeta já está inteira', run: () => { lv.sawedOff = 0; }, msg: 'cano inteirinho, hehehe' },
+  revive: { label: 'RESSUSCITAR', key: '', sub: '', show: () => !!shop.antonyDead, price: () => 30 + 5 * Math.max(0, shop.visit - 1),
+    need: () => !!shop.antonyDead, full: 'o Antony está firme e forte', run: () => { shop.antonyDead = false; shop.lv.antony = 1; shop.bought.antony = true; spawnAntony(); }, msg: 'o primo voltou! hehehe' },
   heal: { label: 'CURAR CASA', key: '5', sub: 'casa 100%',
     price: () => 10 + 4 * Math.max(0, shop.visit - 1) + 3 * (lv.houseHp + shop.lv.cabin),
     need: () => house.active && house.hp < houseMax(), full: 'a casa já está inteira, garoto',
@@ -8212,6 +8238,7 @@ const SERVICES = {
     need: () => player.reserve < reserveMax() || player.ammo < ammoMax() || (has9mm() && player.reserve9 < AMMO9.max) || (hasRev() && player.reserveR < AMMOR.max), full: 'você já está cheio de bala, garoto',
     run: () => { player.reserve = reserveMax(); player.ammo = ammoMax(); refillAltMags(); }, msg: 'bala de sobra! hehehe' },
 };
+const SVC_ORDER = ['heal', 'fence', 'unsaw', 'revive'], SVC_H = 54;   // curar casa sempre em cima
 function serviceCan(id) {
   const S = SERVICES[id];
   if (mode === 'rogue' && shop.bought['svc:' + id]) return 'já fiz isso hoje, garoto';
@@ -8573,15 +8600,16 @@ function drawShop() {
     const S2 = SERVICES[b.svc], can = serviceCan(b.svc), price = S2.price(), hl = hoveredIn([b]) === b;
     const fl = shop.flash === 'svc:' + b.svc && clock - (shop.flashT || 0) < 0.35;
     woodBox(b.x, b.y, b.w, b.h, fl ? 0.1 : hl ? 0.3 : 0.5, 2);
-    const ic = b.svc === 'heal' ? medkitImg : AMMO_BOX_IMGS.ammo, ik = b.svc === 'heal' ? 3 : 4;
-    if (ic && ic.complete !== false) ctx.drawImage(ic, b.x + 14 + (17 * 4 - ic.width * ik) / 2, b.y + b.h / 2 - ic.height * ik / 2, ic.width * ik, ic.height * ik);
-    const tx = b.x + 14 + 17 * 4 + 10;
-    shopText(`${S2.label} [${S2.key}]`, tx, b.y + 30, 'bold 18px monospace', can === true ? '#ffe8c2' : '#9c8a7a');
-    shopText(S2.sub, tx, b.y + 52, '15px monospace', '#e8cfa8');
+    const tx = b.x + 14, ty = b.y + b.h / 2 + 6;          // só o nome em verde; o preço com o dente à direita
+    ctx.font = 'bold 18px monospace'; const room = b.w - 28 - 30 - ctx.measureText(String(price)).width - 8;
+    let fs = 18; ctx.font = `bold ${fs}px monospace`; while (fs > 10 && ctx.measureText(S2.label).width > room) { fs--; ctx.font = `bold ${fs}px monospace`; }
+    shopText(S2.label, tx, ty, `bold ${fs}px monospace`, can === true ? '#7bd04a' : '#6f7d63');
+    ctx.font = 'bold 18px monospace';
     if (can === true) {
-      if (toothImg.complete) ctx.drawImage(toothImg, tx, b.y + 60, 24, 24);
-      shopText(`${price}`, tx + 28, b.y + 79, 'bold 20px monospace', run.teeth >= price ? '#ffe08a' : '#ffb3a8');
-    } else shopText(shop.bought['svc:' + b.svc] && mode === 'rogue' ? 'FEITO HOJE' : 'CHEIO', tx, b.y + 79, 'bold 17px monospace', '#9c8a7a');
+      const pw3 = ctx.measureText(`${price}`).width, rx3 = b.x + b.w - 14 - pw3;
+      shopText(`${price}`, rx3, ty, 'bold 18px monospace', run.teeth >= price ? '#ffe08a' : '#ffb3a8');
+      if (toothImg.complete) ctx.drawImage(toothImg, rx3 - 26, b.y + b.h / 2 - 11, 22, 22);
+    } else { const t3 = shop.bought['svc:' + b.svc] && mode === 'rogue' ? 'FEITO' : 'OK'; shopText(t3, b.x + b.w - 14 - ctx.measureText(t3).width, ty, 'bold 15px monospace', '#9c8a7a'); }
   }
   // abas (tábuas)
   for (const t of r.tabs) {
@@ -8871,6 +8899,7 @@ function update(dt) {
     if (story.open) { updateStory(dt); return; }
     if (setUI.open) { updateSettings(); return; }
     hoverSfx(menuButtons(), 'menu:');
+    if (!lbOpen()) hoverSfx(menuButtons(), 'menu:');   // som ao passar o mouse nos botões do menu
     if (mouse.pressed && !lbOpen()) { const b = hoveredButton(); if (b) { if (b.id === 'story') openStory(); else if (b.id === 'settings') openSettings(); else if (b.id === 'ranking') openRanking(); else startMode(b.id); } }
     mouse.pressed = false;
     return;
@@ -10775,6 +10804,7 @@ function drawPause() {
   ctx.textAlign = 'left';
 }
 
+const menuHov = {};
 function drawMenu() {
   const W = canvas.width, H = canvas.height;
   ctx.imageSmoothingEnabled = false;                        // pixel art sempre nítido
@@ -10797,7 +10827,15 @@ function drawMenu() {
   const lastB = bs[bs.length - 1], px = bs[0].x - pad, py = bs[0].y - pad, pw = bs[0].w + pad * 2, ph = lastB.y + lastB.h - bs[0].y + pad * 2;
   ctx.fillStyle = 'rgba(10,16,10,.82)'; ctx.fillRect(px, py, pw, ph);
   ctx.textAlign = 'center';
-  drawButtons(bs, hoveredButton());
+  {                                                   // hover: o botão desliza para a esquerda, clareia e ganha uma seta
+    const hv = hoveredButton(); menuHov.k = menuHov.k || {};
+    for (const b of bs) { const t = b === hv ? 1 : 0; menuHov.k[b.id] = (menuHov.k[b.id] || 0) + (t - (menuHov.k[b.id] || 0)) * 0.3; }
+    const moved = bs.map(b => ({ ...b, x: b.x - 14 * menuHov.k[b.id] }));
+    drawButtons(moved, moved.find(b => b.id === (hv && hv.id)));
+    for (const b of moved) { const k = menuHov.k[b.id]; if (k < 0.05) continue;
+      ctx.globalAlpha = k; ctx.fillStyle = '#c0392b'; const ax = b.x + 18 + Math.sin(clock * 8) * 2, ay = b.y + b.h / 2;
+      ctx.beginPath(); ctx.moveTo(ax, ay - 8); ctx.lineTo(ax + 10, ay); ctx.lineTo(ax, ay + 8); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
+  }
   ctx.textAlign = 'left';
   drawMenuRanking();
 }
