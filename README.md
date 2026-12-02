@@ -739,3 +739,231 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
   - Consertar Cerca, Cano Novo e Ressuscitar (Antony) aparecem quando fazem sentido;
   - os três saíram da lista de itens das abas.
 - O cercado nível 1 já custava 70.
+
+### Tema azul do 1º cenário (rodada "tema azul", só no painel dev)
+- Sprites em `sprites/cenario/azul/`:
+  - originais: `tufos-azul.png`, `arvore-azul.gif`, `pedras-azul.png` e `tiles-azul.png`;
+  - recortes: `tufo-azul-1..3`, `pedra-azul-1..3`, `arvore-azul.png` (quadro 1 do gif), `tileset-areia-azul.png` e `tiles-pantano-azul.png`.
+- `tiles-pantano-azul.png` é o tileset do pântano com as gramas trocadas pelo tile azul (variações mais clara e mais escura) e as lamas pelo roxo escuro.
+- O tile lilás vira a terra da clareira.
+- Novo cenário `PÂNTANO AZUL` (`theme: 'azul'`), no fim de `BIOMES`.
+  - Tem a mesma geração do 1º cenário, com árvores, tufos e pedras azuis, névoa azulada e vagalumes azuis.
+  - `STORY_BIOMES = 5`: as waves nunca levam a ele.
+  - Pelo painel dev ("tema: pântano azul") ele fica ativo sem mudar a wave e continua enquanto a wave seria do 1º cenário.
+
+### Cuca v2, curandeiro, bugs e variações do 1º cenário (rodada "variações")
+- **Cuca (folha nova `sprites/boss/cuca/cuca-folha-v2.gif`):**
+  - os sprites foram recortados nas mesmas posições da folha antiga; as versões antigas estão em `sprites/boss/cuca/antigo/`;
+  - novidades: braço da varinha roxa, tonta com 2 quadros e fogos que somem em 3 quadros quando acaba o tempo (`some-*`).
+- **Alvo dos fogos roxos** (`alvo-1/2.png`): fica girando em cima do jogador. Se o fogo acerta o jogador, o alvo passa para a casa. Tem bipe de mira (`sfx.lockOn`).
+- **Curandeiro da Cuca** (`curandeiro/`): sprite próprio para os healers invocados por ela (parado, braços para cima ao curar, apontando no raio, morto).
+- **Cura da Cuca:** caiu pela metade e nunca passa de 50% da vida (o limite da 2ª fase) depois que ela fica furiosa.
+- **Açu:** abre e fecha a boca antes de prender o jogador.
+- **Bugs corrigidos:**
+  - o crusher batia na casa de longe: a caixa de contato dele estava alta demais;
+  - corpo a corpo não dá mais crítico;
+  - os matos quebrando na queimada soltavam pedaços verdes (agora usam a cor do cenário);
+  - o relógio deixava a música muda na tela de cartas: só abaixa a música durante a wave e acaba quando a wave termina.
+- **Katana:** a animação do golpe acelera junto com a recarga, então as cartas de recarga agora valem de verdade.
+- **Loja do Bill:**
+  - 10% menor;
+  - serviços com ícone;
+  - passando o mouse, o Bill explica o que o serviço faz.
+- **1º cenário sorteado a cada partida** (`swampVar`):
+  - paleta: padrão, alaranjada, azulada ou esverdeada (sutil);
+  - disposição: pântano, clareira (poucas árvores, longe da casa), mata densa (anel de árvores em volta da clareira) ou poças (1 a 3 pequenas);
+  - o painel dev tem um botão para sortear.
+
+### Resistência a dano, Cuca e QTE (rodada "resistência")
+- **Inimigos comuns** resistem a dano conforme a wave que o jogador vê (`enemyRes`):
+  - a partir da 25: 10%;
+  - a partir da 50: 35%;
+  - a partir da 75: 60%.
+  - Vale para tiro, golpe, explosão, fogo e veneno.
+- **Cuca:** se perder mais de 22% da vida em 8 s, ganha 15% de resistência até o fim da luta (aviso "A CUCA SE PROTEGE!").
+- **Olhar Voraz** (crítico): perdeu a tag Lâmina.
+- **Clareira (1º cenário):** as árvores ficam mais longe da casa.
+- **QTE "SE SOLTE!":** desenhado depois da barra do chefão e sempre abaixo dela (antes o ícone do chefão cobria).
+
+### Novo chefão: Crocodilo do Nilo (rodada "nilo")
+- Sprites em `sprites/boss/nilo/` (folha original `folha.gif` e `icone.png`).
+  - Recortes de 4 quadros: `andar`, `morder`, `agarrar`, `investida`, `giro`, `tonto`, `deitado` (morte), `preso` (jogador na boca) e `boca` (close do QTE).
+- **Quando aparece:** é o chefão da CHEIA. Entra no lugar do Açu no meio do cenário (wave interna 33). A Cuca continua fechando o cenário.
+- **Andar:** vai atrás do jogador quando ele está perto (520 px); senão, vai até a casa.
+- **Mordida:** morde para frente. Na casa tira 28. No jogador, agarra.
+- **Agarrão (QTE):** aparece uma tecla (Q, E ou F) para apertar 8 vezes em 2,6 s e depois "GOLPEIE!" (botão direito) em 1 s.
+  - Não apertou a tempo: o crocodilo **engole o jogador e o jogo acaba na hora**.
+  - Apertou, mas não golpeou: ele só solta.
+  - Apertou e golpeou: o jogador escapa, tira 300 e o crocodilo fica tonto 2,6 s (leva 1,5x de dano).
+- **Giro da morte:** prepara (0,7 s) e investe rolando até a casa (ou no jogador, se ele estiver perto).
+  - Tiros e explosões não pegam enquanto ele rola, e as cercas no caminho quebram.
+  - Bate na casa (55) e atordoa quem estiver perto.
+  - Furioso (menos de 50% de vida): mais rápido e gira mais vezes.
+- Vida 7000 (+50% por volta), solta 45 dentes; tem barra com ícone, apresentação e botão no painel dev.
+- **Correção:** Açu e Cuca voltaram a soltar 30 e 60 dentes. O código que cria cada chefão sobrescrevia esses valores com 25–32.
+- **Ajustes do crocodilo (rodada "nilo 2"):**
+  - **Quando aparece:** é a luta da 31ª posição (entre as waves 30 e 31, como o Açu na 11ª e a Cuca na 21ª).
+  - **Corpo e movimento:**
+    - maior (escala 5) e mais rápido (150; furioso, 205);
+    - anda em zigue-zague, com arrancadas e trocas de lado;
+    - só vira de lado com folga e no máximo a cada 0,35 s (acabou o pisca-pisca);
+    - o corpo encaixa na sombra (`NI_FOOT`: o pé de cada quadro).
+  - **Giro da morte:** mais curto (0,85 s); solta 90 dentes.
+  - **QTE:**
+    - painel no meio da tela, bordas escurecidas e close da boca;
+    - a barra começa em 45%, enche a cada toque na tecla e desce sozinha; cheia, vem o golpe, que mostra o ícone do botão direito em vez de texto;
+    - se a barra zera, ele engole o jogador.
+  - **Engolido:** a casa não cai. A música some, a câmera dá zoom nele por 2,2 s e entra o fim de jogo com o título "ENGOLIDO".
+  - **Chegada:** a câmera dá zoom na beira da clareira, com bolhas e ondas na água; ele surge com um espirro d'água, rugido e o nome na tela.
+- O placar do fim de jogo mostra a wave que o jogador vê (antes mostrava o número interno).
+- **Ajustes do crocodilo (rodada "nilo 3"):**
+  - **QTE mais difícil com o tempo:** cada toque enche 11%, e a barra desce cada vez mais rápido quanto mais o jogador demora.
+    - 10 toques/s: enche em ~0,7 s.
+    - ~7 toques/s: ~1,7 s.
+    - 5,5 toques/s ou menos: não enche, e ele engole.
+  - **Golpe:** mostra o ícone da arma corpo a corpo equipada (faca, katana…) e não tem barra caindo (o tempo para golpear continua 1,1 s).
+  - **Engolido:** corte seco para o sprite novo da boca fechada (`sprites/boss/nilo/engolir.png`, com as linhas de impacto).
+    - O zoom já começa em 1,7x.
+    - Clarão branco, som de tapa (`sfx.slap`) e tremor.
+  - **Movimento novo:** modos sorteados.
+    - **Ronda:** dá voltas na casa numa elipse larga, mais rápido que andando.
+    - **Perseguir:** vai abocanhar o jogador.
+    - **Fugir:** se o jogador chega perto, sai correndo (1,75x) contornando a casa.
+    - **Casa:** vai morder a casa pela lateral.
+  - Depois de morder, ou foge (bate e corre) ou volta a rondar.
+  - **Avanços:** sequências de 2 ou 3 arrancadas curtas com pausinha, às vezes só para se aproximar.
+  - **Giro da morte:** no jogador ou na casa, só quando está longe dela (antes, perto da casa, o giro terminava no primeiro quadro).
+  - **Chegada:** começa longe, do lado da lagoa. Treme a tela, vem girando até a beira da clareira (quebrando cercas no caminho) e para com baque, rugido e o nome.
+
+## Personagens no lugar do loadout e filtro de apelidos
+
+- **Escolha de personagem:** antes da wave 1 o jogador não monta mais o loadout (arma + corpo a corpo + bônus). Agora escolhe um personagem (`CHARS`). Por enquanto só existe um:
+  - **Billy Gator:** escopeta, faca e a habilidade **Rugido Atordoante**.
+  - **Armas desbloqueáveis:** Rifle (wave 20), Tommy Gun (wave 40) e Minigun (wave 60). Na loja do Bill só aparecem essas armas novas (`charGunOk`); as outras ficam escondidas. O cartão do personagem não mostra essas armas.
+  - Os bônus iniciais (Mira Firme, Braço Forte, Bolso Cheio) saíram junto com o loadout.
+- **Rugido Atordoante (tecla Backspace):**
+  - atordoa por 2,2 s os jacarés num raio de 340 px e empurra um pouco;
+  - o Billy fica parado 0,8 s rugindo (sprite `sprites/jogador/rugido.gif`, sem a arma): não anda, não atira e não golpeia;
+  - recarga sorteada entre 45 e 60 s; chefões não são afetados;
+  - sacode as árvores em volta e mostra uma onda;
+  - não funciona em cenas, loja, cartas ou quando o jogador está agarrado.
+  - No HUD fica um quadradinho com ⌫ à esquerda da faca, com a recarga. A dica do começo mostra "BACKSPACE rugido" até o primeiro uso.
+- **Apelidos impróprios:** o registro no ranking recusa apelidos com palavrão, ofensa ou termo sexual, em português e inglês (`nickImproprio`).
+  - Antes de comparar, tira acentos, troca números por letras (`p0rr4` → `porra`) e junta letras repetidas (`fuuuck`).
+  - Palavras curtas como "cu" e "pau" só contam como palavra inteira, para não barrar nomes como "Cuca" ou "Pauline".
+  - O filtro roda só no jogo; o servidor (Supabase) não confere.
+- **Waves das armas novas:** o Rifle passou a desbloquear na wave 20 (era 10), a Tommy Gun na 40 (era 30) e a Minigun na 60 (era 70).
+- **Novo personagem: Ricky Gav** (sprites em `sprites/jogador/ricky/`):
+  - Começa com **uzi** (a escopeta fica na loja do Bill) e **katana**, que usa as animações azuis dele (golpe e corte duplo).
+  - **Armas desbloqueáveis:** Besta (wave 20) e Arma Alien (wave 60).
+  - **Esquiva Eficaz (Backspace):** avança rápido (~260 px em 0,32 s) na direção em que está andando. Parado, vai para onde mira.
+    - Não leva dano, passa entre os jacarés e ignora água e lama; recarga de 4 s.
+    - Raspando num jacaré ("ESQUIVA!"), a recarga cai pela metade.
+    - Tem animação própria em 4 direções.
+  - **Corpo:** 3 direções (lado, frente, costas) com perninhas próprias.
+  - **Mão nas armas:** os sprites das armas têm a mão verde do Billy; com o Ricky os 3 tons de verde viram os azuis dele (`handSwap`). Vale para todas as armas.
+- **Tela de escolha:** os dois personagens lado a lado; clique ou ← → para trocar, ENTER para começar. O jogo lembra o último escolhido (`gs_char` no navegador).
+
+## Tony Croc, poder no Espaço e chapéus mais raros
+
+- **Tecla de poder:** agora é o **Espaço** para todos os personagens (rugido, esquiva, besta).
+- **Chapéus:** a chance de um jacaré básico vir de chapéu caiu de 5% para 2%.
+- **Novo personagem: Tony Croc** (sprites em `sprites/jogador/tony/`; a folha original e os pngs separados):
+  - Começa com **revólveres** e **machado de bombeiro** (animações novas de golpe e da carta Terremoto). A mão nas armas fica vermelha (`handSwap`).
+  - **Armas desbloqueáveis:** Lança-granadas (wave 50) e Magnum (wave 40).
+- **Besta Interior (Espaço):** só durante uma wave.
+  - Dura até 30 s ou até a wave acabar; recarga de 7 waves. O HUD mostra as waves que faltam ("7W") e, transformado, uma barra do tempo.
+  - **Primeira vez na partida:** cutscene com o mundo parado, faixas de cinema e zoom 2x. Os estágios são os da folha: encolhe tremendo → pose com suor → agacha → silhueta branca com clarão → silhueta preta → besta rugindo, com o título "BESTA INTERIOR".
+  - **Nas outras vezes:** versão curta, sem parar o jogo.
+  - Ao virar, atordoa os jacarés em volta.
+  - **Montada com as partes separadas:** braço de trás, perna de trás, torso com rabo, perna da frente, cabeça e braço da frente (`drawBeast`, posições em `BEAST_POS`).
+    - Parada, respira (torso e braços animados).
+    - Andando, as pernas se alternam e o corpo balança.
+  - **Garras (clique esquerdo):** o braço gira a partir do ombro, a cabeça morde e o rastro das garras aparece na frente. Acerta em cone (1,8x o dano do corpo a corpo) e deixa risco no chão.
+  - **Esmagada (botão direito):** levanta a perna e pisa. Dá 3x o dano do corpo a corpo e atordoa por 1,6 s num raio de 210 px. Deixa rachadura, poeira, cratera e tremor forte.
+  - **Pegadas:** ficam no chão a cada passo e somem em 14 s.
+  - **Árvores:** são arrancadas andando por cima, com as garras e com a esmagada.
+- **Ajustes dos personagens (rodada "polimento"):**
+  - **Tela de escolha:**
+    - começa sem personagem escolhido;
+    - cartões mais estreitos (340 px), com o retrato em cima e a ficha embaixo, em letras maiores;
+    - o Billy aparece com a escopeta e o Ricky com a katana.
+  - O nome certo é **Tony Croc**.
+  - **Chapéus:** só o Billy pega e usa (o Ricky e o Tony ignoram os chapéus no chão).
+  - **Falas do Bill:** o "garoto" das falas e das citações da loja vira "rapaz" com o Ricky e "grandão" com o Tony (`billWord`).
+  - **Poder:** a barra larga fica embaixo, no meio da tela, com ícone, nome, tecla, barra de carga e o tempo (ou waves) que falta. A Besta Interior não mostra a dica de tecla no começo.
+  - **Billy:** o rugido agora tem pernas (o GIF só tinha o corpo).
+  - **Ricky:**
+    - a esquiva dura 0,5 s e usa a coluna certa da folha para cada direção (antes direita e esquerda estavam trocadas);
+    - de lado, as perninhas ficam atrás do corpo (o rabo cobre).
+  - **Besta Interior:**
+    - **Tamanho:** maior (escala 4).
+    - **Montagem:** um quadro fixo de cada parte, presas no torso (ombros e pescoço), sem quadros que mudam de tamanho e deixavam peças soltas.
+    - **Animação:** feita por código, em pixel de tela: respiração, cabeça balançando, braços que acompanham a passada, pernas que alternam e sobem, e o corpo que sobe e desce e se inclina.
+    - **Golpes:** têm preparo, golpe rápido e volta.
+    - **Impacto:** congelamento rápido no acerto (*hit-stop*), mais tremor, empurrão maior, sangue, faíscas e, na esmagada, pedrinhas voando e mais poeira.
+
+- **Cartões de personagem e ícones de poder:**
+  - Cada cartão tem a cor do personagem: verde (Billy), azul (Ricky), vermelho (Tony).
+  - Saíram o texto explicando o poder e os títulos "ARMA" / "CORPO A CORPO"; cada linha tem só o ícone e o nome.
+  - As armas aparecem pelo ícone sem as mãos (escopeta, uzi, revólveres).
+  - Retratos: o Billy segura a escopeta virada para a frente; o Ricky segura a katana na frente do peito, sem tapar o rosto; o Tony segura o machado de bombeiro.
+  - Os personagens só andam quando o cartão está escolhido.
+  - O poder fica embaixo no cartão, em destaque: nome em cima e o ícone grande com brilho.
+  - Ícones novos: `sprites/interface/poder-rugido.png`, `poder-esquiva.png`, `poder-besta.png` (32x32).
+  - No jogo, o poder mostra só o ícone (embaixo, no meio) com a recarga: a parte de cima fica apagada enquanto carrega, com o número no meio; pronto, o ícone acende e brilha.
+
+### Rodada "combo da besta"
+- **Velho Bill:** a fala da loja ("o que vai ser, garoto?") e "nada por aqui hoje" agora também trocam o "garoto" (Tony = grandão, Ricky = rapaz).
+- **1º cenário:**
+  - a disposição "mata densa" saiu (sobram pântano, clareira e poças);
+  - as 4 paletas saem por igual: uma sacola embaralhada (guardada entre partidas, `gs_palBag`) entrega cada paleta uma vez antes de repetir.
+- **Tony Croc:**
+  - **Revólveres:** sobem para a altura dos braços (`GUN_HAND_CHAR`), porque o Tony é mais alto que o Billy.
+  - **Música:** na transformação a música para na hora; transformado, toca `musica/crock-and-roll.mp3` desde o começo; no fim da transformação ela para seco e a música da wave volta de onde estava.
+  - **Fim da transformação:** clarão branco da besta, o Tony encolhido tremendo e depois o Tony normal (~0,9 s, parado e invulnerável), com fumaça, anel e som de sopro.
+  - **Braço esquerdo (o da frente):** fica na beira de trás do peito, afastado do direito, como na imagem de exemplo (`BEAST_ARMF`); o direito continua onde estava.
+  - **Combo de garras:** clicar durante o golpe (ou até 0,45 s depois) emenda o próximo; segurar o botão também emenda.
+    1. garra com o braço da frente;
+    2. revés com o braço de trás, de baixo para cima (rastro invertido);
+    3. golpe final: os dois braços sobem e descem no chão, com avanço maior, rastro grande, 3,4x de dano, empurrão forte, atordoa por 0,9 s, poeira, pedrinhas, anéis e clarão.
+  - **Árvores:** a garra não arranca mais de primeira: a árvore pisca branco, balança, solta lascas e folhas, e cai na 3ª garrada (o golpe final derruba de vez). Passar por cima e a esmagada continuam arrancando na hora.
+  - **Sons novos:** corte de cada golpe (mais pesado a cada passo do combo), acerto, estrondo do golpe final, tremor da esmagada com pedrinhas caindo, passos pesados, lasca no tronco e o sopro da volta.
+  - **Impacto:** *hit-stop* maior (cresce com quantos jacarés a garra pega), mais tremor, mais sangue e um anel de impacto em cada jacaré atingido.
+- O `dt` do loop nunca fica negativo (um quadro atrasado do navegador podia inflar os timers).
+- **Seleção de personagens:** os cartões começam fechados, só com o retrato e o nome (e uma setinha embaixo). Ao escolher um personagem, o cartão desce numa animação de ~0,3 s e a ficha aparece aos poucos (frase, arma, corpo a corpo e o poder); trocar de personagem fecha o anterior.
+
+### Rodada "começo da partida"
+- Ao começar, não aparece mais o banner com o nome do personagem e o poder.
+- **Dicas de teclas** (correr, golpe, poder): só aparecem (com fade) depois que o banner da WAVE 1 some.
+- **Fala de abertura** por personagem (`INTRO_LINES`):
+  - Billy: "os vizinhos não me dão um dia de folga";
+  - Ricky: "vamos ter um pouco de diversão";
+  - Tony: só grunhe ("grrrrrr...", com um som de grunhido grave no lugar dos bipes do texto).
+- **Tony lento mas forte, Ricky rápido** (campos `speed` e `stam` em `CHARS`):
+  - Tony: 86% da velocidade base e 70% do fôlego;
+  - Ricky: 112% da velocidade base e 135% do fôlego;
+  - Billy continua igual (100%).
+
+### Rodada "Ricky v2"
+- **Loja do Bill:** sem limite de tempo. A visita só acaba quando o jogador entra em casa (E).
+- **Ricky, sprites novos** (`sprites/jogador/ricky/ricky-folha-2.gif`, recortes `corpo2-*.png`, `pernas2-*.png`, `rolamento-*.png`):
+  - corpos 23x24 nas 4 direções: de lado para a esquerda (olho aberto), de lado para a direita com o **olho fechado** (sprite próprio, não é mais o espelho), de frente e de costas (olhando para cima);
+  - pernas novas de lado e pernas de frente/costas (2 passos) para andar para cima e para baixo;
+  - **rolamento lateral** (4 quadros) na esquiva para os lados; para cima e para baixo continua a esquiva antiga.
+- **Armas no Ricky:** arma e golpe desenhados em 3/4 do tamanho (`GUN_SCALE_CHAR`), e o cano acompanha (o tiro sai da ponta da arma menor).
+- **Esquiva:** vai mais longe (~480 px em vez de ~350; 0,55 s) e parece um pulo: o Ricky sobe e desce em arco, a sombra fica no chão e encolhe/clareia no alto, a poeira sai só na saída e na aterrissagem (com um "tum" de passo).
+
+### Rodada "músicas"
+- **2º cenário (Cheia)** tem faixas só dele (`cycle2` em `music`):
+  - dia: `musica/bog-trail.mp3` e `musica/hurricane-hollow.mp3`;
+  - noite: `musica/fogday.mp3` e `musica/pacific-noon.mp3`;
+  - igual ao 1º cenário: cada faixa toca até o fim e passa a vez para a outra; ao entrar no cenário começa pela primeira da lista.
+- **Jacaré Açu:** música nova (`musica/acu-bossfight.mp3`; a antiga `jacare-acu.mp3` continua na pasta, sem uso).
+- **Crocodilo do Nilo:** a luta agora tem música própria (`musica/nilo-bossfight.mp3`), em vez da do Açu.
+
+## Crocodilo do Nilo: ajustes de movimento e QTE
+
+- **QTE mais justo:** quando ele te agarra, a barra ainda desce mais rápido conforme o tempo passa, mas bem menos que antes (`ramp` 0.3 → 0.1).
+- **Não trava mais na casa:** a ronda dele passava por dentro da parte sólida da casa nos cantos de baixo, e a casa o empurrava de volta. Agora a elipse é maior e centrada um pouco abaixo da casa. Quando a casa está no caminho (perseguindo, fugindo ou nas arrancadas), ele contorna pelo canto livre mais curto (`niloRoute`). Para morder a casa, ele encosta na lateral em vez de empurrar a parede.
+- **Ronda mais rápida e menos previsível:** a velocidade na ronda subiu de 1,35× para 1,75× a base e varia de leve (±15%). O raio da volta muda a cada ronda e oscila um pouco (±7%).
