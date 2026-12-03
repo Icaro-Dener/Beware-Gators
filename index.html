@@ -816,8 +816,8 @@ const enemySpeedMul = () => mode === 'rogue' ? 1 + 0.08 * Math.min(5, Math.floor
 const waveGrow = () => { const n = mode === 'rogue' ? Math.max(0, run.wave - 2) : 0; return { hp: 1 + 0.02 * n, bite: 1 + 0.0125 * n }; };
 // cenário novo (CHEIA em diante): as estreias recomeçam. localWave = wave dentro do cenário (1 = primeira depois do Açu)
 const localWave = n => { const b = mode === 'rogue' ? biomeOfWave(n) : 0; return b >= 1 ? n - BOSS.every * 2 * b : n; };
-const introTab = n => mode === 'rogue' && biomeOfWave(n) >= 1 ? CHEIA_INTRO : ENEMY_INTRO;
-const debutAt = n => mode === 'rogue' && biomeOfWave(n) >= 1 ? CHEIA_AT[localWave(n)] : NEW_ENEMY_AT[n];
+const introTab = n => mode === 'rogue' && biomeOfWave(n) >= 2 ? QUEIMA_INTRO : mode === 'rogue' && biomeOfWave(n) >= 1 ? CHEIA_INTRO : ENEMY_INTRO;
+const debutAt = n => mode === 'rogue' && biomeOfWave(n) >= 2 ? QUEIMA_AT[localWave(n)] : mode === 'rogue' && biomeOfWave(n) >= 1 ? CHEIA_AT[localWave(n)] : NEW_ENEMY_AT[n];
 const dk = (n, t) => localWave(n) - introTab(n)[t];   // waves desde a estreia do tipo (negativo: ainda não chegou)
 function waveConfig(n) {
   return {
@@ -1140,11 +1140,14 @@ Object.assign(ENEMY_TYPES, {
 });
 // depois que o pântano muda (CHEIA em diante), os inimigos de sempre dão lugar aos novos
 const CHEIA_SWAP = { basic: 'croc', tank: 'armoured', range: 'shielded', rusher: 'dasher', healer: 'bomber', elite: 'crusher' };
-const swapType = t => mode === 'rogue' && biomeI >= 1 && CHEIA_SWAP[t] || t;
+// QUEIMADA (3º cenário): toasted, roller, burner, blade, commander e hopper no lugar de cada um
+const QUEIMA_SWAP = { basic: 'toasted', tank: 'roller', range: 'burner', rusher: 'blade', healer: 'hopper', elite: 'commander' };
+const swapType = t => mode === 'rogue' && (biomeI >= 2 && QUEIMA_SWAP[t] || biomeI >= 1 && CHEIA_SWAP[t]) || t;
 const DASHER = { chance: 0.6, cd: 0.9, react: 650, dash: 680, dashT: 0.22, pose: 0.28, flee: [0.9, 1.4], zig: 0.8 };   // dash ao ver o tiro, morde uma vez e foge
 const NEW_ENEMY_AT = { 5: 'tank', 10: 'range', 15: 'rusher', 20: 'healer' };   // sorteado de novo a cada partida (rollDebuts)
 const DEBUT_WAVES = [5, 10, 16, 21];             // = waves 5, 10, 15 e 20 que o jogador vê (o Açu fica no meio)
 const CHEIA_AT = {}, CHEIA_INTRO = { tank: 99, range: 99, rusher: 99, healer: 99, elite: 10 };
+const QUEIMA_AT = {}, QUEIMA_INTRO = { tank: 99, range: 99, rusher: 99, healer: 99, elite: 10 };   // QUEIMADA: mesma ideia, ordem sorteada de novo
 const CHEIA_WAVES = [5, 10, 16, 21];               // no cenário novo: primeiro só crocs, depois um novo a cada 5 waves (o Açu é a 20ª)
 function rollDebuts() {                             // ordem de estreia variável: tank, range, rusher e healer em ordem aleatória
   const forced = new URLSearchParams(location.search).get('ordem');   // teste: ?ordem=range,tank,healer,rusher
@@ -1155,6 +1158,9 @@ function rollDebuts() {                             // ordem de estreia variáve
   const o2 = ['tank', 'range', 'rusher', 'healer']; for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o2[i], o2[j]] = [o2[j], o2[i]]; }
   for (const k in CHEIA_AT) delete CHEIA_AT[k];
   o2.forEach((t, i) => { CHEIA_AT[CHEIA_WAVES[i]] = t; CHEIA_INTRO[t] = CHEIA_WAVES[i]; });
+  const o3 = ['tank', 'range', 'rusher', 'healer']; for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o3[i], o3[j]] = [o3[j], o3[i]]; }
+  for (const k in QUEIMA_AT) delete QUEIMA_AT[k];
+  o3.forEach((t, i) => { QUEIMA_AT[CHEIA_WAVES[i]] = t; QUEIMA_INTRO[t] = CHEIA_WAVES[i]; });
 }
 
 // ---------- JACARÉ AÇU: chefão da wave 11 (chega pela manhã depois da noite da wave 10) ----------
@@ -1295,7 +1301,9 @@ function addDecal(o) {
   decals.push(o);
   if (decals.length > 900) { const i = decals.findIndex(d => d.life !== undefined); decals.splice(i >= 0 ? i : 0, 1); }
 }
-function updateDecals(dt) { for (let i = decals.length - 1; i >= 0; i--) { const d = decals[i]; if (d.frames) d.age += dt; if (d.life !== undefined && (d.life -= dt) <= 0) decals.splice(i, 1); } }
+function updateDecals(dt) { for (let i = decals.length - 1; i >= 0; i--) { const d = decals[i]; if (d.frames) d.age += dt;
+  if (d.onEnd && d.age >= d.endT) { decals.splice(i, 1); d.onEnd(); continue; }   // animação que termina em algo (roller estourando)
+  if (d.life !== undefined && (d.life -= dt) <= 0) decals.splice(i, 1); } }
 function drawDecals() {
   for (const d of decals) {
     if (!d.im || d.im.complete === false) continue;
@@ -2463,6 +2471,296 @@ Object.assign(ENEMY_FX, {
   dasher: { death: CH['dasher-death'] },
   crusher: { death: CH['crusher-death-1'], fall: CH['crusher-death-2'] },
 });
+// =====================================================================
+// QUEIMADA (sprites/inimigos/queimada/): inimigos do 3º cenário. Entram no lugar dos de sempre, como os da Cheia.
+// Todos são imunes a fogo, põem fogo na casa quando acertam e, gelados (lentos ou congelados), levam 10% a mais.
+// =====================================================================
+const QM = {
+  'blade-body': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAUCAYAAABvVQZ0AAABH0lEQVR4nO2UP2vDMBDFn0uHgr1JYzAYL54NHTpk69LB0K0fqh/HazYPHgqZs5hAcafEmwPeVE7YiWRd/KdzfyAhbOn57t3JHhiEEAoTNE3jcc+9ewellGjbFl3XWesp0UeaztsGZR3iZfN9fbH5ekIQBKiff6w1QXuz4wVsZOfDK1DtgTh1NujDb6X1IUIWgo9M0wvJZIcxn3q+RV7WIfIIyADl+EfRDcNR6t+r04dS77gObu8DTaQ+DE5I29BHNJBHvlP1W5pTkJ+A5Vt2vDie6chmIT/j9D+yP3hmkjPVnBWjiulGrvZWATiWRUbEKQ7MfVzfZ+Y1KwSSyGf3sP+lKYThE/lmNu/yNHvMa0dpm4VYLTbGFFydpsm4NX4BbRufw1rpr7gAAAAASUVORK5CYII='),
+  'blade-death': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAARCAYAAADHeGwwAAABUUlEQVR4nL1UsU7DMBA9V2zNhL0RIVUsYWXLwNYNMfIB+Yj+A1I/ojMzYuvWoQNS5yCEIqFKLD6mZGBARXeJ06troSKSnhQ5vlzee/dyjoIOQ2u9kXtEVIMuwW0+Br6usc13RtDG2wpmC90jwcUVZH10gIjKJPO9fPcdHJNAa73phSB+PgNjDN+f/HfeEVH5z6MogrIs/0agBehU5Cfe4aLIL1/ANKOqQkCkyj+V9umUR5Dn/OaTc1k+5j3nAWCWzCEZDeHu45u7sNbuf+TH0ZBJpkKpJaBAEKAMAk/j912LfKXSAnoBiqpVlsYPrs9t8f0rLNdfDJzGAYuIgFTnRVV7GiDLxMls1YvfAQRqHMGA/L4tqlot2dEUEindu/whsVyf76yEzVPEJADcCQA2JFtF7gUKEkN1E6hXtzcLEuWU126wRVJB6Hv44Sbst1XW/wAzgZouRWSaogAAAABJRU5ErkJggg=='),
+  'blade-hit-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAVCAYAAACpF6WWAAABU0lEQVR4nO1UPWvDMBB9Nh4K8SaNxmCyZA7t0CFbl1IC3Tr3R/RX5D+0PyJrNkM9FDJnCYGQTrU6OeBN5YzkREHnGnftA33Ykp7u3p0uAAMhhEYHlFIBtxZ0HZZSoqoq1HXtzH8jj6grZwpvucDzTDmLyccV4jjG4ebTmROKQ4r57shbWm7ugO0aGE9Zd4v7ArfJ3vUkF7ylDQyhnKzgw6Lp05aYLF1mwBzQXn2FENo2L6PZo7+etH5E27j9IXV0k20cYSORsdBimY28WRKhL0hzwNGVAuUzJOxNSpqPp/+W7odrKkxU2+gaTS9z1xf9kCO1B2hc2EexXTuBmmQj79mQI7XEL2ff8uEbfRBxC5aMig29cUp0ylGZA2UykFSdAqCJGDhVMKponOsEttBaXAaCLjv/Rx5wWYAhIPJXIfT7deoUl/7PtAOb3dEpLn822SfPD0SlsixyGRmcAAAAAElFTkSuQmCC'),
+  'blade-hit-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAVCAYAAACpF6WWAAABVElEQVR4nO1Uu2rDMBQ9NhkK8SaNxmCyZA7tkCFbl1IC3Tr3I/IV+Yf2I7JmM9RDIHOWEAjpVKuTA95UrrEcS5EVbDr2gOxrWffovj04wBiTrv9CCM+2791S5pwjz3MURaHJLvKBErKZwEfC8DYTmkK4uUMQBDg9fGkyIT1FmB/O7ZZmu0dgvwVGk1Z306cU0/Coe5KwdktLVIR8vIYNy/IZ1cRk6SoG5oC0xpcxJtWyMlZn5PerlC+ol+28rwS6Sa02wjJElYUKq3h4legBuoBiDmhxpUSZhvidSCnmo8m/pcf+MWVVVuvsVjE1a9fMvu8iVQr0Xqqm2G+1RI3j4ZWe7yJVxIvGN3/+uaUCZ50uGsOGepwKnWqUJ0AW9iQVlwRIIgYuE4wmms11grUlTZiJoMuae+SBrQrQF0T+zpj8vI/q4dKtTR3YHc71cPkTc83w/AJ/Uq9k75n6AQAAAABJRU5ErkJggg=='),
+  'blade-katana-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACkAAAAbCAYAAADh0qZQAAABPklEQVR4nGP8z+DAMNgBE8MQAEz0sMTZR+8/CA9aRzr76P1vbc6nyAwmWjswINSbYnOYaO3Ay5duDk5HOiM5MCnGm6G6diLD3i2XGAeNI52p7ECqO9KZBg6kqiOdaeRAqjnSmYYOpIojae1Aih1JDwdS5Eh6OZBsR9LTgSDAwoADiAhfhjcI3rzVZeRnv/3/409VRno7EKcjQQ4s45ZgsFX/CeGfu/z/I9ShLaGVdHUg3pCEOdCS+w4DA4Mwg7Y+33+eV+IMNWlJDDtPHKKbA0GAEb1lDovmzUaCYAeKHBYGi//+wgF2XLBXKMOXdy8ZQFHPQCfAiM2RIAf6nnsPFwM5kEdIHMVxsDRKD0cy4ZJ4Y/sWzgaFIAggO2pAQxI9Z4NCkd6OIsqRgw0wMQwBwMQwBAATwxAATAPtAGIAAJc2zgo4JW6qAAAAAElFTkSuQmCC'),
+  'blade-katana-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACkAAAAbCAYAAADh0qZQAAACJElEQVR4nM3XvUvDQBgG8PekWFtBkVQQRDqJIJpBcHAQLB0EbUGQOomD/4CbCKLiF7h2dXBycxGsg2ARdBGHDq0IoiIiIuIXglpE4eQ9eyG2vSa55MQHwrWFtr8+d7mkhEIfyCY/309xDMxO/bxAIgQUhLhBFoMDHGt8ujdoz5AloXusZS+wPpk3hbScAXh47CwPKMBYwxwtia2SAU7WNsFWVwM7zGBREPo+Mva7XZVITG/bBxt7as/ZGNJyVIQNzO2w9khHO8hCpZAcGDrQwE6rARNUJo6RuAbjmWcGLNdqudx3fVEOzS+ssDZxCfAtTEmTn681kNo9KmlVlMaMj7wnWgwoxvxYydn98tFKmgcS1F8dhnjmCgA0Ay/K28UlBMHHcHmAnzNe9Zq8ua0jr093rFF/dZgBEW/VJtuSCi3i5m9nyqWRGEQNDyQAsUuraxCN6ZZfSI9PDBie7SVXKa+RGATuHO5DLnsKQ4nBitDgxjXBA6H8OY5WbbpC1vvPKLY5PZOE8dFBW1AenHr2gESI1bS7nm4c06msI6jdBpXcYERjOl1enIC19W3o1Ntgc2Ob/YBKbXJwpWu76zVpTtphoxzKp17UrKdIp1CjxUJEZ7rnSBkoHuxyKYgSpMzUG9f2MlOuDCkDFW3uSpFu1+ifIZ1C+Y2xedrV/RFzsY/yLYk3K3WrJpt0KkuikGRQTLc+Afi80ob/501CIcVT/S+RTvMN84hg5vQ7vlsAAAAASUVORK5CYII='),
+  'blade-katana-3': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACkAAAAbCAYAAADh0qZQAAABsElEQVR4nGP8z+DAMNgBE8MQAEwMQwAwMQwBwIIuICJ8+T+M/eatLiPDYHOkiPDl/2XcEgy26j8h/HOX/w8GhzKhC8Ac6HvuPUbIDprohjlwMIUoEzLn9xcOeAjCHGjJfYdh0EX3lj2n4GyQA0UOC1PNsu+N7mQlHUb0Gkda8hPYoJ+/HqKE8MefqhRH97dQ2f9cqx8zUhyST5/zMX559xIcouxs8lRzIAiAHfh//3+qFOYgRwV7hTKAHNsyax6Ds48e1XL4t7A46tU4IAfuPHGI4fKlmwwBod5UcyjX6seMoGgnJUSxOpKf/fZ/UGhW105kSIrxprpDSQ1RjIyDDkAOa23OZ5i3ZCuDrp46w4bVWxn2brlElTT6DT0jgUKX0ZGR5AYGyEG0ClEutJz+vamD/FYQLR36DZQ+qdVUo5VDuVY/ZoQV8v+vXMNa4JPUnqSVQznrd4IdCnIwyKEUOZKWDv2ycSs8FNFDk2DuHgy5nolcg2id678jhSZFfRxaOvQ/KG1CayWKO2K0zPUMlKZJXGmUAQpADqc0jcLSJtbuAzkA5CBnhonU7w/93/8fAPClIH25gBjHAAAAAElFTkSuQmCC'),
+  'blade-katana-4': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACkAAAAbCAYAAADh0qZQAAABPklEQVR4nGP8z+DAMNgBE8MQAEwMQwAwMQwBwEJNw0SEL/+Hsd+81WWka0jCLEemkR0EAiD+ZiNBBhAu45ZAcTClgJEauVsEyUEgR4KA77n3VAtNiqMbFoIgcPgmO4PvuRdwhw6qjGPJfQdM26r/hIfi7y8cDIPKkSKHheEOBYEte04xUBNQnCb52W//Z+X5Aeezs8mD6afP+eibu/GBjz9VGUFRC3IcKAS/vHtJVQdSxZHOPnr/W2bNAzsu2CsU7GgGKgMmSh0YEOrNcPnSTYadJw6BHUoLwEQNBybFeDNU104EhyIojQ4KR2Jz4N4tl8DRPCiiG58DaQWYBrsDSXLkQDmQaEcOpAOJcuRAO5CgIweDA/E6crA4EKcjB5MDsTpysDkQo6kGcmBrcz6cPxgcyIDNkciSg8GBIHcAAFSZ0nXOpcErAAAAAElFTkSuQmCC'),
+  'blade-katana-5': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACkAAAAbCAYAAADh0qZQAAABrUlEQVR4nGP8z+DAMNgBE8MQACy0MNTZR+8/Mn/vlkuMg8qRzj56/1ub8+H86tqJFJvJQgsHzluylUFXT51hw+qt8FD8FioLDl1GHS0GzvqdJIUsI7UyjjMeByIDkGNJdSgTPR0IAlyrHzP+v3KN4XujO0q6JduRIsKX/1PTgeiAWIcy4XPgm7e6jLRwIBc0NGmeJikJQVLTJxM50UwNB5IS7VgdiS+aqelALuRo/7//P1VyN7VDkFhAdHTTyoFcqx+Dzfje1IEzNPGGJD/77f/0CMH/BHI6wdwNcujOE4doGsXfoLkcBDjrKhgYGB0ZSUqTPELiDO4WdjRNg1zQKMcFCEb32m2rwQ6tSUuiaSb5jyfKcbaCpCU//edhEGfwcTED81l5GBj4GW7///hTlea5maiQhIXgz18PGTYbCTK8sX0LFmfl+cEwEIAJlwQsBEHg+FcVuEMHjSNZeX6AQxAEDt9khzuUFuAbUmOYrJY5yKG+514wdJ2D8Am1iuhadyOHICxEaeHAb0jlI64yEm9hjlw10tqBnDgcR9CRtATfkaKXkANBYEAcSSoAALxhF9OavpPWAAAAAElFTkSuQmCC'),
+  'blade-katana-6': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACkAAAAbCAYAAADh0qZQAAABv0lEQVR4nNWWPUsDQRCGZ49I2BAQP0BE7BSrpLAQG8WgkCaW/gELW1vBj2BESOsfsBArgyBohBSSwsJCsIgiiDZimyAKusZmZdbsulxyZ5K77OkDWyzXPLxzszOEwwx4ZTYV5/r97KREwEdCfghuby2r++r6DviN5Yfg7n4eLksPQlCmyDaTHHjx+3iEtFtuXTAWH4OjXL5hmYUsANB0gRiVbFZQ531hWMhGDvYASIJ0VLIdQbtsq6KWSUEkknsidkH5S3hO0g9BV7DBHNJtSrLjgl7L3WlBJp8qrblaesxNJEjTBcIAOHUpe+jPlJgXeYQkCMtkf4QbSXaH7/lLdZSYFqRamvzm1v2fREEUDaxJeG2E2kZpXeNEewcgOTltXJDWxia+oyyTBUdJTPHwNCdE15YWjT4ziJSzl1xJDg2+cpRLzU1A9fMRuqIfQhpMw+u3JktPEOWOx3ugPFURH1HUJNRhU1JJYoKSi7cRJWoS5jDDLZkYJoic34WVqGnoxkrD7UjM7v6+ay4l56+e1cdyJWa0ccBhyVDllglKWdOCzGVdU1sQphlYgr9g6WLygGGYX0tvkFjwD7CCFmiGL3z+KqOy23SuAAAAAElFTkSuQmCC'),
+  'blade-legs-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAGCAYAAAD37n+BAAAAW0lEQVR4nGNggAJhYeH/86AYxD5mIvf/fwADmA1TAwJMyBySAcg0mIkwW9BtYMGl+e3bt4y+DAwoilGcBDKpG822zYrcGAaBNcAUayhyM4BomGJLmUcMIBrZWQC34iKKaVVaBgAAAABJRU5ErkJggg=='),
+  'blade-legs-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAGCAYAAAD37n+BAAAAXUlEQVR4nGNgYGBgEBYW/j8PikFskBhM/JiJ3P//AQxwcSaYJMkAZAKy6ei2wORYCBn09u1bRl8GBrhBYCeBdHfjsXmzIjeczwRTrKHIzQCi0T0NUmwp84gBRIP4AKEJJPoEpwlmAAAAAElFTkSuQmCC'),
+  'burner-body': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAAVCAYAAACt4nWrAAABOUlEQVR4nGNkIACEhYX/o4u9ffuWkYEIwITPUGFh4f/X5TUZNgrKMvz+wgHGIDY2C7EBRlwKr8trMqhcvQ9m39FWBLM//njC8NrYluHWpy8M/u8fE/QB2HCQQaSCW0RYAA4WHn9vsGJsNA8Ug/jIQI2Ph/xgQQdl3BIM1myscENhluFzPVGxLiws/P9xXgmY/WXjVri45sPrhIOFWINBADl4CKUcFgYiwP8r17CGNVERSggw6mjB8ajL6R/m6GkfX2ohaPjbt28ZZSf1gF0PwsgRCspU+ABRLgeB8+cvg11+9NdvBhhAZpOdzt++fcvoz8Dwn2FSD9GuJjr7owNYOMPKG1wRS5TLGdAAyCCYBaCgARXZmgzXUSIWpIYsl8MAyAKQ60EA5AOQRbCSE1SoUWQ4zAJs4iCXAwAWALWFVGkIywAAAABJRU5ErkJggg=='),
+  'burner-death': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAARCAYAAAAougcOAAABZ0lEQVR4nMVTIU8DMRR+WwADIVmKwJA5krMzCBwSM4kBQbAwtfAjZtEEAQbJj0BgDgGhyZJlGWcQXC4hnAFR8r3xSq9lcKKEl9y1fWm/731fXxsUMZRSxl3ned7A2KTIkfX6pNtJJRedJD2/DHLRSTp7O39Pkv6rEuV1RQwlup1Y3CYmbqJOKKWMfLOUJBNtc3P4DV9ea4MTER0vrtrcgMi4b8INFJ+QNmzX9dt7rcqzXp8et7Zt/uhgl9fI+6pAIMUzyebCfFCta8lVay0AP9zoVAoBERTKncCu9eWlL7ugBBsgHYBdIiOWDMon9tncP1jAk9OL6eQmrZChWAF2g0kkBFhGVlhOQRlgNA4AytGYhrd3DO4SuHbxZcESt3KfeH+lFYCfPReVtb8HBN0i44ZgJZhIl3BHTDTBNlRWt/PoE1jOCIFVIiFv5ruKYRfuDkr53ops5iiFC0bQ2789ShzGnp9G/8wHwOy/vlwZzhAAAAAASUVORK5CYII='),
+  'burner-gun': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAKCAYAAACqnE5VAAABFUlEQVR4nGNkIAIICwv/B9Fv375lxKWGj10arAYZfPr5FK6ehRhLNgrKgtn+DAz/8VlWLS7AYM3GynD012+G1pcfUOQYsbkEGbDy/GC4Lq/JcOvTFwb/948ZfkobMjDdvI5TvacoD8P2118wfAUmQJaZuAYznNm9FiwJYsNAQKg3Q2NRFJitbxnNcJHhHkN9aC6Yv2H1VryhATMPZBk8GGA+Awni8+U/dU0UH7XMmofXspq0JFSLsAGQhSCD8QEmPMGIDAgmBmLAp59PGWGJRo2PByym+fA6SiolyiJ2OQ6Gn49+gGl08Psmgg1KLBsZICkUBEAhgpIY8AFCqRI5r8DyG9hxbPIMX969RE111AToDoNZBADt1W4xCMzxswAAAABJRU5ErkJggg=='),
+  'burner-hit-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAVCAYAAABc6S4mAAABXElEQVR4nGNkIACEhYX/o4u9ffuWkYFIwELI4Ovymgy3Pn1hUOPjAYuD2P4MDP+JtYQFmwthBqtcvQ9mwwwH8e9oKzJsZJAl2hJGkAUgw3ABFaihMBoGwD55/5hgcDGBCB5/b7AGbPSLqhwwvU1WFEUjzFdE+YAYhWXcEgzWbKwocQEChHxBVEQJCwv/f5xXAmZ/2bgVLq758DpxQUSs4cguB4GNgrJYkzFRyRQZ/L9yDWvYEx3JhACjjhYcj/qAPnEgDE0ZMBo5DtDzBlmpCKSxi4HhP4gGAdlJPQyPnLzAbOSCD5TxGL7iMx5PKgJb8vUFnC+3bxvYB0d//YaLIbNJ8gHMYFAhCMqtoAwFcjXIJzAAdj0RAG8EvTKyQQlfWNEAC3dY+YQvsvHmZJCByABmCLIloGAC+5ThOopjYGqJrvqwAZAlsIQA8gnIMliJC/MtRRbALMEmDvMBAGqbyLxq8OM3AAAAAElFTkSuQmCC'),
+  'burner-hit-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAVCAYAAABc6S4mAAABYElEQVR4nGNkIAIICwv/Rxd7+/YtIzF6WYgx+Lq8JsOtT18Y1Ph4wOIgtj8Dw39iLGHB5UKYwSpX74PZMMNB/DvaigwbGWSJsoQRZgHIMFxABWoojIYBsE/eP8YbXEwwBo+/N1gDNvpFVQ6Y3iYriqIZ5iuifEBQJQMDQxm3BIM1GytKXIAAPl8QlRJgjnicVwJmf9m4lQEGNB9eJy6IiDUc2eUgsFFQFm8I4E2myOD/lWtYw57oSCYEGHW04HjUB/SJA2FoyhCG0shxgJ43yEpFII1dDAz/QTQIyE7qYXjk5AVmIxd8oIzH8BWXKQRSEdiSry/gfLl928A+OPrrN1wMmU2SD2AGX5fXBOdWUIYCuRrkExgAu54AIFhUvDKyQQlfWNEAC3dY+YQrsgnmZM2H11H4MEOQLQEFE9inDNdRHANSQ3RhhwuALIElBJBPQJbBSlyQ4yi2AGYJNnGQDwA9QcX0Z3W19wAAAABJRU5ErkJggg=='),
+  'burner-legs-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAECAYAAAC6Jt6KAAAAT0lEQVR4nGNkgAJhYeH/ZdwSDNZsrAz+7x8zXJfXBItrPrzO8PbtW0aYOiYYAwaO/voNpm99+oIuhaoBZErX1xdwCZAteDXAnAQDMCehAwD7xRnC7nzqTgAAAABJRU5ErkJggg=='),
+  'burner-legs-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAECAYAAAC6Jt6KAAAAXklEQVR4nGMUFhb+X8YtwWDNxsoAAv7vHzO8ffuWEcQGyW0UlEURZwLzGBgYjv76jaIYBkBianw8DCCNIAOYQAq6vr5AVgMHIDkQ1nx4HawJBJhgTsIFQPLX5TXhfABL3CsrioUNoAAAAABJRU5ErkJggg=='),
+  'commander-arms': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAALCAYAAABGbhwYAAAAdElEQVR4nGNgYGBgEBYW/g/CDHgAE0jBm35GDAmQ+P9FInADmEDEuyvYTXmHJA5WKKSDXaGQDgPDrWRGsOl4TWRQE0Q1ER+A2YbXagzbsAUP2NcnVBG+hgUPzNHoJoLk4J4Bu3vuf4a3b99iBii6NbjEYXIAC9ss4dj13Y0AAAAASUVORK5CYII='),
+  'commander-body': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAZCAYAAAA14t7uAAABe0lEQVR4nLWVsU7DMBCGzy1CYoydCcEaMVCJjReAAbHxCjwBEhMPwEKlPkFfga3q0odAggF5pIipScZOJegu2CROcjYp/FLl1q6++/vXuRPASClVuHtpmgoIkOgCoFYTAZBEADq3a3xTBBUQCF3NJGSPOcir6OfEwE41xHFcFppJe4YFOPjAvJFVKAqhAE1o5YxTCdY5rAd3rSsCa1DzazyiKD6eF+yXdhfnDZfxZcZGQWAOupyPad37vK859mW8wx0qpYrhwUn54Y0r3wLmoMv5GDbvT9aljYPWrB8YZd2iXn/357HgjXHrKHvxcvs5lnjnp9nfO4Ztoxh2ZRygfo6T/7oVAbJNyBU+OPujM3LdcK5z0Neis92y4KrrmvPA7sZGweUsj4GV1/HhxS2t66MHGga+q4bx4Ms7v1RLjjSyUElUa59mGuFe0GB0RQAHjqKB8N1SvRlDh7BfUM44ZUwRnds+0suxcY1XDuHVppRMywHQG2zg7p7J+wukGK+LvBPnGQAAAABJRU5ErkJggg=='),
+  'commander-death': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACkAAAANCAYAAAA0XUfWAAABt0lEQVR4nL2Vv0rEQBDGJ3oIKfOnEq90sTjB0gc4i+O6Q3wBnyBwZ+ED2JygL3BvIHZioQ9gKZhCYneKlck1wsGBRmaSvUx2kxjJ4ddsdpLM/Ga/3cSAFctxnJjPwzA0muZsnEAFC47zKcUkbgxryAJqEoyXJVZX6/3pHr7eHmF9aw8+Lw8oZh6OaY7xdm+o5fgLNEF+XBjgevmOwxM3xlWQcxXs9fYc5lcjLaHJ4KrGzd1ubdAWt0lag7I7MpbAYSORn9iHgGUyv88ApumkYJyvnS6bbPeGhS6WQmagmc0cWoN5HoHZSa4jP4tH1zPtWXtggduPqFFTZE3IZiXsr5C4crwYCAtLUpdktbDAFgAwiQgwuZ/K18EKxd9JG11072hPlwm3RQshXC/Zl5rFNza4fYhxrJI9yBcvVTDLgwoLNqZHFJ/vjAlaHVHaoUBYmQAtUkX3eSFeOEhWFB3Bhvk1Hkzt3RpCBrJ7aSnrEAvyU88bwH3Ht4fw9GYKpQAa+y80xg/b2qN4T8a1U6V+auoorPEpkZ86zQUJr24FtpIr+eNATckFKILljnHhAvwrpFSRW1Vu/ABvOen3x1r4+gAAAABJRU5ErkJggg=='),
+  'commander-legs-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAAGCAYAAAAYLBS/AAAAYElEQVR4nGNkQALCwsL/byUzgtlqc/8zvOlnZGBQE2QQ8X7H8PbtW4gEAwMDEwM1gLCw8H8QhrH/LxKB84myCeQkkUIU9ZiakP0E44P9hQbgIugakAOC4dZ7BpCNsMAAAF1UJxP5Vt7sAAAAAElFTkSuQmCC'),
+  'commander-legs-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAAGCAYAAAAYLBS/AAAAXUlEQVR4nGNgYGBgEBYW/v+2TASMQWwGJADi/18k8v//CVW4HBMDJUBYWBjDFnTbSLLp7du3jCKFCPPAmkAm3EpmxOuKN/0IeUZ0DWpz/4NNxtCgJsjAcOs9A8hGALi5LbW3sLkBAAAAAElFTkSuQmCC'),
+  'commander-point-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAMCAYAAABiDJ37AAAAnElEQVR4nGNgGGxAWFj4//9FIv9BNIjPQkgxutjbt28Z0cXeXUGwWfAZ9GarEAPDrfcMDGqCYBqkUbgLU72QDgPDrWRGBrW5wv9xuhCkQMT7HcwNYD5OoCbIwHDlPW4XgtXM/Q83BMQGYXxASAdCM2GThIUTsiEgMWzhhy0ccQJQWMIwPjX/T6jiVUMSEIYaCEs6WL084IBQsFAEAB7sRDCodj9OAAAAAElFTkSuQmCC'),
+  'commander-point-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAMCAYAAABiDJ37AAAAoklEQVR4nK1SwQ3CMBDzoS5AjxnyYismYA0+nSBb5cUMSRkhyEmLWhpUVJ0fp+hysh1fRFUzvpBSEhxEx/K8CfprbYwBcH4r8q+YsNDlkrQFCpXZR1wRqmqOg+Byz0WsOOSBrkhKOL82OPf3xIiNWutZy5xbd3GQKapcM/w1vNf/wJ2B8CrHE4zQT/mbEY7BmND5umUzQi6GCzIjNAWdzV/rDfEwRQJMkUZjAAAAAElFTkSuQmCC'),
+  'commander-up-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAANCAYAAACZ3F9/AAAAa0lEQVR4nGMUFhb+z8DAwPD27VtGBiKAMFQ9E4i4lcwIFyCk6U0/xHywRiEdwpqFYZrUBBEaCWkWRtME1/juCgPx4NZ7VBP/LxL5T8ip/0+owtXAnUoqYBpYjbcIhSo2jUSFLFKIku1UsgEATVEsdRZQ1YsAAAAASUVORK5CYII='),
+  'commander-up-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAANCAYAAACZ3F9/AAAAaklEQVR4nGNgIBMwCgsL/wcx3r59y0iMBmGoeiYQcSuZES5ASNObfoj5YI1COoQ1C8M0qQkiNBLSLIymCa7x3RUG4sGt96gm/l8k8p+QU/+fUIWrgTuVVMA0sBpvEQpVbBqJClmkECXbqQBm5yx1eqoP+QAAAABJRU5ErkJggg=='),
+  'hopper-air': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAOCAYAAAAi2ky3AAAA8klEQVR4nIWTTQuCQBCGx+giSRD0cfAURF6js/6Ozv0w68fkObpOdPWSQRBGl8KY1alVd9b3MsuuPPPOhw6UKuAvx3DXfDM+FL7vg+d56gIRVdTv8jxXMU1TEahAQRAYsxwGE9jf7rBz301YC9TjAzvhSCLIdjxSZ3LHDsXSTA+SSywTyY6SxaoW448rZhcdXdch2BQ9s05HYmkMjyoINbsx2Rqsr+8NjZx1fpRTisGFzSuzNppBRi2HHkyPiWp6F6QF0hYOYDZvfYzVahAcEbklqiJp5QueHim8nH4AXkwSOeV+iSBbGXovGSb+hBYZk3wB9BJbUFMbCzsAAAAASUVORK5CYII='),
+  'hopper-body': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAOCAYAAAAi2ky3AAAA50lEQVR4nJWTPQ6CQBCFB2NDsrHUgsrESGus4RyejttQG9sxtjTSGYiVwczC0wV21viaIbubb978EFGvjr6KPGfTO+9FlyQJGWPsATPb6J41TWNjVVUq0ILSNPVmKV4x7VeG8raewmagBT7gBFEkkOujB4g7OFRL811oLrlPpDsqd4dRlLL+USSO7scs+Chv65+O1NIAzweINHsy2RFs6e6NjBxCkwuK6fSsg40GyCuZ2Ppc2qb/gsxAzsIRbbazxzyshsCZGS2xFWkr32F6oux2+QCwmCJxin6poFAZbi8BU3/CgLxJ3qIVWlD5+hYkAAAAAElFTkSuQmCC'),
+  'hopper-death': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAANCAYAAACtpZ5jAAAA/ElEQVR4nKVSsQrCMBC9SBexuLTFoZMgZlXn+h1+o9+hu64VwamDShaJOFbumguHklLaB+Fdk+bd6+sp6I+65UyNBgjDY1P4WmtNK89zajpIGHFcrIjLsiSO45h4sHBxPROjW4lRj1xrme+vY8cq6ijm4TKEqqpaHSsIIEkSEjTG0KXDJIPLy8Lu86Tz/TiD5bTJc/tu9hDWWmoaSSFjDDUT9R9OszkxNmFRjkE69xmnaYriWJIo1u7ZA92u7zdaEiwm41BdBl67C/iZDB4rBDrGdySz45ov88/hgQ8Bm3Aj6Zj3UNiLImPwIUHpMtTITQslQXOptZYzOnTBFx3yhiGCliNHAAAAAElFTkSuQmCC'),
+  'hopper-hit-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAASCAYAAAC5DOVpAAABDElEQVR4nJ1TOw7CMAxNEEuliJUhExKiK2KGc3C63oZLhL0L3VAQEypyW6e286nUJ6VuPn558UerGT3514k1uRchOFlrlTFmmDjnBlvXNTvsvVdt20rfmEw6UgIAXuRnwohsQyeoCC0AHImaIkqxiZ6JcONlZWWP45nZ5leVpeSUvS5XVcLt0y0q00iWIsALkAiCb3jGGeE2VSKI53vMZKMqdf92gSgHJEvitDNB2RJRkoyVwf4gt5Uo3GzMtLAhqwB4JsAYE2JH6lGHj7W2J1Ud4gZrqVrzU1cgOZIGMnSmCShVviXnmMqJDPpzsDhgTtYkejHGDqCNi8/KtRIBnKeDQ6hgt67Bakdw/gPLxogYte2izgAAAABJRU5ErkJggg=='),
+  'hopper-hit-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAASCAYAAAC5DOVpAAABDUlEQVR4nJ2TMQ7CMAxFbcRSqWJlyISE6IqY4RycrrfhEmXvQjcUxISKnNbBcZNQeFLkNol/bMdBGOjhA0bm9FoUWuyNMVCWpZtomsbZqqqCjdZaaNtW+sXFtKMUIPggIYix/Qv+4IjYEuQoovkKJmozSVMditnILtt9YOtXMTuiILLb4Qg5To9uVmSYSpMPYCEqvrpx1D5L2VfUIsz1PtxkDQWcn50XykFiUXar0kc2R2giFrTBegMa1bjJmmnrb5WgNAmK0I61E/3oa4fGmF50ta8bzcV6zY6vgsWlqBNjZ3kBuXSM2CcEEUYxep/O8qB/Mafp1XAs5MPltFJPSUD75QhRUUxO/ZW/HZk37ouIGmoVF3wAAAAASUVORK5CYII='),
+  'hopper-jlegs-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAMCAYAAAC0qUeeAAAAS0lEQVR4nGNgGAWY4D8U4xVnAnGEhYUZQBhNw391dXUGEEY3CGYCumIUMUYkxch8dNPA4iBngAEWZ4AVIDsD7mYRERF0DWA3I2sAABe5GgwVAUZaAAAAAElFTkSuQmCC'),
+  'hopper-jlegs-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAMCAYAAAC0qUeeAAAAaklEQVR4nK2R0Q3AIAhEsSvADuw/jkMwgw2kIIo/bXqJ5ggXeRGAqfGc3YeaNxHRjIgAM5vvvecMXPBRI2Mwc0GJEbA22qFeMJpezu618+/hoUEiijoHj9yImMc7e3nZpF/3RvsyynL+1w20OB9+o3iEgQAAAABJRU5ErkJggg=='),
+  'hopper-legs-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAHCAYAAAA8sqwkAAAAVElEQVR4nGNgQAX/oRidDQeMCCbDf2FhYTDj7du3DOrq6mD2zZs3UdQxIWkgC6A4SV1dHauzcGnAxkdxEtwPSDZgmAjTAFYsIiLCANUEVwyl4bYAABS1G7F2gJ4TAAAAAElFTkSuQmCC'),
+  'hopper-legs-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAHCAYAAAA8sqwkAAAAS0lEQVR4nGNgQID/UIwO/iOLM8EEhYWFGUAYTdN/dXV1BhCGicM0kAVwOkldXR2rHC4NKHIofsClGOoHMABpACsWERGBeRqrYpjHARTNGgrYPrqIAAAAAElFTkSuQmCC'),
+  'roller-ball-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAbCAYAAABvCO8sAAACf0lEQVR4nKVWP0tjQRCfDYLgVTG5TgJHMF5hFSw8v8QFP4CFtVj6QcRWBbtrDv0MBybFcdUVh3IIwdJoZcBqZWbfzJud3bwsdwNh9+3b9/vNb/7sxkG5+YZ3rhTElZL4UQPIdTmmayLLkYwfezLf+zml8XanFz1DA64rIdMklujPwysczmb0fNHp0Fg9Z7FXlpGFcE3TTSN0JICzQjR0gLfkSF0uZwiGRAj0ZWMqCnmOY+xQME2sIhFxtBSRx5DwR0zGRHpuldoc7tW5FBFaIRF9/vQhC7jILn+EbzCE/C2TaaW2kCiH+AG/8BspOIeU98xOuvB1gLM5bIGD9e05PP8GuDlPWxXJtWJSaEMUheA6XkNyBPBX3Xpx0Ibn7y80vTn3UrUm1LVC7Q1V5H6XQMZHb1GFIplU4aANcBdI0Na3AdzBU+RsJpeOigYV4E/yh2CYz7NVUclk6L0orvbpua+wWB0/s7VsaVO+lOccOvSWQ0V7+sM49vp7qJ03x17IISdWtwL129kquN37QKrVoGnCv79qwN17GhmLa6AiDiFli8iO56n7Srkm0eR+sikRsUciWkSoicena+kLq9Jaf5iQFhEuVFhqdy9EyvnXeWzZs47PyqxCHdJC83W/1n2opcsBTQpDW+hi8JMlYV1ibtHNzieKXtdrlCdbqf0huI/fGrk4hxJWBMWYC/BVV8KC6u0VlLPbnZ5cxha/lVvUJPKySnx0m3BrqNFPNsVZQ5oQEi5upjNx0F5IGpnuR4Dq/A03UM5ybeGkSFTfsWo6OdARrlgc9RySK8kV/2vTTWxbAqOQRODgSV9JWezi/6WygA4ocnsl/c//0qXk/4LzDmpJTzrM13ayAAAAAElFTkSuQmCC'),
+  'roller-ball-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAbCAYAAABvCO8sAAACV0lEQVR4nL1WvUoDQRCeFcHCSmIpgojRWiy8gM9g8AEEtRUfxNrawgeQPIVJEawsJCJCsLzTSsFq5dvd2cztzZlLAn5w3N3e7Xzzzc/uEv0zzBxz7CK2zDwktpsY6TW3u9yU7OFg0710hmOVxN6t+/HTPHXQzEJYIosWehOl/fdNyq6+KxNvW61o47woTBNCmxKxOoxnG2NHhjHb3hF/5ZFsb2s1zplGGEOCCSkxyKQDNPosfd9joqLgubYzHJs6QivC4SawYYyfF4V7hjqiMdmBVAfkXvVgh/qXPzStmiwbhpdS4fPbFx1fGGpd55OfmWx7v2KYXh/9ffTJheT4KoSsSN4BVxjttaphjSwhBAKpWaIJLKoOJFDIYUS+oO7jKUyWVx0ZoH+zkjAC4YQybnAObwSUamo1heE/7tNK0XAo5WoChbucbiZiBWy4DiOfw1pC2dxMenZU0AethzzkoeF/KLtZqc47fCm9g4jJADWkXCi+9D1QnRhHfuFM2tDpfNv1DscKDZGpEHJTp8/8jnzKPo1Nj9AdvsRVKEaJ19igXFXIkApjewTSCM5puGeCTIPMoTE93xrTULekQQ0XiD0RH5wzvg/VonFeDqvhlV6z8VlhkveSQrf1JHl0Y0p1alVqkb/2mhwrrTRuQKpA6GQeAUnmFuew6vDzQ8i1RqYpVJWWcOINOaL7PDrE+2MWQp+E3DQ508TdPg2rFm753g9OhOIysxyi3N4od27pgJZj01v4VOi2LKiNl+36S44pF2locmpzi7fc+VlJ3ZnnL2VznUsXsfULSpFCkSZv96cAAAAASUVORK5CYII='),
+  'roller-ball-3': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAbCAYAAABvCO8sAAACZklEQVR4nJ2Wu0oDQRSGz4ggaKVrKQERg4WVpDCCD2BlnkBQe59DLMXawgcQn2LXIlhZSESEYKmm0nblPztn9szsZC/+ECY7l/PNuezMGuqmvGbMtDFgukLyu/Xyob9KZv+1k10zbyAd9Bh0MJ76ECw6+az0Ac5j5QaithfCjtskybVXbNgaE8MCA9hpMuNf/rjtlrYB8qR00GPP9M65Vf/Zy1EBDcF5DbTiIfTy/sPt8GbJH9jaq8wFVMsADujdOm88hFaAZ19f3GIy50MgYUtE2UdvLtRorxV0MdbJUAuuE8KeUo+GG1MPkA6KPqIp0dizbzSwrDzkCkWgiyWQ5ImjMC7Wcl7RP5lRdl1AOc8PDTnsIoBUkbCy62WGScghm08H5HAGcW+nSBSGF78MK8LqKXceSuI54QhTTTiblFkPY6qEVFx3J8bbU7115HqOh62A2FkFGoL1+xiJRKY8DMFy3uW6miS8mMxnqRSFVO7WHmVHWXkaxY7BycwDi23PQw0Sb6N6e3Jjt0lSRuREFV1/1VvvakSe45aDnUu+7LUE2M7miudFipceRyLm3n+6KInkxQc4l53KBBg8Pjf0/Uy01lc7sGANEw3xfFk+h2HXd5YD6skCXdslBmslV0UIZV0sBZI7uYE8oF4sQP2MWwReoT09bD5rdT1gDc5oU3cf6nuxPJCbldlTBq2ArEzsMyAaWjc4ihuG5D+/Sv6hbZq+adhTqUINFk/1DeAtHJX/7RyP4V1PSly1+KNDgg0oQ15+xcM6WLQjkFdIOp+imso0MYOdvkvDT4kIpNFuq6/lGPy/tv4AFAA6i1y2rw4AAAAASUVORK5CYII='),
+  'roller-ball-4': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAbCAYAAABvCO8sAAACYUlEQVR4nL1WvUoDQRCeFUHQSu9KCYgo1pLCBHyHwwcQtBZL8TnEVoU8gMTKBxByFmJlIRERjpSJqRSsVmbuZp39OxMVB479vfnmm52ZXYB/FvWDf/Rv9KppQHrNhjXZvitAZwCqW45x/fHlDfZHo2l0B8GCn87KT871mg3uB2VmEmbUyexPsnWZnyeJ9a+UOtpoLXVaywW1+aBh+qGxnEd3hzBigGSd7qSgdofEiJVja4zYSQHWFwH6Y4DLYVCR6to4M1Gw2zWbyeG7ablPYCjcVoJrHEhorHSvioL1x8TOLAgDXMkPPjzX5o67makHyGBSJLC1uXK5GWf2OoLwHAPORs0OKHeFwVipZFWedeExlYClnyt2UhklNwaP59ZhlRLF9wZnxFLX5qG0XBojXY6VhddFKgTTBcUCZAacCgxGJQzXAlGJZUyCssix7Mug0fKc3EAJRSlHJ6fA6CiFpf7Xf7LG8j4vaIhdJ61NA5LVTWhdA8DzHOjj0s2vDwAXNwnsbVPxtgo7iwdILGUir27GQZ/vvTPdWFlArqUHBg3oNatbZTlwhsaNrKAOjPc5Ofv48lbq6pZAPA4xVF6FRwYxUFxzStoSjIlhPkCWBZ0dgmKrukW40nhuDQFWrlRbT2YKA+bqTBMggzDj6kIOAuJGw7J1OmeUukGE8zL68A5kxRIMpfYFgIDi1jZ93UnNF7vx5b9SR22Utu8KOkt+n5hDt87rq6RxzXSMBumM6IDlPEmMVewmWRTyk3kr4V2QduS2/07sB5PjTulW151Q84ia6ploBoF7b1K9f/kQnkjXJwf7f8MD+8hIAAAAAElFTkSuQmCC'),
+  'roller-mid-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAB6ElEQVR4nJ1VwUoDMRCdLL15su1RCiIVz+JBBT/Am/gBgp7Fo/gJ/oQ99Av0J9wepCcPslKE0mPXPSl4ikySSSZpkq4+WJLdJG9m3sxkBfwfMvJNhB+KFiQy9sgzt+n5YACjXi9qtJMj5ySEcjGAo6259+34Za6MQF1D2wgsebkYeAucXJEyxKLISkTekpFwxDV0BB+c721vtI5Ak998J0e4GwKc95PRJbPOIOVkCGtx/+45hfngvFkDyQVjuLz+WfE6NCJyxHLsS8AhLpbuQFBt4tE534mR0wEkickkDrUsvNIoEl0A82iSPXJbnlXjdrB5WKIpFCly1FF5v7vpdrP528eXdcJorhDmpGPJx32m62q5hbiqaxipmS9JKBEmQqpkck9T2NnXJKel8tQkE+rbPnSrZTTJ2gBPpCHJYjbVY9XA5yvA04OEy5M6aqDwkvdHcgK/IlAiUwBy9aqgwynMppqYV5ZJOHmOCad31wdc/3VGdv1cdaFREZQLjEJf27yqtAH0iA6mZJoFho3+BE7KQVeFLtXJ0HVppoMJWD2YYIzA/nSMZFjGeKQICWyHktZV45HjOjUkkiNRSO5xmlHiBlrEQzwCwcipU6kHMrCXncRfHSe3ETBwctatueveWkne+208XIdfixIMqTyx2PAAAAAASUVORK5CYII='),
+  'roller-mid-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAB6UlEQVR4nKVVzUoDMRCeXXrzZNujFERaPIsHFXwAb+IDFPQsHsVH8CXsoU+gL+H2ID15kJUilB677knBU2SSTDLJJpuKHyzJbpJvfr6ZbAb/gwh8y/hLviGJCD3i3G56PhzApNdrGO2kyAUjIRSrARzvLJ1vJy9LaQSqCjaNwJAXq4GzwMklKYMfRTJFhfaWjPgjrqEj+OB8f3dr4wgU+c13dIS7IcBFPxpdQ/EAhJgNU0EC3L87TqEexJ00ALEFbbi4/ml4zY1kKWIxdVPAkY3X9oBXbdmjGjoxcjqQjdfGW4fgSKWFVxpFogpgGRTZITflWdZ2B5v7JRpC3kaOeZTej7btLjZ/+/gyTuicS3BNOg75tM/y6goXwlVVwUTObEr8FJHIQorJPY1h70CRnBXSUy0mVLd96JbrhsjWABdSk7RiMVdjWcPnK8DTg4DL06phIG+I90dyAr8iMEW6AEQePRzDYq6IeWVpwclzFJzebR/w/KeMjFytulDLCIoVRqGubaoqawA9ooOxNC08wzr/BF6qBH5VqFKdDW2XzuIdTMDqQYExAvPT0SnDMs5DBKZDy9rJN5HjOjUkkiORTx6MADfQIh7iEXBy6lTqgRaYy07gr46TmwgYODnr1tYr3zRa0pf281H8Ale9DKjeut1aAAAAAElFTkSuQmCC'),
+  'roller-mid-3': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAB6ElEQVR4nJ1VwUoDMRCdLL15su1RCiIVz+JBBT/Am/gBgp7Fo/gJ/oQ99Av0J9wepCcPslKE0mPXPSl4ikySSSZpkq4+WJLdJG9m3sxkBfwfMvJNhB+KFiQy9sgzt+n5YACjXi9qtJMj5ySEcjGAo6259+34Za6MQF1D2wgsebkYeAucXJEyxKLISkTekpFwxDV0BB+c721vtI5Ak998J0e4GwKc95PRJbPOIOVkCGtx/+45hfngvFkDyQVjuLz+WfE6NCJyxHLsS8AhLpbuQFBt4tE534mR0wEkickkDrUsvNIoEl0A82iSPXJbnlXjdrB5WKIpFCly1FF5v7vpdrP528eXdcJorhDmpGPJx32m62q5hbiqaxipmS9JKBEmQqpkck9T2NnXJKel8tQkE+rbPnSrZTTJ2gBPpCHJYjbVY9XA5yvA04OEy5M6aqDwkvdHcgK/IlAiUwBy9aqgwynMppqYV5ZJOHmOCad31wdc/3VGdv1cdaFREZQLjEJf27yqtAH0iA6mZJoFho3+BE7KQVeFLtXJ0HVppoMJWD2YYIzA/nSMZFjGeKQICWyHktZV45HjOjUkkiNRSO5xmlHiBlrEQzwCwcipU6kHMrCXncRfHSe3ETBwctatueveWkne+208XIdfixIMqTyx2PAAAAAASUVORK5CYII='),
+  'roller-mid-4': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAB6UlEQVR4nKVVzUoDMRCeXXrzZNujFERaPIsHFXwAb+IDFPQsHsVH8CXsoU+gL+H2ID15kJUilB677knBU2SSTDLJJpuKHyzJbpJvfr6ZbAb/gwh8y/hLviGJCD3i3G56PhzApNdrGO2kyAUjIRSrARzvLJ1vJy9LaQSqCjaNwJAXq4GzwMklKYMfRTJFhfaWjPgjrqEj+OB8f3dr4wgU+c13dIS7IcBFPxpdQ/EAhJgNU0EC3L87TqEexJ00ALEFbbi4/ml4zY1kKWIxdVPAkY3X9oBXbdmjGjoxcjqQjdfGW4fgSKWFVxpFogpgGRTZITflWdZ2B5v7JRpC3kaOeZTej7btLjZ/+/gyTuicS3BNOg75tM/y6goXwlVVwUTObEr8FJHIQorJPY1h70CRnBXSUy0mVLd96JbrhsjWABdSk7RiMVdjWcPnK8DTg4DL06phIG+I90dyAr8iMEW6AEQePRzDYq6IeWVpwclzFJzebR/w/KeMjFytulDLCIoVRqGubaoqawA9ooOxNC08wzr/BF6qBH5VqFKdDW2XzuIdTMDqQYExAvPT0SnDMs5DBKZDy9rJN5HjOjUkkiORTx6MADfQIh7iEXBy6lTqgRaYy07gr46TmwgYODnr1tYr3zRa0pf281H8Ale9DKjeut1aAAAAAElFTkSuQmCC'),
+  'roller-puff-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB8AAAAcCAYAAACZOmSXAAACNklEQVR4nLVWvU7DMBA+V5nK1J+xqoQQpQMT6lAYeQKegIGZB0GM7DD0CeAFGNsOFRMDLaqQEGOhE0hMRnfOuRfXiZ0Cn2TZiS/+7jufL1bwO2jPOxX7sdqQwEycAIze2vb56eUTzt7fox1IQsRI4AIJD1uvND6avJIT6hZg2GsDGPIoVGKIpToEEzOQmG1vGg369rfkGZXsgNsjWDnadbe34C+gh7221oNmbq/Hu6Y/gUyLVa5CDujxbniVi2c7xIhgHsQkXRJyTvWf11RgYu0df9nnqUjAMlAlbDHEuZOjqyo5gHsfu34SS0wrnS7WJ+y2fJvnNOtTJ3SRAyqGlAYFqgmdGozOv234Y/Y+CRFbJacLodIPKjgtQ4zVbtNzriWxPdOz5cqCx9hzS21FmbVr+aBiiElRkeqU+OMRoHG5yNT9otAnXuJBUyRXxBHq1Kirw5KOYeyxS9wXlFidGuixWTAXOwemnz9kXmPID1tmTE5MSpBDqiJDEIPZksJeBhXfItHErFokYs6PRZf7q82z4fTOiyxnuEeM/vEbhX0ecEDapglnlJtjJrLdW+2StQVRCS+aF3rXqcB+o3rhRIac90PZSjZIVYWUO8R31xq62+BT7VVfEfuiveGUFczZX7at7zPxFhFK4vRa5d17haRswB/L816kGIGqp/dVb1glOZ8CYaeIXBohuC7bkuoqFk6p/uoWI6tbTti90E7zvStqZM93OLzjOXP/Dl2WuMw1Kkhedu0f2stL+BKzajgAAAAASUVORK5CYII='),
+  'roller-puff-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB8AAAAcCAYAAACZOmSXAAACBElEQVR4nMVXO04DMRAdo1RQ5VOiSAglUFChFIGSE+QMnAZxByhygnABypAioqKARBFSREnYClqj8Xqcsdfx2tkInmTtJ7bfvBnP7ATgHyEqrpdV9hNbEKx/GAA8fbTN8+v7N1yvVtFG1MqIkcAFEl4cLtX95XSpjBAjgHGvDZCTR2EvhpirQxAxAYlp7n2zqdZWJbdUkgHuFUHKcd7p0QHsAnLca0s5bG28ykknvw7AGrHKRZkBvpcY25OrH/P89rhvQoEewXOwbSZJNnzvCkN5AMdadZR64VNKKaQVgBy2ALp1gFkW3g3n3MzzjUcbObw/FIgNaQJEf+4aL6LzXCiLWSqRWq6cDMJnj0eQGAtOqaFQhNxGMRnw9QLQvP2M4QE3z/NDkkpMa7p1aJzl2YCuVxUvpchIVB2L4/N8OIhxub+2c9WejYOYZcrtBJX705TyOsvSiBfP9jqA6BK7B38DmUa+0IpCwDmo2Ek1HvPQoasFYx5jgJMZDci021dWldTqRZicCkdZ3F3DnMPGgeqZEQaCxcPcJxcZRvxwJ82BI0KHXFgx13FZHwpOTDHlw4UuLj5i3dl4Yy+QlCbgwsKXrEQxAlXjN93nWr43M0oYcj4JoTtQkJOOReKqNQr6c6PO01T4IPiDrwkINhDepkK3UdhmxTYUsCMkE1f9x2KRp+79C6XPNwqvJXV7AAAAAElFTkSuQmCC'),
+  'roller-puff-3': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB8AAAAcCAYAAACZOmSXAAABvElEQVR4nOVWsU7DMBA9R5lgKmVElRBqxYwYgK/IN/AHfBAg8QXwAx2hA2JigKAKqWINmZiNzsm59sWOnaQqA0+KEif2vXvn8+UA/ivEwPVyiD0xgAhkBvD0NdHjt88fuCyKzk6EIGW2vh5PJ/qZvuEd37uc9CGJmINGrRfnBytrLO6rKCBuxmO1ZlPkgGQUXn5XTFnlAM47PtyFTUHGXHIxtbYkVrnwEK4Hd/sAsxFAXoatzUYgzj5C9jVS8BBrUoL5HABtQ21PxOy5bHxFtaSYns0ItHzjSeqC4OQNxbGoib9fAd7nO1FnPm286UNsrNuDEmAORNwa+sQcKNVdcHRSXQyoGvc9FPrU5b023BV5qcIei4Qv7ky8fLHXAuhCwythO/mWkWyJR8aTL+tQhoDz+NmvE47QlnSpN+FiHWBHE49ateeF+vlcPK+8Ry61VqICMhZKOu5cS6ajesMJDRGs6TEwiB+upc52ImTkwk++mFpGnXA5l5dwe1URmyqxuWDOiAZ53YGoshitntVzrpRsIgynhFM5TqaarCMQoZ7+4UiKhaX+nfogenct3m7G7mJ6dzLQA4P69z/BL08w+tuYCl3BAAAAAElFTkSuQmCC'),
+  'roller-puff-4': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB8AAAAcCAYAAACZOmSXAAABj0lEQVR4nO1WvU7DMBD+XGVqpxJGhFShRp0RA/AUPEEH3oBXYadIfYLyAh1pB8TEAEEVEmJsycRsdElsEieO7SRVO/BJVu32et/d+X4M7BCsBR28rk7WgCT58gpYfB3L8+XTp7VeZktMJFols7whLgZUeWq9+HJIBsZLFyUVrIIYfHoIBH0gjGx0JQrHa5NuVAlwSVoT7Pw9d9TJeaXEBOGtznNhHP1WIkP3L3JBayRa9FgY8P0CvM27xsTzcqcmxJn/HyAC5mbxTiHcrjg5TZaC148fseVmz4OM1yXKrBFGcdgJj2ey5is93wk6cieytY7Xq+e8DgCjQc+BfAu4ONKHfI/Cvl1wO/JVen+2IHm6a6XDiVKjjNeBCcv4cojWEEZY3HbjrVJqrLzORY92yXg1Spkaz0JX7540abwGn6bNxjX0CvHDHcdoUPBaT17ocqYZrs6BoB/39PsbIu5J4onvm+984vu43mz+HhDNJpmJL0+efiYHkXwO3osHBN0vNZd0ljPreY79e5b/A63jF0RRph1fK0c7AAAAAElFTkSuQmCC'),
+  'roller-stand-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB8AAAAcCAYAAACZOmSXAAACOElEQVR4nLVWvU7DMBA+V5nK1J+xqoQQpQMT6tAy8gQVD9CBGTHzCIiRHYY+AbwAY9uhYmKgoAoJMVI6UanTobPj5Ow6scPPJ1lO7LO/++58TgT8DugYE6GLS4EEzob91GjUacJNrZblkBORj5gTaIzfm9BrvBljh9M36QAsFvAXylETExkHJ5aEDEXUl3wGWqV2wO5pjpykRs/t7a0QXj+5JD5bZfZwvgtwXDfW2OnIg/DMI052/btcvBgOU/5DTn3kc050XzbyR3neO1ol7zPHAQyBKGCLODRDzDG+KksHxG34/lEosdxp8LE5kaRlrd7jComdwDwHRAipfMhRLdGqwPh0nYQ/JPeRjzhRMvhgKt0gMmwo4qfXrx+XGnLi5JJ5XqYW+pl63SAlPklvuswLR4QQS0V5qmPiz0eA2qU6F7TeF/rISTyss8MVUEKtiuyqsJRlGFp2kT0gD1arAjhRG2Zi50D18wdjmELea6hn6cS0ADnEKgyCEDwvZdiLoOTaJJhYq2YHMePDgsU+LHMznM55dso17BKzP7kc+WH3OcBt4wOnlKsyY6fdedtFGxuSEr1pVuhtpzz5JvXMCYNc50MkN9kwVuVTbhHfXSO0t8Gl2qm+xPKCznDyG8zKr7at7mviLUnIiePfKmfuBZFqA72Y13ueYgKpnt2XnWHl5LoKmJ2Q5NyIoO/l5Eq1FTOnRDf9i+G3W0bYnUCrucbymrTHvmqjTtOe+3dgUeIiv1Fe8qJ7fwOxWjjccD6rXgAAAABJRU5ErkJggg=='),
+  'roller-stand-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB8AAAAcCAYAAACZOmSXAAACHklEQVR4nMVXsUoDQRCdDVdpZZIyBIJEU1hJGgM2fkHwAwStRbDzE8R/UCEfIPoDlkmKYGWhJyIEyyRXGbAamdvby9ze3u0eSfDBZi+7d/PmzezMJQD/CLHk87iMzZIjgXFgd3FTv12Hu0olyyEjPBsxJ1AYfNfhoDZOrHVG49ABmE5hFcpRERMZBycOCRmKqC/ZblAqlQP6THvkJA26bjU2XXjt5CHxxTxzhqsmwHE18YyejjwIyz7isGm3cv2RcJjy73LqhYODqfxRnneP5vH39+eNhGLx6GZbOJAnHMFeMsywsxVOg/Pf+GxEyq32hStp7iY5RE6w8Efqczk8V9KYIAe8/ik1LAKFyTH8iGpdnEwAe4swgx/Ia5ojdEYTwJp04u3rh9sRRUoNOXHcZLhyda1FQxGfOXQ64UJM4XMpudlDAJWbiTTStZedZyTuVcMwS2TkbXtfzp8v8VJ5T7bX00OpOsz/qEDOMTpYONxaELjAD2D2CoVQSq2oHLoQK9Xs0GX0dnQj94NUODOJ6V5GTGCn3PjW40iXGj+9Nge0k16GIFIuc651u1TJeSwkIlG/eaHXnbLkO6vheGwTU83EplwjfrpFaDXApNqoXtBC9OsjDFmqprWcGlusH8D9JRobC9lWh1CveaHCrhwgkBFrL4+cItX0SlW/4VRvV8q5MOZAwglcxcCuHP123fWZlcFEvNY/DcDJ12h79fgDFx0vaWljpM8AAAAASUVORK5CYII='),
+  'roller-stand-3': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB8AAAAcCAYAAACZOmSXAAACO0lEQVR4nLVWvU4CQRCeJVdBhVASEmJAakMBlj4B8QEorI2JnY9gLO3VhCfQykpLoCBWFgIxJsQSpJKEas3s3e7NLXu7e/58yWb39me++dmZWwa/AzfMMd/DOU8CY+PdeNOgVYWbUilNISMCFzElkBh+VKFTmSfmDsZzoQAsl/AXlnNJjGQUlFgQEmSxPufaIK2UCug9rqGS2HDcrBV8eN3kgvh0ndrDeR3gqJw4o4fDBuZY53xUd0u5mCUUxvj73PrApRxrz7bih3HeO1yr74nhAvqAZdjLeT/pYorhVV4owO785Qe+xEJSb7G9oMKyCb+jDImU4DYFmA+pGFisFmgUYXiyUe73iX3gIlaW9BbESjOQjFdC4tf3rx+nGqfEqshMV/EOOcZeNoiJj+NKl1pwmA+xsMhmdUT8+QJQugzvBZ53uT4wEvfL5HJ5pFCjKLodWIk09E27QJ8QF6tRBD4KBWYFurxTCcdCiXGWmDc8SXf3wyYxXQm3Z0FgjJ9UgAq3gVzE8Mey9Vs15nsuVaAP8cNjMgMit1Pov1yKbcul1W/PdgVwXQsRXjhqObntRusDq9uRwAeOeKP1RIkEuSwCTFWyfuSBNMupUoT4/ppDswYmq43WM5zQNUsUFC2mxmyYruD2DIkL6i0n5eGzSr5u9ILDkCt6d6nDNN99qtrkKW90qySXsokCCCbI6SaErMvKAxbrWTt+xdDqluJ2I7jWTHO2JvbzbtgGraq+9u/gWYmzPKOc5FllfwM8NDVXWMaM0wAAAABJRU5ErkJggg=='),
+  'roller-stand-4': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB8AAAAcCAYAAACZOmSXAAACHklEQVR4nMVXsUoDQRCdDVdpZZIyBIJEU1hJGgM2fkHwAwStRbDzE8R/UCEfIPoDlkmKYGWhJyIEyyRXGbAamdvby9ze3u0eSfDBZi+7d/PmzezMJQD/CLHk87iMzZIjgXFgd3FTv12Hu0olyyEjPBsxJ1AYfNfhoDZOrHVG49ABmE5hFcpRERMZBycOCRmKqC/ZblAqlQP6THvkJA26bjU2XXjt5CHxxTxzhqsmwHE18YyejjwIyz7isGm3cv2RcJjy73LqhYODqfxRnneP5vH39+eNhGLx6GZbOJAnHMFeMsywsxVOg/Pf+GxEyq32hStp7iY5RE6w8Efqczk8V9KYIAe8/ik1LAKFyTH8iGpdnEwAe4swgx/Ia5ojdEYTwJp04u3rh9sRRUoNOXHcZLhyda1FQxGfOXQ64UJM4XMpudlDAJWbiTTStZedZyTuVcMwS2TkbXtfzp8v8VJ5T7bX00OpOsz/qEDOMTpYONxaELjAD2D2CoVQSq2oHLoQK9Xs0GX0dnQj94NUODOJ6V5GTGCn3PjW40iXGj+9Nge0k16GIFIuc651u1TJeSwkIlG/eaHXnbLkO6vheGwTU83EplwjfrpFaDXApNqoXtBC9OsjDFmqprWcGlusH8D9JRobC9lWh1CveaHCrhwgkBFrL4+cItX0SlW/4VRvV8q5MOZAwglcxcCuHP123fWZlcFEvNY/DcDJ12h79fgDFx0vaWljpM8AAAAASUVORK5CYII='),
+  'toasted-body': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAATCAYAAACQjC21AAABR0lEQVR4nGNkwA/+YxFjxKeBEY9GBmchaQYRLh44/823Lwx73z3FazAjyLBwGXUMCZBmkGHbX3+Bi3mK8qAbzIiujwnGQNYIAsguQzYMmxyGgSAbP87+CaZXtL1FoUEGIRsGU48LMIK8/P+EKgM+4OL1DcNVK5/chOnHNJABD/i/SARMR1QJw8XwhSELjtgCW4LscpAhz799BrN1RSQZGN5hdwALLsO0OPgYGG69RxJmRzEcF2DBJgg2DATUBMGUtsNLBgaGX3B5cHiS4EIEQHEhA/kuBIFrPz4xMKjBwvAlIuxgAIcLmXAaxsDAyGhxG+zKq7PYGCS5eMl2ISMKDxqODAzfiApDJpxWwUyHunLPBEhOQi44CKVhfOA/Otbi4PvvLCSNLAYGeMs2AgBkKJgBCl9cOYckA/8vEgGVAyiupchEbGEIADkvimfNV2kaAAAAAElFTkSuQmCC'),
+  'toasted-death': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAPCAYAAAD6Ud/mAAABW0lEQVR4nLVTPUsDQRB9J/HrjIXZEwnW2ojgTxC8xvwa/4mpLe38AWITe8FSLLRWQvA2FuYC0WLlzWU3mzUGP+4GLjszhHn73ryNUG6YGb3I/ZQJZG52kLaGSOK6NC6eHgRnARVEpz3C1ctgqlcJUHqyjOPNevVAnfboS6/2n4FKKbd8rXXkM0pilMNIKWW28g/Yzwe1jLLh4O9AHMgvu2y43v3ZEvyajBh03lFjm6n5lXQO4PHVAWB3w9XmPJHzNgeQF2zEFP05O+JQ6u5Lkp1Ont3eYW+c9QpAy6Y1lOG0t+88AbLD/IVSd4z3IOPWFt0ggNK8B1LxkSoxgQXxweTGHMZBIYMwDsyKe/GMu6yLMPaT5lRNQ1z3nydm8J3DPF0t9OZpcx8EPwyCkFBN5FLK8LbI39CM19FFIZcFCIO3JCj/y9PW1s5hLUg2mSeZZWn39F1orWe1BeMTRP+aDrnc6qEAAAAASUVORK5CYII='),
+  'toasted-hit-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAASCAYAAABb0P4QAAABXElEQVR4nGNkwA/+YxFjxKeBEY9GBmchaQYRLh44/823Lwx73z3FazAjyLBwGXUMCZBmZMPQ5aAGM6LLMcEY219/QZGAGQYSh2F0OWyACWbjx9k/wfSKtrcotKcoDxwjuxAXYAR5+f8JVQZ8wMXrG4arVj65idXLjLgiBAb+LxIB0xFVwkSFISM2Q4SFhf+Lf/2N0xJdEUmGPd/fMLx9+xZDPwvMAAYSADgMcaRGFhgD3UUvuVkZ3mwVwh2O33/gN/AlNyum7K33SBx24l34FktYgINBTRBJ5BucBXYpDhcyYRiCRIt4v4O4EsWl+NMhCzIHHI5IMQwOBrgrES6E+oqwC0EAZBhyeMJcuWcCJCeBwPNvn8EFBzQN/4crRk+HMK+6cIqA0xmIBgEQGxmAXKfFwQdmS3LxoiRyrHEVLqOOYiuWRPwfnIPUBBm0HV6iGIozp6C5CJs6rIUvAGRLqfJl/qZOAAAAAElFTkSuQmCC'),
+  'toasted-hit-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAASCAYAAABb0P4QAAABWUlEQVR4nGNkIAz+YxFjxKWYkYBGBmchaQYRLh44/823Lwx73z3FaTAjzLBwGXUMw0CakQ1Dl4MazIgszoTM2f76C4ommGEgcRhGl0MHTMg2fpz9E0yvaHuLQnuK8sAxsnpsgBFK//9/QpUBH3Dx+obhqpVPbiKbgWogPsP+LxIB0xFVwgTDkBGXIcLCwv/Fv/7GaYmuiCTDnu9vGN6+fYtiBguyAQwkAHAYYnEO3EAQQHfRS25WhjdbhXCH4/cf+A0EGYABbr1H4rAT78K3aGEBDwY1QSSRb3AW2KVYXMiE1RAkWsT7HcSVKC7FnQ5Z0AXA4YgUw+BggLsS4UKorxgIuhBmKHJ4wly5ZwIkJ4HA82+fwQUHAyQNw1MI9nADxSinCDidgWgQALHRXafFwQdmS3LxwhM5zoQdLqOOki6xJOL/4BykJsig7fASbijenILmImxqMTIDALyjqfDw+blqAAAAAElFTkSuQmCC'),
+  'toasted-legs-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAECAYAAAC3OK7NAAAAN0lEQVR4nGNkQID/Whx8YMa1H58YwmXUweyVT26CKEYmJIV4AbJCRpBJMAA1CatCuNUgALMaBgBAcg4I36mWwAAAAABJRU5ErkJggg=='),
+  'toasted-legs-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAECAYAAAC3OK7NAAAAP0lEQVR4nGNkYGD4r8XBxwAC1358AlGMYA4Dw/9wGXUwY+WTmwxMUEGCAKSQEWoSOmAEmYSsEG41GoBbDeIAAP0fEAdhIO4RAAAAAElFTkSuQmCC')
+};
+const QML = n => [QM[n + '-legs-1'], QM[n + '-legs-2']];
+const QUEIMA = { iceMul: 1.1 };
+const BLADE = { zig: 0.9, zigF: 5.5, slash: 20, hand: 8 };                                // zigue-zague (força e ritmo); quadros do golpe por segundo
+const BURNER = { fenceRange: 400, flameK: 1.35 };                                 // com cercas, queima a cerca mais próxima de longe (jato 35% mais longo)
+const HOPPER = { rest: [0.45, 1.1], crouch: 0.22, air: 0.6, height: 110, maxHop: 340, ring: [260, 560], goal: [3, 5], bites: 4 };
+const ROLLER = { roll: 150, stop: 60, unroll: 0.35, fuse: 12, puff: 1.6, r: 170, house: 60, fenceChance: 0.5, playerR: 130 };
+const COMMANDER = { r: 340, dmg: 1.2, atk: 1.25, rally: 3.2, rallyT: 0.7, ring: 0.62, flee: 1.2 };
+const QFENCE = { dur: 4, tick: 0.5, dmg: 4 };                                    // cerca pegando fogo: 4 de dano a cada 0,5 s por 4 s
+// junta peças num quadro só (feito uma vez, quando as imagens já carregaram)
+const qCache = {};
+function qComp(key, w, h, parts) {
+  if (qCache[key]) return qCache[key];
+  if (parts.some(p => !p[0].complete || !p[0].width)) return null;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  for (const [im, x, y] of parts) g.drawImage(im, x, y);
+  return (qCache[key] = c);
+}
+// commander: cada sprite de braços tem os dois braços lado a lado; o de trás vai atrás do corpo e o da frente no peito
+// [imagem, recorte x, y, w, h, onde no corpo x, y]
+const CMD_ARMS = {
+  idle: f => [[QM['commander-arms'], 0, 0, 3, 11, 5, 9], [QM['commander-arms'], 6, 0, 4, 11, 8, 9]],
+  up:   f => [[QM['commander-up-' + f], 0, 0, 5, 13, 3, 4], [QM['commander-up-' + f], 9, 0, 5, 13, 8, 4]],
+  pt:   f => [[QM['commander-point-' + f], 16, 0, 4, 12, 4, 9], [QM['commander-point-' + f], 0, 0, 12, 8, 0, 7]],
+};
+function cmdBody(k) {
+  if (qCache['cmd' + k]) return qCache['cmd' + k];
+  const B = QM['commander-body'], [back, front] = CMD_ARMS[k.replace(/\d/, '')](+(k.match(/\d/) || [0])[0] + 1);
+  if (![B, back[0], front[0]].every(i => i.complete && i.width)) return null;
+  const c = document.createElement('canvas'); c.width = B.width; c.height = B.height; const g = c.getContext('2d');
+  const put = ([im, sx, sy, sw, sh, dx, dy]) => g.drawImage(im, sx, sy, sw, sh, dx, dy, sw, sh);
+  put(back); g.drawImage(B, 0, 0); put(front);
+  c.complete = true;                                 // enemyFrame confere .complete (como numa imagem)
+  return (qCache['cmd' + k] = c);
+}
+function drawBladeKatana(e, w, h, frameName) {
+  const sc = e.T.sc, f = e.attacking ? 1 + Math.floor(clock * BLADE.slash) % 5 : 0, im = QM['blade-katana-' + (f + 1)];
+  if (!im.complete) return;
+  const by = frameName === 'pass' ? 0 : 1, x0 = -w / 2 + 1 * sc, y0 = -(e.T.h + 1) * sc + (by - 10) * sc, I = e.flash > 0 ? whiteOf(im) : im;
+  if (!f) { ctx.drawImage(I, x0, y0, im.width * sc, im.height * sc); return; }
+  // golpe espelhado em volta da mão (x = BLADE.hand no quadro): corta para o lado em que ele olha
+  ctx.save(); ctx.translate(x0 + BLADE.hand * sc, 0); ctx.scale(-1, 1); ctx.drawImage(I, -BLADE.hand * sc, y0, im.width * sc, im.height * sc); ctx.restore();
+}
+Object.assign(ENEMY_TYPES, {
+  // Toasted: o básico da Queimada (mais vida e mais dano que o croc)
+  toasted: { id: 'toasted', name: 'TOASTED', desc: 'o básico da queimada  ·  mordida em chamas', sc: SCALE, w: 20, h: 19, hitbox: { w: 13, h: 17 }, legOffset: { x: 5, y: 14 },
+    eye: { x: 7, y: 2 }, stepLen: 15, knockMul: 0.8, body: QM['toasted-body'], legs: QML('toasted'), hp: 170, speed: 80, bite: 11, fireproof: true,
+    weak: { short: 'GELO' } },
+  // Blade: rapidíssimo, katana; golpes seguidos na casa e anda em zigue-zague
+  blade: { id: 'blade', name: 'BLADE', desc: 'katana  ·  golpes rápidos e seguidos', sc: SCALE, w: 19, h: 20, hitbox: { w: 12, h: 17 }, legOffset: { x: 4, y: 14 },
+    eye: { x: 7, y: 2 }, stepLen: 9, knockMul: 1.1, body: QM['blade-body'], legs: QML('blade'), hp: 80, speed: 235, bite: 2.5, biteEvery: 0.3, fireproof: true, zig: true,
+    drawX: drawBladeKatana, weak: { short: 'TIRO (é frágil)' } },
+  // Burner: lança-chamas de longe na casa; se há cercas, queima as cercas de mais longe ainda
+  burner: { id: 'burner', name: 'BURNER', desc: 'lança-chamas  ·  queima a casa e as cercas de longe', sc: SCALE, w: 23, h: 21, hitbox: { w: 12, h: 18 }, legOffset: { x: 6, y: 17 },
+    eye: { x: 6, y: 2 }, stepLen: 15, knockMul: 0.9, body: QM['burner-body'], legs: QML('burner'), hp: 160, speed: 62, ranged: true, weapon: 'flame', burner: true, fireproof: true,
+    hands: { front: { x: 10, y: 13 }, back: { x: 12, y: 15 } }, gun: { img: QM['burner-gun'], grip: { x: 20, y: 5 }, muzzle: 20, left: true },
+    weak: { melee: 2, short: 'GOLPE' } },
+  // Hopper: pula pelo mapa e, de vez em quando, pula direto na casa (por cima das cercas) e morde
+  hopper: { id: 'hopper', name: 'HOPPER', desc: 'pula pelo mapa  ·  passa por cima das cercas', sc: SCALE, w: 18, h: 14, hitbox: { w: 12, h: 12 }, legOffset: { x: 3, y: 7 },
+    eye: { x: 4, y: 2 }, stepLen: 12, knockMul: 0.7, body: QM['hopper-body'], legs: QML('hopper'), hp: 160, speed: 90, bite: 14, biteEvery: 0.9, fireproof: true, qAI: 'hopper',
+    altOf: e => e.st === 'air' ? qComp('hopAir', 18, 26, [[QM['hopper-jlegs-2'], 4, 11], [QM['hopper-air'], 0, 0]]) : e.st === 'crouch' ? qComp('hopCrouch', 18, 26, [[QM['hopper-jlegs-1'], 4, 11], [QM['hopper-air'], 0, 3]]) : undefined,
+    weak: { short: 'NO AR' } },
+  // Roller: rola até perto da casa (pode derrubar cercas), vira linha de frente e, ignorado por muito tempo, explode
+  roller: { id: 'roller', name: 'ROLLER', desc: 'rola até a casa  ·  ignorado, explode', sc: SCALE, w: 31, h: 28, hitbox: { w: 22, h: 22 }, legOffset: { x: 0, y: 0 },
+    eye: { x: 13, y: 3 }, stepLen: 10, knockMul: 0.15, body: QM['roller-stand-1'], legs: [QM['roller-stand-1'], QM['roller-stand-1']], hp: 420, speed: 150, bite: 10, biteEvery: 1.4,
+    fireproof: true, qAI: 'roller', noFlinch: true,
+    altOf: e => { const st = e.st || 'stand', k = Math.floor(st === 'roll' ? e.walk / 22 : clock * (st === 'puff' ? 10 : 5)) % 4 + 1;
+      const im = QM['roller-' + (st === 'roll' ? 'ball' : st === 'unroll' ? 'mid' : st === 'puff' ? 'puff' : 'stand') + '-' + k]; return im.complete ? im : null; },
+    weak: { melee: 2, short: 'GOLPE' } },
+  // Commander: dá mais dano e velocidade de ataque aos jacarés perto; sozinho, foge do jogador
+  commander: { id: 'commander', name: 'COMMANDER', desc: 'deixa os outros mais fortes  ·  sozinho, foge', sc: SCALE, w: 22, h: 25, hitbox: { w: 13, h: 21 }, legOffset: { x: 5, y: 19 },
+    eye: { x: 8, y: 2 }, stepLen: 13, knockMul: 0.6, body: QM['commander-body'], legs: QML('commander'), hp: 360, speed: 70, commander: true, fireproof: true, qAI: 'commander',
+    bodyOf: e => {
+      const f = Math.floor(clock * 6) % 2, p = Math.floor(clock * 2) % 2;
+      const k = e.rallyT > 0 ? 'up' + f : e.attacking ? 'pt' + p : 'idle', im = cmdBody(k);
+      return im ? { k, im } : { k: 'raw', im: QM['commander-body'] };
+    },
+    weak: { short: 'NÃO DEIXE FUGIR' } },
+});
+Object.assign(ENEMY_FX, {
+  toasted: { hit: [QM['toasted-hit-1'], QM['toasted-hit-2']], death: QM['toasted-death'] },
+  blade: { hit: [QM['blade-hit-1'], QM['blade-hit-2']], death: QM['blade-death'] },
+  burner: { hit: [QM['burner-hit-1'], QM['burner-hit-2']], death: QM['burner-death'] },
+  hopper: { hit: [QM['hopper-hit-1'], QM['hopper-hit-2']], death: QM['hopper-death'] },
+  commander: { death: QM['commander-death'] },
+});
+const isIced = e => e.frozenT > 0 || e.slowT > 0;
+// comandante: mais dano e ataques mais rápidos em quem está perto dele
+const biteCd = e => (e.T.biteEvery || BITE_EVERY) / (e.buffT > 0 ? COMMANDER.atk : 1);
+const qClampW = (v, m, M) => Math.max(m, Math.min(M, v));
+function qHouseEdge(e) { const R = houseRect(); return { x: qClampW(e.x, R.l, R.r), y: qClampW(e.y, R.t, R.b) }; }
+// roller morto: incha (quadros 'puff') e estoura; só efeito, não machuca nada
+const ROLLER_DIE = { ft: 0.07, seq: [0, 1, 2, 3, 2, 3, 2, 3, 3] };   // enche e treme no mais inchado antes de estourar
+function rollerDeath(e) {
+  const P = [1, 2, 3, 4].map(k => QM['roller-puff-' + k]); if (!P[0].complete) return;
+  const x = e.x, y = e.y + e.T.h * e.T.sc / 2 + 2;
+  addDecal({ im: P[0], frames: ROLLER_DIE.seq.map(i => P[i]), ft: ROLLER_DIE.ft, age: 0, x, y, S: e.T.sc, ax: 15, ay: P[0].height - 1,
+    flip: e.facing !== -1, endT: ROLLER_DIE.ft * ROLLER_DIE.seq.length, onEnd: () => {
+      sfx.boom(); boomFx(x, y - 60, 5); cam.trauma = Math.min(1, cam.trauma + 0.3);
+      for (let i = 0; i < 18; i++) { const a = rand(0, Math.PI * 2), sp = rand(120, 380); particles.push({ x, y: y - 60, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, life: rand(0.3, 0.55), age: 0, size: rand(5, 9), color: ['#ffd166', '#ff9f1c', '#e63946'][i % 3], drag: 4 }); }
+    } });
+}
+function rollerBoom(e) {
+  const x = e.x, y = e.y;
+  sfx.boom(); boomFx(x, y - 20, 6); cam.trauma = Math.min(1, cam.trauma + 0.55);
+  particles.push({ x, y, vx: 0, vy: 0, life: 0.45, age: 0, size: 20, grow: ROLLER.r * 4, color: 'ring', drag: 0 });
+  for (let i = 0; i < 26; i++) { const a = rand(0, Math.PI * 2), sp = rand(150, 480); particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, life: rand(0.3, 0.6), age: 0, size: rand(5, 10), color: ['#ffd166', '#ff9f1c', '#e63946'][i % 3], drag: 4 }); }
+  e.alive = false; e.hp = 0; e.boomed = true;
+  if (gameOver) return;
+  for (const f of fences.slice()) if (Math.hypot(f.x - x, f.base - y) < ROLLER.r) damageFence(f, 9999, f.x, f.base);
+  if (house.active) {
+    const p = qHouseEdge(e);
+    if (Math.hypot(p.x - x, p.y - y) < ROLLER.r) {
+      const dmg = ROLLER.house * waveGrow().bite * houseDefMul();
+      house.hp = Math.max(0, house.hp - dmg); house.flash = 0.12; house.shake = 6; house.pop = 1;
+      showHouseDamage(p.x, p.y - 20, dmg);
+      if (house.fires) { houseFire(p.x, p.y); houseFire(p.x + rand(-40, 40), p.y + rand(-20, 20)); }
+    }
+  }
+  if (Math.hypot(player.x - x, player.y - y) < ROLLER.playerR) hurtPlayer(e);
+}
+// IAs próprias: devolvem true quando já cuidaram do inimigo neste quadro
+const QAI = {
+  hopper(e, dt) {
+    if (!house.active) return false;
+    e.attacking = false;
+    if (!e.st) { e.st = 'rest'; e.stT = rand(...HOPPER.rest); e.hops = 0; e.hopGoal = Math.round(rand(...HOPPER.goal)); }
+    if (e.st === 'bite') {
+      const p = qHouseEdge(e);
+      if (Math.hypot(p.x - e.x, p.y - e.y) > e.T.hitbox.w * e.T.sc) { e.st = 'rest'; e.stT = rand(...HOPPER.rest); return true; }   // empurrado para longe
+      e.attacking = true; e.facing = p.x < e.x ? -1 : 1;
+      if ((e.bite -= dt) <= 0) { e.bite = biteCd(e); damageHouse(e); if (++e.bites >= HOPPER.bites) { e.st = 'rest'; e.stT = rand(...HOPPER.rest); } }
+      return true;
+    }
+    if (e.st === 'rest') {
+      if ((e.stT -= dt) > 0) return true;
+      e.toHouse = e.hops >= e.hopGoal;
+      let tx, ty;
+      if (e.toHouse) { const p = qHouseEdge(e), a = Math.atan2(e.y - p.y, e.x - p.x); tx = p.x + Math.cos(a) * 30; ty = p.y + Math.sin(a) * 30; }
+      else {
+        const a = Math.atan2(e.y - house.y, e.x - house.x) + rand(-0.9, 0.9), r = rand(...HOPPER.ring);
+        tx = house.x + Math.cos(a) * r * 1.4; ty = house.y + Math.sin(a) * r;
+      }
+      const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, HOPPER.maxHop / d);
+      if (k < 1) e.toHouse = false;                                                 // longe demais: chega mais perto primeiro
+      e.hx0 = e.x; e.hy0 = e.y; e.hx1 = qClampW(e.x + dx * k, 30, WORLD_W - 30); e.hy1 = qClampW(e.y + dy * k, 30, WORLD_H - 30);
+      e.facing = dx < 0 ? -1 : 1; e.st = 'crouch'; e.stT = HOPPER.crouch;
+      return true;
+    }
+    if (e.st === 'crouch') { if ((e.stT -= dt) <= 0) { e.st = 'air'; e.airT = 0; } return true; }
+    if (e.st === 'air') {
+      e.airT += dt; const k = Math.min(1, e.airT / HOPPER.air);
+      e.x = e.hx0 + (e.hx1 - e.hx0) * k; e.y = e.hy0 + (e.hy1 - e.hy0) * k; e.hopZ = Math.sin(k * Math.PI) * HOPPER.height;
+      if (k >= 1) {
+        e.hopZ = 0; e.hops++;
+        for (let i = 0; i < 8; i++) particles.push({ x: e.x + rand(-20, 20), y: e.y + 30, vx: rand(-90, 90), vy: rand(-60, -10), life: rand(0.3, 0.5), age: 0, size: rand(3, 6), color: '#6b5a4a', drag: 4 });
+        if (e.toHouse) { e.st = 'bite'; e.bites = 0; e.bite = 0.25; e.hops = 0; e.hopGoal = Math.round(rand(...HOPPER.goal)); pushOutOfHouse(e, e.T.hitbox.w * e.T.sc / 2 + 1, e.T.hitbox.h * e.T.sc / 2 + 1); }
+        else { e.st = 'rest'; e.stT = rand(...HOPPER.rest); }
+      }
+      return true;
+    }
+    return true;
+  },
+  roller(e, dt) {
+    if (!house.active) return false;
+    if (!e.st) e.st = 'roll';
+    const p = qHouseEdge(e), dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
+    if (Math.abs(dx) > 4) e.facing = dx < 0 ? -1 : 1;
+    if (e.st === 'roll') {
+      e.attacking = false;
+      const sp = ROLLER.roll; e.x += dx / d * sp * dt; e.y += dy / d * sp * dt; e.walk += sp * dt; e.dirX = dx / d; e.dirY = dy / d;
+      const f = fences.find(o => Math.hypot(o.x - e.x, o.base - e.y) < 50);
+      if (f) {
+        if (Math.random() < ROLLER.fenceChance) { damageFence(f, 9999, f.x, f.base); cam.trauma = Math.min(1, cam.trauma + 0.2); }   // passou por cima e derrubou
+        else { e.st = 'unroll'; e.stT = ROLLER.unroll; }                                                                  // travou na cerca: vira linha de frente ali
+      }
+      if (d < ROLLER.stop + e.T.hitbox.w * e.T.sc / 2) { e.st = 'unroll'; e.stT = ROLLER.unroll; }
+      return true;
+    }
+    e.attacking = true;
+    if (e.st === 'unroll') { if ((e.stT -= dt) <= 0) { e.st = 'stand'; e.fuse = ROLLER.fuse; } return true; }
+    if (e.st === 'stand') {
+      if (clock - (e.hitAt ?? -99) < 0.15) e.fuse = ROLLER.fuse;                    // levando tiro: o pavio volta ao começo
+      if ((e.fuse -= dt) <= 0) { e.st = 'puff'; e.stT = ROLLER.puff; }
+      if (d < e.T.hitbox.w * e.T.sc / 2 + 12 && (e.bite -= dt) <= 0) { e.bite = biteCd(e); damageHouse(e); }   // encostado: morde também
+      return true;
+    }
+    if (e.st === 'puff') { e.jiggle = 0.5; if ((e.stT -= dt) <= 0) rollerBoom(e); return true; }
+    return true;
+  },
+  commander(e, dt) {
+    if (!house.active) return false;
+    e.attacking = false;
+    const others = enemies.filter(o => o.alive && o !== e && !o.homeRel && !o.scare && !o.T.commander);
+    if (!others.length) {                                                           // sobrou sozinho: foge do jogador
+      let ax = e.x - player.x, ay = e.y - player.y; const d = Math.hypot(ax, ay) || 1; ax /= d; ay /= d;
+      if (e.x < 80 || e.x > WORLD_W - 80) ax *= -0.3, ay = ay || 1;                  // encurralado na borda: escorrega pelo lado
+      if (e.y < 80 || e.y > WORLD_H - 80) ay *= -0.3, ax = ax || 1;
+      const sp = e.speed * COMMANDER.flee; e.x = qClampW(e.x + ax * sp * dt, 40, WORLD_W - 40); e.y = qClampW(e.y + ay * sp * dt, 40, WORLD_H - 40);
+      e.walk += sp * dt; e.facing = ax < 0 ? -1 : 1; e.dirX = ax; e.dirY = ay; e.rallyT = 0;
+      return true;
+    }
+    let cx = 0, cy = 0; for (const o of others) { cx += o.x; cy += o.y; } cx /= others.length; cy /= others.length;
+    const a = Math.atan2(cy - house.y, cx - house.x);
+    const tx = house.x + Math.cos(a) * WORLD_W * RANGE.orbitX * COMMANDER.ring, ty = house.y + Math.sin(a) * WORLD_H * RANGE.orbitY * COMMANDER.ring;
+    const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
+    if (d > 24) { const st = Math.min(d, e.speed * dt); e.x += dx / d * st; e.y += dy / d * st; e.walk += st; e.facing = dx < 0 ? -1 : 1; }
+    else { e.attacking = true; e.facing = house.x < e.x ? -1 : 1; }                // parado, apontando para a casa
+    for (const o of others) if (Math.hypot(o.x - e.x, o.y - e.y) < COMMANDER.r) o.buffT = 0.3;
+    if ((e.rallyCd = (e.rallyCd ?? rand(1, 2)) - dt) <= 0) {                        // grito de guerra: braços para cima
+      e.rallyCd = COMMANDER.rally; e.rallyT = COMMANDER.rallyT;
+      particles.push({ x: e.x, y: e.y, vx: 0, vy: 0, life: 0.45, age: 0, size: 16, grow: COMMANDER.r * 2.2, color: 'ring', drag: 0 });
+    }
+    e.rallyT = Math.max(0, (e.rallyT || 0) - dt);
+    return true;
+  },
+};
+// cercas pegando fogo (lança-chamas): dano aos poucos e faíscas
+function updateFenceFire(dt) {
+  for (const f of fences.slice()) {
+    if (!(f.burnT > 0)) continue;
+    f.burnT -= dt;
+    if (Math.random() < dt * 14) particles.push({ x: f.x + rand(-16, 16), y: f.base - rand(4, 30), vx: rand(-15, 15), vy: rand(-120, -60), life: rand(0.25, 0.5), age: 0, size: rand(3, 6), color: ['#ff9f1c', '#ffd166', '#e63946'][Math.floor(Math.random() * 3)], drag: 2 });
+    if ((f.burnTick = (f.burnTick ?? QFENCE.tick) - dt) <= 0) { f.burnTick = QFENCE.tick; if (!gameOver) damageFence(f, QFENCE.dmg, f.x, f.base); }
+  }
+}
 const BASIC_VIEW = { vert: 1.25, hit: 0.2, corpse: 5, deathFrame: 0.14 };   // vert: anda "mais para cima/baixo do que de lado"
 const basicCache = {};
 function basicFr(name, i) {
@@ -4213,7 +4511,7 @@ function giftEffect(id, x, y) {
 function rollGift(e) {
   if (giftWave.w !== run.wave) { giftWave.w = run.wave; giftWave.n = 0; }
   if (!dev.gifts && giftWave.n >= GIFT.perWave) return;   // no máximo 3 por wave, elite inclusa
-  if (e.T.id === 'elite' || e.T.id === 'crusher') { giftWave.n++; pickups.push({ kind: 'gift', x: e.x, y: e.y + e.T.h * e.T.sc / 2 - 10, scale: 4, t: rand(0, 6), age: 0, shine: 0, nextShine: 0.4, pop: 1, life: GIFT.life }); return; }   // elite: presente garantido
+  if (e.T.id === 'elite' || e.T.id === 'crusher' || e.T.id === 'commander') { giftWave.n++; pickups.push({ kind: 'gift', x: e.x, y: e.y + e.T.h * e.T.sc / 2 - 10, scale: 4, t: rand(0, 6), age: 0, shine: 0, nextShine: 0.4, pop: 1, life: GIFT.life }); return; }   // elite: presente garantido
   const easy = Math.max(0, -(run.adapt || 0));   // aliviando: mais presentes
   if (!dev.gifts && (Math.random() > (e.T.id === 'tank' ? GIFT.tank : run.relief ? RELIEF.giftChance : GIFT.chance) * (1 + ADAPT.gift * easy))) return;
   giftWave.n++;
@@ -4510,10 +4808,12 @@ function drawDamageNumber(p, k) {
   }
   ctx.restore();
 }
-// resistência a dano: inimigos comuns a partir da wave 25 / 50 / 75 (wave que o jogador vê); Cuca: +15% se o jogador estiver forte demais
+// resistência a dano dos inimigos comuns: +10% a cada cenário novo (wave que o jogador vê: 21 = começo da Cheia, 41, 61...), teto 50%.
+// Cuca: +15% se o jogador estiver forte demais
+const RES = { from: 21, every: 20, step: 0.1, max: 0.5 };   // cada cenário = 20 waves que o jogador vê (+ os 2 chefões)
 const enemyRes = e => {
   let k = 1;
-  if (mode === 'rogue' && !e.T.boss) { const w = dispWave(run.wave); k = w >= 75 ? 0.4 : w >= 50 ? 0.65 : w >= 25 ? 0.9 : 1; }
+  if (mode === 'rogue' && !e.T.boss) k = 1 - Math.min(RES.max, RES.step * Math.max(0, Math.floor((dispWave(run.wave) - RES.from) / RES.every) + 1));
   if (e.T.cuca && e.strongRes) k *= 0.85;
   return k;
 };
@@ -4546,6 +4846,7 @@ function hitEnemy(e, b, ang, dmg = PELLET_DAMAGE) {
   if (crit) dmg *= critMul() * (rev && syn('precisao', 2) ? 1.5 : 1);   // Precisão 4
   const W8 = e.T.weak;                                           // fraqueza do tipo de inimigo
   if (W8) dmg *= b.melee ? (W8.melee || 1) : (W8.shot || 1);
+  if (e.T.fireproof && isIced(e)) dmg *= QUEIMA.iceMul;          // Queimada: gelados levam 10% a mais
   if (e.vest && !b.melee) dmg *= ARMOR.vestShot;                   // colete à prova de balas
   if ((e.aHelm > 0 || e.aVest > 0) && !b.melee) { armorHit(e, dmg * e.T.armor.shot, crit); return; }   // armoured: capacete e colete quebram antes
   dmg = shieldAbsorb(e, dmg);
@@ -4789,7 +5090,8 @@ function killEnemy(e) {
   if (e.T.cuca && !cucaVuln(e)) { e.hp = Math.max(1, e.lockHp || 1); return; }
   if (e.T.boss && !e.dyingDone) { if (e.st !== 'dying') startBossDeath(e); return; }   // Açu: antes morre explodindo
   e.alive = false;
-  if ((e.T.id === 'basic' || ENEMY_FX[e.T.id]) && !e.homeRel) basicCorpse(e);   // animação de morte e corpo no chão
+  if ((e.T.id === 'basic' || ENEMY_FX[e.T.id]) && !e.homeRel) basicCorpse(e);
+  if (e.T.id === 'roller' && !e.homeRel && !e.boomed) rollerDeath(e);   // animação de morte e corpo no chão
   if (e.dyn) rusherBlast(e, false);
   if (shop.lv.rlTotem && !e.T.boss && mode === 'rogue' && Math.random() < 0.3) addPuddle(e.x, e.y + e.T.h * e.T.sc / 2 - 6, false);   // Totem de Osso                // rusher da dinamite morto antes: explode só nos jacarés
   if ((lv.sExplode || syn('explosao', 3) && Math.random() < 0.2) && mode !== 'test') {   // Jacaré-Bomba / Explosão 10: explode ao morrer (pode encadear)
@@ -4996,7 +5298,7 @@ function spawnEdgeEnemy(cfg, type = 'basic', raw = false) {
   if (mode === 'rogue' && run.wave > ENDLESS.from && !T.boss) {                  // depois da wave 50: mais vida e mais rápidos a cada wave, sem limite
     const n = run.wave - ENDLESS.from; e.hp = e.maxHp = Math.round(e.hp * (1 + ENDLESS.hp * n)); e.speed *= 1 + ENDLESS.speed * n;
   }
-  if (T.ranged) e.weapon = rollRangeWeapon();
+  if (T.ranged) e.weapon = T.weapon || rollRangeWeapon();
   if (T.armor) { const g = mode === 'rogue' ? waveGrow().hp : 1; e.aHelm = T.armor.helm * g; e.aVest = T.armor.vest * g; }
   if (T.log) e.log = T.log;
   if (T.bomber) e.dyn = true;
@@ -5302,10 +5604,20 @@ function updateRanged(e, dt) {
   }
   if (e.flameT > 0) {                              // lança-chamas: parado espirrando fogo na casa
     e.flameT -= dt; e.attacking = true; e.blinkT = Math.max(e.blinkT, 0.1);
-    e.aimAng = Math.atan2(house.y - e.y, house.x - e.x) + Math.sin(clock * 3 + e.x) * 0.12; e.facing = Math.cos(e.aimAng) < 0 ? -1 : 1;
+    const FT = e.flameAt && fences.includes(e.flameAt) ? { x: e.flameAt.x, y: e.flameAt.base - 12 } : house;   // burner: a cerca que escolheu
+    e.aimAng = Math.atan2(FT.y - e.y, FT.x - e.x) + Math.sin(clock * 3 + e.x) * 0.12; e.facing = Math.cos(e.aimAng) < 0 ? -1 : 1;
     if ((e.flameCd = (e.flameCd || 0) - dt) <= 0) { e.flameCd = RANGE.flame.tick; enemyFlamePuff(e); }
     return;
   }
+  if (e.T.burner && fences.length) {               // burner com cercas: vai até a cerca mais próxima e queima de longe
+    let f = null, fd = 1e9; for (const o of fences) { const d = Math.hypot(o.x - e.x, o.base - e.y); if (d < fd) { fd = d; f = o; } }
+    e.flameAt = f;
+    if (fd > BURNER.fenceRange) { const st = Math.min(fd, e.speed * dt); e.x += (f.x - e.x) / fd * st; e.y += (f.base - e.y) / fd * st; e.walk += st; e.facing = f.x < e.x ? -1 : 1; e.attacking = false; return; }
+    e.attacking = true; e.aimAng = Math.atan2(f.base - 12 - e.y, f.x - e.x); e.facing = Math.cos(e.aimAng) < 0 ? -1 : 1;
+    if ((e.fireT -= dt) <= 0) { e.flameT = RANGE.flame.dur; sfx.flame(); e.fireT = rand(...RANGE.fireEvery) * 1.6; }
+    return;
+  }
+  e.flameAt = null;
   const ringK = e.weapon === 'flame' ? RANGE.flame.ring : 1;   // o do lança-chamas ronda mais perto
   const rx = WORLD_W * (RANGE.orbitX + e.radJ) * ringK, ry = WORLD_H * (RANGE.orbitY + e.radJ) * ringK;
   const dx = e.x - house.x, dy = e.y - house.y;
@@ -5355,7 +5667,7 @@ const RANGE_UZI = { img: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAA
 const RANGE_FLAME = { img: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAABL0lEQVR42mNgGAUDDBjxSfKxS/9HF/v08ylOPcLCwv8ZGBgY3r59y0isA5gIKagWF2DYJivKUC0ugFedsLDw/zf9jAxv+hnhDiEGsBDyfevLDwyeojwM219/wRkq/9Q1GRienodw1AQZGBjeYVWHLSQZ8Vlu4hqM1/UBod4MDAwMDI2rJzPoMygxXDy+lIGBgYGhvm8Zw4bVW+HqzuxeywAz78zutSjRiNMBLbPm4bW8Ji0JJQSYbl7H61uYp9DTECMxCQ8b+KeuiT9x3byON8HiTAPImoSFhf+/2SoE4dx6zyBS+J/h7du3jMQ6kgqJ8AcDw633DAwMDAwihah2sstxYOj5+egHA7scB8PPRz8oLwf42KX/8wiJM/z89RAuhpy/iU3lFDmAHANHwZADAAV0bwD6uhZmAAAAAElFTkSuQmCC'), grip: { x: 9, y: 9.5 }, muzzle: 20 };
 function rangedHand(e, back = false) {
   const T = e.T, sc = T.sc, flip = e.facing === -1 ? 1 : -1;
-  const lx = back ? RANGE_HANDS.back.x : RANGE_HANDS.front.x, ly = back ? RANGE_HANDS.back.y : RANGE_HANDS.front.y;
+  const HN = T.hands || RANGE_HANDS, lx = back ? HN.back.x : HN.front.x, ly = back ? HN.back.y : HN.front.y;
   return { x: e.x + flip * (-T.w * sc / 2 + lx * sc), y: e.y - T.h * sc / 2 + ly * sc };
 }
 
@@ -5513,7 +5825,7 @@ function damageHouse(e) {
     particles.push({ x: px, y: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.25, 0.5), age: 0,
       size: rand(3, 6), color: Math.random() < .5 ? '#7a3b2e' : '#4a2a20', drag: 5 });
   }
-  if (e.hot) houseFire(px, py);        // dia quente: a mordida põe fogo na casa
+  if (e.hot || e.T.fireproof && house.fires) houseFire(px, py);        // dia quente e Queimada: a mordida põe fogo na casa
   if (shop.lv.rlBell && clock >= (shop.bellT || 0)) {   // Sino da Varanda: onda que empurra
     shop.bellT = clock + 8; sfx.bell();
     particles.push({ x: house.x, y: house.y, vx: 0, vy: 0, life: 0.55, age: 0, size: 30, grow: 1100, color: 'ring', drag: 0 });
@@ -5713,6 +6025,307 @@ function drawStory() {
 }
 
 // =====================================================================
+// Jacarepédia (botão no menu): caderno de campo aberto. Página da esquerda: selos (6 x 5, os vazios
+// ficam para os inimigos que ainda vão chegar); da direita: polaroid do bicho no cenário em que
+// ele aparece, os números carimbados e a descrição. Fitas no alto trocam entre jacarés e chefões.
+// =====================================================================
+const JP_GRID = { cols: 6, rows: 5 };
+const JPEDIA_TABS = [
+  { id: 'jac',  label: 'JACARÉS', ink: '#2f6b34' },
+  { id: 'boss', label: 'CHEFÕES', ink: '#a8322a' },
+];
+const JP_HAB = ['Pântano', 'Cheia', 'Queimada'];                 // índice = bioma (BIOMES)
+// números do começo da partida (vida e dano crescem com as waves); nomes e textos do "Jacaré Pédia.txt"
+const JPEDIA = {
+  jac: [
+    { t: 'basic',    nome: 'Jacaré',              hab: 0, vida: 50,  vel: 70,  dano: 5,  fraq: 'QUALQUER ARMA', lore: 'o jacaré mais comum que existe, pode ser encontrado em todo pântano. Estranhamente odeia casas.' },
+    { t: 'tank',     nome: 'Jacaré Tanque',       hab: 0, vida: 240, vel: 50,  dano: 18, lore: 'Esse jacaré achava que precisava entrar numa dieta, os outros o acham útil por que nada passa pelo seu barrigão.' },
+    { t: 'range',    nome: 'Jacaré Atirador',     hab: 0, vida: 60,  vel: 60,  dano: '6 por tiro', lore: 'Diferente dos outros que preferem mordidas, giros e caudadas. O atirador sempre optou pelo dano balístico. Os outros não gostam disso, mas tudo bem. ele tem seu próprio grupinho.' },
+    { t: 'rusher',   nome: 'Filhote Corredor',    hab: 0, vida: 12,  vel: 175, dano: 2,  lore: 'O filhotinho pode até ser rápido, mas nada dói mais que suas mordiscadas.' },
+    { t: 'healer',   nome: 'Albino Curandeiro',   hab: 0, vida: 90,  vel: 75,  dano: 'cura', lore: 'Alguns jacarés nascem albinos, outros nascem com poderes, OUTROS NASCEM COM EMPATIA. o curandeiro tem os 3.' },
+    { t: 'elite',    nome: 'O Elite',             hab: 0, vida: 380, vel: 58,  dano: 22, lore: 'Dizem as lendas que esse Jacaré barra pesada Destruiu 3 casa em uma noite. Ninguém sabe se é verdade pq nunca teve coragem pra perguntar.' },
+    { t: 'croc',     nome: 'Crocodilo',           hab: 1, vida: 110, vel: 86,  dano: 8,  fraq: 'TIRO E GOLPE', lore: 'o crocodilo é convencido, naturalmente mais forte que os jacarés. Porém nunca vão ter o mesmo companheirismo.' },
+    { t: 'armoured', nome: 'Crocodilo Armadurado', hab: 1, vida: '300 +280', vel: 48, dano: 18, lore: 'Esse crocodilo gordo tava cansado de levar chumbo! A verdade é que ele sabe que fica mais estilo com capacete e colete.' },
+    { t: 'shielded', nome: 'Crocodilo Do Tronco', hab: 1, vida: '120 +1000', vel: 55, dano: 10, lore: 'Esse Espertão se sente seguro enquanto segurando um tronco de árvore. Ele não sabe que está totalmente vulnerável por trás.' },
+    { t: 'bomber',   nome: 'Filhote Bombardeiro', hab: 1, vida: 25,  vel: 165, dano: 'explode', lore: 'Não subestime esse filhotinho! Ele está disposto a fazer o necessário pra mandar sua casa pelos ares. se chama comprometimento.' },
+    { t: 'dasher',   nome: 'Filhote Pestinha',    hab: 1, vida: 30,  vel: 270, dano: 4,  lore: 'Esses filhotinhos trazem bagunça para todo canto do pântano. E não adianta tentar pega-los, eles vão desviar e rir de você!' },
+    { t: 'crusher',  nome: 'Crocodilo Esmagador', hab: 1, vida: 520, vel: 45,  dano: 55, lore: 'Todos acham que o crocodilo esmagador tem a vida garantida. A verdade é que tudo que ele tem é fruto do próprio esforço. Mesmo assim ele ainda não descolou uma namorada' },
+    // Queimada: textos tirados de como os inimigos foram pedidos (ainda não estão no "Jacaré Pédia.txt")
+    { t: 'toasted',   nome: 'Toasted',   hab: 2, vida: 170, vel: 80,  dano: 11, fraq: 'GELO', lore: 'O básico da Queimada: tem mais vida e dá mais dano. Resiste a fogo e as mordidas incendeiam a casa.' },
+    { t: 'blade',     nome: 'Blade',     hab: 2, vida: 80,  vel: 235, dano: '2,5 sem parar', lore: 'Inimigo bem veloz que empunha uma katana. Ataca rápido a casa causando dano contínuo e tem uma movimentação meio randômica.' },
+    { t: 'burner',    nome: 'Burner',    hab: 2, vida: 160, vel: 62,  dano: 'fogo', lore: 'Tem um lança-chamas e ateia fogo na casa à distância. Se houver cercas, ateia fogo nas cercas de mais longe ainda.' },
+    { t: 'hopper',    nome: 'Hopper',    hab: 2, vida: 160, vel: 'pula', dano: 14, lore: 'Pula aleatoriamente pelo mapa e, de vez em quando, pula até a casa e morde, ignorando as defesas.' },
+    { t: 'roller',    nome: 'Roller',    hab: 2, vida: 420, vel: 150, dano: '60 (explode)', lore: 'Rola até perto da casa e pode destruir cercas no caminho. Aguenta muito fazendo a linha de frente e, se for ignorado por muito tempo, explode.' },
+    { t: 'commander', nome: 'Commander', hab: 2, vida: 360, vel: 70,  dano: 'buff', lore: 'Dá aos outros jacarés mais velocidade de ataque e mais dano. Se sobrar só ele, tenta fugir do jogador.' },
+  ],
+  boss: [
+    { t: 'acu',  nome: 'Jacaré Açu',        hab: 0, vida: 11000, vel: 330, dano: 55, fraq: 'CABEÇA E CAUDA', lore: 'Pensa num bixo forte e bravo, sua mordida machuca mais que tiro de escopeta. E nem tente tirar ele do sério! pode ter certeza que não vai sair barato.' },
+    { t: 'cuca', nome: 'A Cuca',            hab: 0, vida: 9000,  vel: 'pula', dano: '4 a 17', fraq: 'GOLPE NA MAGIA', lore: 'Essa velha maluca ta sempre rindo e tramando algo. Ela que treina os curandeiros e mágicos. Mas cuidado com as dúvidas Idiotas por que o último jacaré a chegar muito perto explodiu...' },
+    { t: 'nilo', nome: 'Crocodilo do Nilo', hab: 1, vida: 7000,  vel: 150, dano: 28, fraq: 'NÃO SER PEGO', lore: 'Descendente direto de Sobek, esse grandão é tão mortal que não vai exitar em te engolir direto! Toma cuidado afinal do que adianta teto se não tem cabeça.' },
+  ],
+};
+const jp = { open: false, tab: 0, sel: [0, 0], t: 0, swap: 0, fakes: {}, hab: {}, shot: false };
+const jpList = () => JPEDIA[JPEDIA_TABS[jp.tab].id];
+const jpCur = () => jpList()[jp.sel[jp.tab]];
+function openJpedia() { jpHabitats(); Object.assign(jp, { open: true, t: 0, swap: 1 }); mouse.pressed = false; sfx.select(); }
+function closeJpedia() { jp.open = false; mouse.pressed = false; sfx.select(); }
+function jpPick(i) { if (i < 0 || i >= jpList().length) return; if (i !== jp.sel[jp.tab]) { jp.sel[jp.tab] = i; jp.swap = 1; sfx.hover(); } }
+function jpTab(i) { if (i !== jp.tab) { jp.tab = i; jp.swap = 1; sfx.select(); } }
+// foto de cada cenário: o próprio mundo do jogo desenhado num canto sem a casa, de dia (guardada)
+function jpHabitats() {
+  const need = [0, 1, 2].filter(b => !jp.hab[b]);
+  if (!need.length || !map.ready) return;
+  const save = { bi: biomeI, x: cam.x, y: cam.y, sx: cam.sx, sy: cam.sy, z: ZOOM, n: nightK };
+  jp.shot = true;
+  try {
+    for (const b of need) {
+      if (biomeI !== b) setBiome(b, false);
+      ZOOM = 1; nightK = 0; cam.sx = cam.sy = 0;
+      const vw = viewW(), vh = viewH();
+      let cx = house.x - vw * 0.85, cy = house.y + vh * 0.2;                  // longe da casa; com água, mira no grupo de lagoas
+      let best = -1e9;
+      for (const q of ponds) {
+        const near = Math.abs(q.x - house.x) < vw * 0.6 && Math.abs(q.y - house.y) < vh * 0.6;
+        const sc = ponds.filter(o => Math.abs(o.x - q.x) < vw * 0.3 && Math.abs(o.y - q.y) < vh * 0.3).length - (near ? 99 : 0);
+        if (sc > best) { best = sc; cx = q.x; cy = q.y; }
+      }
+      cam.x = Math.max(0, Math.min(WORLD_W - vw, cx - vw / 2)); cam.y = Math.max(0, Math.min(WORLD_H - vh, cy - vh / 2));
+      render();
+      const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+      c.getContext('2d').drawImage(canvas, 0, 0); jp.hab[b] = c;
+    }
+  } catch (err) { console.warn('jacarepédia: foto do cenário', err); }
+  jp.shot = false;
+  if (biomeI !== save.bi) setBiome(save.bi, false);
+  Object.assign(cam, { x: save.x, y: save.y, sx: save.sx, sy: save.sy }); ZOOM = save.z; nightK = save.n;
+}
+// pedaço da foto do cenário cobrindo a caixa (zoom k: 1 = tamanho do jogo)
+function jpHabDraw(b, box, k = 1, ox = 0, dark = 0.3) {
+  const c = jp.hab[b];
+  if (!c) { ctx.fillStyle = b ? '#2a4a52' : '#2f5a2c'; ctx.fillRect(box.x, box.y, box.w, box.h); }
+  else {
+    const sw = Math.min(c.width, box.w / k), sh = Math.min(c.height, box.h / k);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(c, Math.max(0, Math.min(c.width - sw, (c.width - sw) / 2 + ox)), (c.height - sh) / 2, sw, sh, box.x, box.y, box.w, box.h);
+  }
+  if (dark) { ctx.fillStyle = `rgba(8,14,6,${dark})`; ctx.fillRect(box.x, box.y, box.w, box.h); }   // cenário um pouco mais escuro: o bicho se destaca
+}
+function jpLayout() {
+  const W = canvas.width, H = canvas.height, m = Math.max(14, Math.round(Math.min(W, H) * 0.03));
+  const book = { x: m, y: m + 26, w: W - m * 2, h: H - m * 2 - 26 };                         // capa de couro (as fitas sobem acima dela)
+  const pg = 14, spine = 18;
+  const left = { x: book.x + pg, y: book.y + pg, w: Math.round(book.w * 0.52) - pg - spine / 2, h: book.h - pg * 2 };
+  const right = { x: left.x + left.w + spine, y: left.y, w: book.x + book.w - pg - (left.x + left.w + spine), h: left.h };
+  const tabs = JPEDIA_TABS.map((t, i) => ({ id: 'tab' + i, i, label: t.label, x: left.x + 30 + i * 158, y: book.y - 30, w: 146, h: 30 + (i === jp.tab ? 40 : 22) }));
+  // grade de selos 6 x 5
+  const gx = left.x + 26, gy = left.y + 74, gw = left.w - 52, gh = left.h - 74 - 46, gap = 10;
+  const cs = Math.floor(Math.min((gw - gap * (JP_GRID.cols - 1)) / JP_GRID.cols, (gh - gap * (JP_GRID.rows - 1)) / JP_GRID.rows));
+  const gx0 = gx + Math.floor((gw - (cs * JP_GRID.cols + gap * (JP_GRID.cols - 1))) / 2);
+  const slots = [];
+  for (let i = 0; i < JP_GRID.cols * JP_GRID.rows; i++) slots.push({ id: 'js' + i, i, x: gx0 + (i % JP_GRID.cols) * (cs + gap), y: gy + Math.floor(i / JP_GRID.cols) * (cs + gap), w: cs, h: cs });
+  const cards = slots.slice(0, jpList().length);
+  // polaroid
+  const ph = Math.round(right.h * (right.h < 700 ? 0.36 : 0.4)), pw = Math.min(right.w - 70, Math.round(ph * 1.6));
+  const pol = { x: right.x + (right.w - pw) / 2, y: right.y + 20, w: pw, h: ph + 52 };
+  const photo = { x: pol.x + 12, y: pol.y + 12, w: pol.w - 24, h: ph };
+  const info = { x: right.x + 30, y: pol.y + pol.h + 14, w: right.w - 60, h: right.y + right.h - 48 - (pol.y + pol.h + 14) };
+  const close = { id: 'close', x: right.x + right.w - 34 - 150, y: right.y + right.h - 42, w: 150, h: 32 };
+  return { W, H, book, left, right, tabs, slots, cards, pol, photo, info, close };
+}
+function updateJpedia(dt) {
+  jp.t += dt; jp.swap = Math.max(0, jp.swap - dt * 3);
+  const L = jpLayout(), all = [...L.tabs, ...L.cards, L.close];
+  hoverSfx(all, 'jp' + jp.tab + ':');
+  if (mouse.pressed) {
+    const b = hoveredIn(all);
+    if (b === L.close) closeJpedia(); else if (b && b.id.startsWith('tab')) jpTab(b.i); else if (b) jpPick(b.i);
+  }
+  mouse.pressed = false;
+}
+function jpKey(k) {
+  const c = JP_GRID.cols, s = jp.sel[jp.tab];
+  if (k === 'escape' || k === 'j') closeJpedia();
+  else if (k === 'q' || k === '1') jpTab(0);
+  else if (k === 'e' || k === '2') jpTab(1);
+  else if (k === 'arrowleft' || k === 'a') jpPick(s - 1);
+  else if (k === 'arrowright' || k === 'd') jpPick(s + 1);
+  else if (k === 'arrowup' || k === 'w') jpPick(s - c);
+  else if (k === 'arrowdown' || k === 's') jpPick(s + c);
+}
+// inimigo de mentira só para os retratos (anda parado no lugar)
+function jpFake(t) {
+  let e = jp.fakes[t];
+  if (!e) {
+    e = jp.fakes[t] = makeEnemy(0, 0, 1, 60, null, t);
+    Object.assign(e, { st: 'walk', stT: 0, dirX: -1, dirY: 0, blinkT: 0, col: 'verde', weapon: e.T.ranged ? e.T.weapon || 'revolver' : undefined });
+    if (t === 'shielded') e.log = 1; if (t === 'armoured') { e.aHelm = 1; e.aVest = 1; }
+  }
+  return e;
+}
+// tamanho que o desenho ocupa (px do mundo) e onde fica o centro dele em relação a (e.x, e.y)
+function jpSize(T) {
+  return T.cuca ? { w: 60 * T.sc, h: 58 * T.sc, cy: -4 * T.sc } : T.nilo ? { w: 104 * T.sc, h: 42 * T.sc, cy: 0 }
+    : T.boss ? { w: 112 * T.sc, h: 34 * T.sc, cy: -6 * T.sc } : { w: T.w * T.sc, h: (T.h + 1 + (T.top || 0)) * T.sc, cy: -((T.top || 0) / 2) * T.sc };
+}
+// escala da foto (px de tela por px do mundo): a mesma para toda a aba, a do maior bicho dela caber.
+// Assim o cenário e todos os inimigos ficam na proporção do jogo (o filhote é pequeno, o esmagador é grande)
+function jpPhotoK(F) {
+  let k = 3;
+  for (const q of jpList()) { const z = jpSize(ENEMY_TYPES[q.t]); k = Math.min(k, F.w * 0.86 / z.w, F.h * 0.74 / z.h); }
+  return k;
+}
+const JP_STEP = 28;                                // px do mundo por segundo que o retrato "anda" (bem mais calmo que no jogo)
+function drawJpEnemy(t, box, anim, fill = 0.8, maxK = 2.4, kFix = 0) {
+  const e = jpFake(t), T = e.T;
+  if (anim) e.walk = jp.t * JP_STEP;
+  e.speed = anim ? 60 : 0; e.flash = 0; e.hpShow = 0; e.jiggle = 0; e.lunge = 0; e.burnT = e.poisonT = e.frozenT = e.slowT = 0;
+  e.blinkT = T.id === 'range' ? (Math.sin(jp.t * 1.3) > 0.4 ? 1 : 0) : (jp.t % 4 < 0.12 ? 1 : 0);
+  if (T.cuca) { e.x = house.x + 10; e.y = house.y; } else { e.x = 0; e.y = 0; }
+  const sz = jpSize(T);
+  const k = kFix || Math.min(box.w * fill / sz.w, box.h * fill / sz.h, T.boss ? maxK * 4 : maxK);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+  if (kFix) { ctx.translate(box.x + box.w / 2, box.y + box.h * 0.9 - (sz.h / 2 + sz.cy) * k); } else ctx.translate(box.x + box.w / 2, box.y + box.h * 0.56);
+  ctx.scale(k, k); ctx.translate(-e.x, -e.y - sz.cy);
+  ctx.imageSmoothingEnabled = false;
+  const bi = biomeI; biomeI = 0;                  // retrato sempre com as cores originais (sem o tom do cenário do menu)
+  try { drawEnemy(e); } catch (err) { console.warn('jacarepédia', t, err); }
+  biomeI = bi;
+  ctx.restore();
+}
+function jpInk(text, x, y, col, lw = 0) { if (lw) { ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = '#f6ecd2'; ctx.strokeText(text, x, y); } ctx.fillStyle = col; ctx.fillText(text, x, y); }
+// selo postal: borda picotada (bolinhas recortadas) em volta da figura
+function jpStamp(b, q, on, hov, boss) {
+  const lift = on ? 4 : hov ? 2 : 0, x = b.x, y = b.y - lift, w = b.w, h = b.h, r = Math.max(3, w * 0.045);
+  ctx.fillStyle = 'rgba(60,40,20,.28)'; ctx.fillRect(x + 3, y + 4 + lift, w, h);
+  ctx.fillStyle = boss ? '#f1d27a' : '#fbf6e6'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#e9dcb8';                                              // furinhos do picote (cor do papel da página)
+  const n = Math.max(5, Math.round(w / (r * 3)));
+  for (let i = 0; i <= n; i++) {
+    const px = x + (w * i) / n, py = y + (h * i) / n;
+    for (const [cx, cy] of [[px, y], [px, y + h], [x, py], [x + w, py]]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); }
+  }
+  const inner = { x: x + r + 4, y: y + r + 4, w: w - (r + 4) * 2, h: h - (r + 4) * 2 - Math.round(h * 0.13) };
+  jpHabDraw(q.hab, inner, 0.5, (q.t.length * 37) % 200 - 100, 0.2);
+  drawJpEnemy(q.t, inner, on || hov, 0.82, 1.3);
+  ctx.strokeStyle = 'rgba(40,30,20,.55)'; ctx.lineWidth = 1; ctx.strokeRect(inner.x + 0.5, inner.y + 0.5, inner.w - 1, inner.h - 1);
+  ctx.textAlign = 'center'; ctx.font = `bold ${Math.max(9, Math.round(w * 0.1))}px monospace`; ctx.fillStyle = boss ? '#7a2a1a' : '#4a3a28';
+  ctx.fillText(`Nº ${String(b.i + 1).padStart(2, '0')}`, x + w / 2, y + h - r - 3);
+  if (on) { ctx.strokeStyle = '#d4552b'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.strokeRect(x - 5, y - 5, w + 10, h + 10); ctx.setLineDash([]); }
+}
+function jpEmpty(b) {                                                     // lugar reservado para os que ainda vão chegar
+  ctx.strokeStyle = 'rgba(90,70,45,.35)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.strokeRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6); ctx.setLineDash([]);
+  ctx.textAlign = 'center'; ctx.font = `bold ${Math.round(b.w * 0.36)}px monospace`; ctx.fillStyle = 'rgba(90,70,45,.22)'; ctx.fillText('?', b.x + b.w / 2, b.y + b.h / 2 + b.w * 0.13);
+}
+function jpTape(cx, cy, w, a) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.fillStyle = 'rgba(236,226,170,.82)'; ctx.fillRect(-w / 2, -11, w, 22); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(-w / 2, -11, w, 4); ctx.restore(); }
+function drawJpedia() {
+  const L = jpLayout(), { W, H, book: B, left: Lp, right: R } = L, d = jpCur(), T = ENEMY_TYPES[d.t], boss = jp.tab === 1, tab = JPEDIA_TABS[jp.tab];
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = 'rgba(4,8,4,.78)'; ctx.fillRect(0, 0, W, H);
+  // fitas marcadoras: saem de trás da capa, no alto do livro
+  const th = hoveredIn(L.tabs);
+  for (const b of L.tabs) {
+    const on = b.i === jp.tab, col = JPEDIA_TABS[b.i].ink, hy = th === b && !on ? -6 : 0;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(b.x + 4, b.y + 4 + hy, b.w, b.h);
+    ctx.fillStyle = on ? col : JPEDIA_TABS[b.i].ink + 'aa'; ctx.fillRect(b.x, b.y + hy, b.w, b.h);
+    ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(b.x + 6, b.y + hy, 3, b.h); ctx.fillRect(b.x + b.w - 9, b.y + hy, 3, b.h);   // costura
+    ctx.textAlign = 'center'; ctx.font = 'bold 17px monospace'; ctx.fillStyle = on ? '#fff6dc' : 'rgba(255,246,220,.7)'; ctx.fillText(b.label, b.x + b.w / 2, b.y + 21 + hy);
+  }
+  // capa de couro com costura
+  ctx.fillStyle = '#1a0f08'; ctx.fillRect(B.x + 6, B.y + 8, B.w, B.h);
+  ctx.fillStyle = '#5a3420'; ctx.fillRect(B.x, B.y, B.w, B.h);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 40; i++) ctx.fillRect(B.x + ((i * 173) % B.w), B.y + ((i * 97) % B.h), 3 + (i % 4), 2);
+  ctx.strokeStyle = '#c9a26b'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.strokeRect(B.x + 6, B.y + 6, B.w - 12, B.h - 12); ctx.setLineDash([]);
+  // fitas por cima da capa (descendo sobre a página)
+  for (const b of L.tabs) if (b.i === jp.tab) {
+    ctx.fillStyle = tab.ink; ctx.fillRect(b.x, B.y, b.w, Lp.y - B.y + 34);
+    ctx.beginPath(); ctx.moveTo(b.x, Lp.y + 34); ctx.lineTo(b.x + b.w / 2, Lp.y + 22); ctx.lineTo(b.x + b.w, Lp.y + 34); ctx.lineTo(b.x + b.w, Lp.y + 33); ctx.fill();
+  }
+  // páginas
+  for (const p of [Lp, R]) {
+    ctx.fillStyle = '#e9dcb8'; ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = 'rgba(120,90,50,.13)'; for (let yy = p.y + 64; yy < p.y + p.h - 20; yy += 26) ctx.fillRect(p.x + 18, yy, p.w - 36, 1);   // pauta
+    ctx.fillStyle = 'rgba(150,100,40,.08)'; for (let i = 0; i < 10; i++) ctx.fillRect(p.x + ((i * 131) % p.w), p.y + ((i * 211) % p.h), 40 + (i * 17) % 60, 18);
+  }
+  const sp = ctx.createLinearGradient(Lp.x + Lp.w - 30, 0, R.x + 30, 0);                    // dobra do meio
+  sp.addColorStop(0, 'rgba(0,0,0,0)'); sp.addColorStop(0.45, 'rgba(60,35,15,.45)'); sp.addColorStop(0.55, 'rgba(60,35,15,.45)'); sp.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sp; ctx.fillRect(Lp.x + Lp.w - 30, Lp.y, R.x - Lp.x - Lp.w + 60, Lp.h);
+  // página da esquerda: título e os selos
+  ctx.textAlign = 'right'; ctx.font = `bold ${Math.round(Math.min(34, Lp.w * 0.06))}px monospace`;
+  jpInk('JACAREPÉDIA', Lp.x + Lp.w - 28, Lp.y + 44, '#3b2a1a');
+  ctx.font = '13px monospace'; ctx.fillStyle = '#7a6040'; ctx.fillText(boss ? 'os chefões do pântano' : 'caderno de campo', Lp.x + Lp.w - 28, Lp.y + 62);
+  const ch = hoveredIn(L.cards);
+  L.slots.forEach((b, i) => { if (i >= jpList().length) jpEmpty(b); });
+  L.cards.forEach(b => { if (b.i !== jp.sel[jp.tab]) jpStamp(b, jpList()[b.i], false, ch === b, boss); });
+  const sb = L.cards[jp.sel[jp.tab]]; if (sb) jpStamp(sb, d, true, false, boss);        // o escolhido por cima
+  ctx.textAlign = 'left'; ctx.font = '12px monospace'; ctx.fillStyle = '#7a6040';
+  ctx.fillText(`${jpList().length} de ${L.slots.length} registrados  ·  setas escolhem  ·  Q / E trocam a fita`, Lp.x + 26, Lp.y + Lp.h - 18);
+  // página da direita: polaroid presa com fita
+  const P = L.pol, F = L.photo, tilt = (boss ? 0.025 : -0.02) * (1 - jp.swap * 0.6);
+  ctx.save(); ctx.translate(P.x + P.w / 2, P.y + P.h / 2); ctx.rotate(tilt); ctx.translate(-(P.x + P.w / 2), -(P.y + P.h / 2));
+  ctx.fillStyle = 'rgba(40,25,10,.35)'; ctx.fillRect(P.x + 5, P.y + 7, P.w, P.h);
+  ctx.fillStyle = '#fbf8ef'; ctx.fillRect(P.x, P.y, P.w, P.h);
+  const kp = jpPhotoK(F);
+  jpHabDraw(d.hab, F, kp, -F.w * 0.1, 0.3);
+  drawJpEnemy(d.t, F, true, 0, 0, kp);
+  const dev = Math.max(0, jp.swap);                                                           // revelando: a foto clareia
+  if (dev > 0) { ctx.fillStyle = `rgba(255,250,235,${dev * 0.85})`; ctx.fillRect(F.x, F.y, F.w, F.h); }
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; ctx.strokeRect(F.x + 0.5, F.y + 0.5, F.w - 1, F.h - 1);
+  ctx.textAlign = 'center'; ctx.font = `bold ${Math.round(Math.min(26, P.w * 0.07))}px monospace`;
+  ctx.fillStyle = boss ? '#8a2a1a' : '#26354f'; ctx.fillText(d.nome, P.x + P.w / 2, F.y + F.h + 32);
+  ctx.restore();
+  jpTape(P.x + 18, P.y + 4, 74, -0.5); jpTape(P.x + P.w - 18, P.y + 4, 74, 0.5);
+  // ficha: habitat, números carimbados e a descrição
+  const I = L.info, fs = Math.max(12, Math.min(14, Math.round(I.w / 36)));
+  let y = I.y + fs;
+  ctx.textAlign = 'left'; ctx.font = `${fs}px monospace`; ctx.fillStyle = '#7a6040';
+  const lab = `Nº ${String(jp.sel[jp.tab] + 1).padStart(3, '0')}  ·  encontrado em: `, lw2 = ctx.measureText(lab).width;
+  ctx.fillText(lab, I.x, y); ctx.font = `bold ${fs}px monospace`; ctx.fillStyle = '#26354f'; ctx.fillText(JP_HAB[d.hab], I.x + lw2, y);
+  y += 12;
+  const stats = [['VIDA', d.vida, '#b23a2a'], ['VELOCIDADE', d.vel, '#2a6a8a'], ['DANO', d.dano, '#8a5a1a']], bw = Math.floor((I.w - 20) / 3);
+  stats.forEach(([k, v, c], i) => {
+    const bx = I.x + i * (bw + 10), by = y;
+    ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, 40);
+    ctx.textAlign = 'center'; ctx.font = 'bold 11px monospace'; ctx.fillStyle = c; ctx.fillText(k, bx + bw / 2, by + 14);
+    ctx.font = `bold ${String(v).length > 7 ? 15 : 19}px monospace`; ctx.fillText(String(v), bx + bw / 2, by + 33);
+  });
+  y += 40 + 10;
+  // fraqueza: carimbo torto
+  const fraq = d.fraq || (T.weak && T.weak.short) || '—';
+  ctx.save(); ctx.font = `bold ${fs}px monospace`; const fw = ctx.measureText('FRAQUEZA: ' + fraq).width + 20;
+  ctx.translate(I.x + fw / 2, y + 12); ctx.rotate(-0.035); ctx.globalAlpha = 0.88;
+  ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2.5; ctx.strokeRect(-fw / 2, -13, fw, 26);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#c0392b'; ctx.fillText('FRAQUEZA: ' + fraq, 0, 5); ctx.restore();
+  y += 26 + 10;
+  // descrição: folha de bloco presa com fita, letra grande (cabe o texto inteiro: a letra diminui só se precisar)
+  const N = { x: I.x - 6, y, w: I.w + 12, h: I.y + I.h + 6 - y };
+  ctx.save(); ctx.translate(N.x + N.w / 2, N.y + N.h / 2); ctx.rotate(boss ? -0.008 : 0.008); ctx.translate(-(N.x + N.w / 2), -(N.y + N.h / 2));
+  ctx.fillStyle = 'rgba(40,25,10,.25)'; ctx.fillRect(N.x + 4, N.y + 5, N.w, N.h);
+  ctx.fillStyle = '#fffbea'; ctx.fillRect(N.x, N.y, N.w, N.h);
+  ctx.fillStyle = 'rgba(200,60,50,.45)'; ctx.fillRect(N.x + 30, N.y, 2, N.h);                // margem vermelha
+  ctx.textAlign = 'left'; ctx.font = 'bold 12px monospace'; ctx.fillStyle = boss ? '#a8322a' : '#2f6b34';
+  ctx.fillText('ANOTAÇÕES', N.x + 42, N.y + 20);
+  const tx = N.x + 42, tw = N.w - 42 - 16, top = N.y + 32, bot = N.y + N.h - 10;
+  let lf = Math.max(14, Math.min(21, Math.round(I.w / 26))), lines;
+  for (;;) { ctx.font = `bold ${lf}px monospace`; lines = wrapLines(d.lore, tw); if (lines.length * Math.round(lf * 1.45) <= bot - top || lf <= 13) break; lf--; }
+  const lh = Math.round(lf * 1.45);
+  ctx.fillStyle = 'rgba(70,110,170,.22)'; for (let yy = top + lh - 4; yy < bot; yy += lh) ctx.fillRect(N.x + 8, yy + 4, N.w - 16, 1);   // pauta azul
+  ctx.fillStyle = '#1d2b4a';                                                                  // tinta de caneta
+  lines.forEach((l, i) => ctx.fillText(l, tx, top + lh - 4 + i * lh));
+  ctx.restore();
+  jpTape(N.x + N.w / 2, N.y, 90, boss ? 0.05 : -0.04);
+  // fechar: etiqueta de papel
+  const C = L.close, hc = hoveredIn([C]) === C;
+  ctx.fillStyle = 'rgba(40,25,10,.3)'; ctx.fillRect(C.x + 3, C.y + 4, C.w, C.h);
+  ctx.fillStyle = hc ? '#fff6dc' : '#f3e7c6'; ctx.fillRect(C.x, C.y, C.w, C.h);
+  ctx.strokeStyle = '#5a3420'; ctx.lineWidth = 2; ctx.strokeRect(C.x + 1, C.y + 1, C.w - 2, C.h - 2);
+  ctx.textAlign = 'center'; ctx.font = 'bold 16px monospace'; ctx.fillStyle = '#3b2a1a'; ctx.fillText('FECHAR', C.x + C.w / 2 - 10, C.y + 22);
+  ctx.fillStyle = '#c0392b'; ctx.font = 'bold 20px monospace'; ctx.fillText('✕', C.x + C.w / 2 + 44, C.y + 23);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+// =====================================================================
 // Configurações (menu principal e pausa). Música e painel de atributos usam o que já existia.
 // =====================================================================
 const settings = { sfx: 0.8, shake: 1, tips: true, fps: false, autoReload: true, cross: 'full', hud: 1 };
@@ -5892,8 +6505,9 @@ function menuButtons() {
   const w = Math.max(220, Math.min(300, W * 0.26)), h = Math.max(48, Math.min(62, H * 0.085)), gap = 10;
   const x = W - w - Math.max(16, W * 0.025), y1 = H - h - Math.max(16, H * 0.035);
   return [
-    { id: 'rogue',    label: 'JOGAR',         sub: '', x, y: y1 - (h + gap) * 3, w, h },
-    { id: 'story',    label: 'HISTÓRIA',      sub: '', x, y: y1 - (h + gap) * 2, w, h },
+    { id: 'rogue',    label: 'JOGAR',         sub: '', x, y: y1 - (h + gap) * 4, w, h },
+    { id: 'story',    label: 'HISTÓRIA',      sub: '', x, y: y1 - (h + gap) * 3, w, h },
+    { id: 'jpedia',   label: 'JACAREPÉDIA',   sub: '', x, y: y1 - (h + gap) * 2, w, h },
     { id: 'test',     label: 'TREINAMENTO',   sub: '', x, y: y1 - h - gap, w, h },
     { id: 'settings', label: 'CONFIGURAÇÕES', sub: '', x, y: y1, w, h },
   ];
@@ -6095,20 +6709,22 @@ const DEV_SPAWNS = [['basic', 1, '+1 jacaré'], ['basic', 5, '+5 jacarés'], ['b
   ['range', 1, '+1 range'], ['range', 1, '+1 range 2 rev.', 'dual'], ['range', 1, '+1 range escop.', 'shotgun'],
   ['rusher', 1, '+1 rusher'], ['rusher', 5, '+5 rushers'], ['rusher', 1, '+1 rusher dinamite', null, 'dyn'],
   ['healer', 1, '+1 healer'], ['elite', 1, '+1 elite'],
-  ['croc', 1, '+1 croc'], ['armoured', 1, '+1 armoured'], ['shielded', 1, '+1 shielded'], ['bomber', 1, '+1 bomber'], ['dasher', 1, '+1 dasher'], ['crusher', 1, '+1 crusher']];
+  ['croc', 1, '+1 croc'], ['armoured', 1, '+1 armoured'], ['shielded', 1, '+1 shielded'], ['bomber', 1, '+1 bomber'], ['dasher', 1, '+1 dasher'], ['crusher', 1, '+1 crusher'],
+  ['toasted', 1, '+1 toasted'], ['toasted', 5, '+5 toasted'], ['blade', 1, '+1 blade'], ['blade', 5, '+5 blades'], ['burner', 1, '+1 burner'],
+  ['hopper', 1, '+1 hopper'], ['roller', 1, '+1 roller'], ['commander', 1, '+1 commander']];   // QUEIMADA
 const devThumbs = {};
 function devThumb(type, w) {                         // desenha o inimigo num canvas pequeno e guarda como png
   const key = type + (w || ''); if (devThumbs[key]) return devThumbs[key];
   const T = ENEMY_TYPES[type]; if (!T || !T.body) return null;
-  const fr = enemyFrame(T, 'step'); if (!fr) return null;
+  const fr = enemyFrame(T, 'step', false, T.commander ? {} : null); if (!fr) return null;   // commander: com os braços
   const S = 2, c = document.createElement('canvas'); c.width = fr.width * S + 24; c.height = fr.height * S + 12;
   const old = ctx; ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
   try {
     ctx.drawImage(fr, 4, 6, fr.width * S, fr.height * S);
-    if (T.ranged || T.axe) {
-      const fake = { T: Object.assign({}, T, { sc: S }), facing: 1, aimAng: 0, weapon: w || 'revolver', walk: 0, lunge: 0, flash: 0, attacking: false };
+    if (T.ranged || T.axe || T.drawX) {
+      const fake = { T: Object.assign({}, T, { sc: S }), facing: 1, aimAng: 0, weapon: w || T.weapon || 'revolver', walk: 0, lunge: 0, flash: 0, attacking: false };
       ctx.translate(4 + fr.width * S / 2, 6 + fr.height * S / 2 + (T.h + 1) * S - fr.height * S / 2);
-      if (T.ranged) drawRangedWeapon(fake, T.w * S, T.h * S, 'step', false); else drawEliteAxe(fake, T.w * S, T.h * S, 'step');
+      if (T.ranged) drawRangedWeapon(fake, T.w * S, T.h * S, 'step', false); else if (T.axe) drawEliteAxe(fake, T.w * S, T.h * S, 'step'); else T.drawX(fake, T.w * S, T.h * S, 'step');
     }
   } catch (err) { ctx = old; return null; }
   ctx = old;
@@ -6307,7 +6923,8 @@ window.addEventListener('keydown', e => {
   if (setUI.open && (mode === 'menu' || paused)) { settingsKey(k); return; }
   if (mode === 'menu') {
     if (story.open) { if (k === 'escape') closeStory(); else if ([' ', 'enter', 'e'].includes(k)) storyAdvance(); return; }
-    if (k === '1') startMode('test'); if (k === '2') startMode('rogue'); if (k === 'h') openStory(); if (k === 'c') openSettings();
+    if (jp.open) { jpKey(k); return; }
+    if (k === '1') startMode('test'); if (k === '2') startMode('rogue'); if (k === 'h') openStory(); if (k === 'c') openSettings(); if (k === 'j') openJpedia();
     return;
   }
   if (gameOver) {                         // tela de game over: R recomeça, ESC volta ao menu
@@ -6808,6 +7425,7 @@ function updateWaves(dt) {
 const TEETH = {
   drop: { basic: [0.4, 1, 1], elite: [1, 5, 7], tank: [1, 2, 3], range: [0.8, 1, 2], rusher: [0.25, 1, 1], healer: [0.9, 1, 2],
           croc: [0.6, 1, 2], armoured: [1, 3, 4], shielded: [1, 2, 3], dasher: [0.45, 1, 2], bomber: [1, 2, 3], crusher: [1, 7, 9],   // CHEIA: chance e dentes maiores que os do inimigo que cada um substitui
+          toasted: [0.7, 1, 2], roller: [1, 3, 5], burner: [1, 2, 3], blade: [0.5, 1, 2], commander: [1, 7, 9], hopper: [1, 2, 4],   // QUEIMADA: um pouco acima da Cheia
           acu: [1, 30, 30], cuca: [1, 60, 60] },   // chefões: chuva de dentes   // [chance, mín. e máx. de dentes]   // [chance, valor mínimo, valor máximo]: cada 5 vira um dente grande
   dropK: 1.35,       // +35% de chance de dente para todos os inimigos
   vacuum: 900,       // velocidade com que os dentes voam até o jogador no fim da wave
@@ -7557,14 +8175,15 @@ const flames = [];
 const eflames = [], burningTrees = new Set();
 let houseFlameCd = 0;
 function enemyFlamePuff(e) {                         // um bafo do lança-chamas do range, saindo do cano na direção da mira
-  const h = rangedHand(e, false), a = e.aimAng, F = RANGE.flame, m = RANGE_FLAME.muzzle * e.T.sc;
+  const h = rangedHand(e, false), a = e.aimAng, F = RANGE.flame, m = (e.T.gun || RANGE_FLAME).muzzle * e.T.sc, fk = e.flameAt ? BURNER.flameK : 1;   // burner na cerca: jato mais longo
   for (let i = 0; i < 2; i++) {
-    const pa = a + rand(-0.16, 0.16), sp = F.speed * rand(0.85, 1.1);
+    const pa = a + rand(-0.16, 0.16), sp = F.speed * fk * rand(0.85, 1.1);
     eflames.push({ x: h.x + Math.cos(a) * m, y: h.y + Math.sin(a) * m - 6, vx: Math.cos(pa) * sp, vy: Math.sin(pa) * sp, age: 0, life: F.life * rand(0.85, 1.1), seed: Math.random() * 6, hit: false });
   }
 }
 const eflameR = f => RANGE.flame.r0 + (RANGE.flame.r1 - RANGE.flame.r0) * Math.pow(f.age / f.life, 0.6);
 function updateEnemyFlames(dt) {
+  updateFenceFire(dt);
   houseFlameCd -= dt;
   const F = RANGE.flame, R = houseRect();
   for (let i = eflames.length - 1; i >= 0; i--) {
@@ -7576,7 +8195,7 @@ function updateEnemyFlames(dt) {
     if (f.hit) continue;
     if (ally.active && Math.hypot(f.x - ally.x, f.y - ally.y) < r + 20) { damageAlly(F.dmg * 2); f.hit = true; continue; }
     const fh = fenceHitPoint(f.x, f.y, r * 0.5);
-    if (fh) { damageFence(fh, F.dmg * 2, f.x, f.y); f.hit = true; continue; }
+    if (fh) { damageFence(fh, F.dmg * 2, f.x, f.y); fh.burnT = QFENCE.dur; f.hit = true; continue; }   // a cerca pega fogo
     if (house.active && !gameOver && houseFlameCd <= 0 && f.x > R.l - r && f.x < R.r + r && f.y > R.t - 30 - r && f.y < R.b + r) {
       houseFlameCd = F.hitEvery; f.hit = true; hitHouseRanged({ x: f.x, y: f.y, vx: f.vx, vy: f.vy, dmg: F.dmg });
       if (!raining() && house.fires) houseFire(Math.max(R.l + 20, Math.min(R.r - 20, f.x)), Math.max(R.t + 40, Math.min(R.b - 10, f.y)));   // a casa pega fogo onde o jato encostou (igual ao dia quente)
@@ -7612,7 +8231,7 @@ function updateFlames(dt) {
   }
   const k = fireDps() / FIRE.dps;
   for (const e of enemies) {
-    if (!e.alive || e.scare || e.homeRel || e.hot || clock - (e.flameHit || -9) < FLAME.hitEvery) continue;   // jacaré do dia quente é imune a fogo
+    if (!e.alive || e.scare || e.homeRel || e.hot || e.T.fireproof || clock - (e.flameHit || -9) < FLAME.hitEvery) continue;   // jacaré do dia quente é imune a fogo
     const hw = e.T.hitbox.w * e.T.sc / 2, hh = e.T.hitbox.h * e.T.sc / 2;
     if (!flames.some(f => { const r = flameR(f) * 0.8; return Math.abs(f.x - e.x) < r + hw && Math.abs(f.y - e.y) < r + hh; })) continue;
     e.flameHit = clock;
@@ -7858,7 +8477,7 @@ const FOG = { tankSpeed: 1.25, clear: 170, thick: 430, alpha: 0.9 };
 const eventFx = { id: null, k: 0, cool: 0, puffs: [] };  // k anima 0..1 (cores, neblina, vento, lua)
 const evK = id => eventFx.id === id ? eventFx.k : 0;
 const windK = () => Math.max(weather.k, evK('wind'));
-const biteOf = e => e.biteDmg || e.T.bite || BITE_DAMAGE;
+const biteOf = e => (e.biteDmg || e.T.bite || BITE_DAMAGE) * (e.buffT > 0 ? COMMANDER.dmg : 1);   // comandante por perto: +20%
 function eventRoll() {
   if (mode !== 'rogue') return null;
   if (biomeOfWave(run.wave) >= 1) return null;            // cenário novo: sem eventos dos inimigos antigos
@@ -7989,7 +8608,7 @@ const rainVolume = () => mode === 'menu' || gameOver ? 0
 const ICE = { r: 190, dur: 4 };
 const THROW = { maxDist: 520, flight: 0.55, height: 120 };
 const throwables = [];
-function ignite(e) { if (e.hot) return; e.burnT = raining() ? rand(...RAIN.fireOut) : fireDur(); }   // jacaré do dia quente não pega fogo   // na chuva o fogo apaga logo
+function ignite(e) { if (e.hot || e.T.fireproof) return; e.burnT = raining() ? rand(...RAIN.fireOut) : fireDur(); }   // jacaré do dia quente não pega fogo   // na chuva o fogo apaga logo
 function throwItem(kind) {
   if (gameOver || cut.on || shop.open || paused) return;
   if ((shop.inv[kind] || 0) <= 0) { sfx.deny(); consPop[kind] = 1; return; }
@@ -8376,7 +8995,7 @@ function fenceBlock(e, dt) {
       if (m === pen[0]) e.x = l; else if (m === pen[1]) e.x = r; else if (m === pen[2]) e.y = t; else e.y = b;
     }
     e.attacking = true;
-    if (!gameOver && (e.bite -= dt) <= 0) { e.bite = e.T.biteEvery || BITE_EVERY; e.lunge = 1; damageFence(f, biteOf(e) * (e.hot ? HOT.bite : 1), e.x, e.y); }
+    if (!gameOver && (e.bite -= dt) <= 0) { e.bite = biteCd(e); e.lunge = 1; damageFence(f, biteOf(e) * (e.hot ? HOT.bite : 1), e.x, e.y); }
     return true;
   }
   return false;
@@ -9782,10 +10401,11 @@ function update(dt) {
   if (mode === 'menu') {
     updateTrees(dt);
     if (story.open) { updateStory(dt); return; }
+    if (jp.open) { updateJpedia(dt); return; }
     if (setUI.open) { updateSettings(); return; }
     hoverSfx(menuButtons(), 'menu:');
     if (!lbOpen()) hoverSfx(menuButtons(), 'menu:');   // som ao passar o mouse nos botões do menu
-    if (mouse.pressed && !lbOpen()) { const b = hoveredButton(); if (b) { if (b.id === 'story') openStory(); else if (b.id === 'settings') openSettings(); else if (b.id === 'ranking') openRanking(); else startMode(b.id); } }
+    if (mouse.pressed && !lbOpen()) { const b = hoveredButton(); if (b) { if (b.id === 'story') openStory(); else if (b.id === 'jpedia') openJpedia(); else if (b.id === 'settings') openSettings(); else if (b.id === 'ranking') openRanking(); else startMode(b.id); } }
     mouse.pressed = false;
     return;
   }
@@ -10005,6 +10625,7 @@ function update(dt) {
     }
     if (e.poisonT > 0 && Math.random() < dt * 4) particles.push({ x: e.x + rand(-18, 18), y: e.y + rand(-30, 6), vx: rand(-10, 10), vy: rand(-80, -40), life: rand(0.4, 0.7), age: 0, size: rand(3, 6), color: Math.random() < 0.5 ? '#c77dff' : '#7a2fbf', drag: 1 });   // bolhas de veneno
     if (e.burnT > 0 && Math.random() < dt * 16) particles.push({ x: e.x + rand(-18, 18), y: e.y + rand(-34, 4), vx: rand(-20, 20), vy: rand(-140, -70), life: rand(0.25, 0.5), age: 0, size: rand(3, 6), color: ['#ff9f1c', '#ffd166', '#e63946'][Math.floor(Math.random() * 3)], drag: 2 });   // brasas
+    if (e.buffT > 0) { e.buffT -= dt; if (Math.random() < dt * 5) particles.push({ x: e.x + rand(-14, 14), y: e.y - rand(20, 40), vx: 0, vy: -60, life: 0.4, age: 0, size: 4, color: '#ff4d4d', drag: 1 }); }   // comandante por perto
     if (e.scare) { updateScare(e, dt); continue; }
     if (e.T.cuca) { if (!gameOver) updateCuca(e, dt); continue; }
     if (e.T.nilo) { if (!gameOver) updateNilo(e, dt); continue; }
@@ -10012,8 +10633,9 @@ function update(dt) {
     if (e.frozenT > 0) { e.frozenT -= dt; e.attacking = false; continue; }   // congelado: não anda, não morde, não atira
     if (e.stunT > 0) { e.stunT -= dt; e.attacking = false; continue; }       // flashbang: atordoado
     if (clockT > 0) { e.attacking = false; continue; }                           // relógio: tempo parado
+    if (e.T.qAI && !gameOver && QAI[e.T.qAI](e, dt * slowK(e))) continue;   // Queimada: hopper, roller e commander
     if (e.T.healer) { if (!gameOver) updateHealer(e, dt * slowK(e)); continue; }
-    if (e.T.ranged && house.active) { if (!gameOver) updateRanged(e, dt * slowK(e)); continue; }
+    if (e.T.ranged && house.active) { if (!gameOver) updateRanged(e, dt * slowK(e) * (e.buffT > 0 ? COMMANDER.atk : 1)); continue; }
     if (e.T.dodge && !gameOver && updateDasher(e, dt)) continue;
     if (e.speed > 0 && !gameOver) {
       // alvo: o ponto mais próximo da casa (roguelike) ou o jogador
@@ -10028,8 +10650,13 @@ function update(dt) {
       if (Math.abs(ddx) > 4) e.facing = ddx < 0 ? -1 : 1;
       if (!e.attacking) {
         const sp = e.speed * (1 + RAIN.enemySpeed * weather.k) * slowK(e);   // na chuva andam mais rápido; congelados, devagar
-        e.x += ddx / dist * sp * dt;
-        e.y += ddy / dist * sp * dt;
+        let mx = ddx / dist, my = ddy / dist;
+        if (e.T.zig && dist > 70) {          // blade: zigue-zague meio aleatório
+          const z = Math.sin(clock * BLADE.zigF + (e.zs ??= rand(0, 6))) * BLADE.zig * (0.6 + 0.4 * Math.sin(clock * 1.7 + e.zs * 2));
+          const nx = mx - my * z, ny = my + mx * z, nl = Math.hypot(nx, ny) || 1; mx = nx / nl; my = ny / nl;
+        }
+        e.x += mx * sp * dt;
+        e.y += my * sp * dt;
         e.walk += dt * sp;                 // distância andada (avança as pernas)
       }
       e.dirX = ddx / dist; e.dirY = ddy / dist;
@@ -10037,7 +10664,7 @@ function update(dt) {
     if (e.onAlly && allyTouch(e)) {                 // mordendo o Antony
       e.attacking = true;
       if (e.dyn) { rusherBlast(e); continue; }
-      if (!gameOver && (e.bite -= dt) <= 0) { e.bite = e.T.biteEvery || BITE_EVERY; e.lunge = 1; sfx.bite(); damageAlly(biteOf(e) * (e.hot ? HOT.bite : 1)); }
+      if (!gameOver && (e.bite -= dt) <= 0) { e.bite = biteCd(e); e.lunge = 1; sfx.bite(); damageAlly(biteOf(e) * (e.hot ? HOT.bite : 1)); }
     } else if (fenceBlock(e, dt)) {
       // cerca no caminho: para e morde a cerca até quebrar
       if (e.dyn) { rusherBlast(e); continue; }
@@ -10049,7 +10676,7 @@ function update(dt) {
         return e.x > R.l - hw - 3 && e.x < R.r + hw + 3 && e.y > R.t - hh - 3 && e.y < R.b + hh + 3;
       })();
       if (e.attacking && e.dyn) { rusherBlast(e); continue; }
-      if (e.attacking && !gameOver && (e.bite -= dt * slowK(e)) <= 0) { e.bite = e.T.biteEvery || BITE_EVERY; damageHouse(e); }
+      if (e.attacking && !gameOver && (e.bite -= dt * slowK(e)) <= 0) { e.bite = biteCd(e); damageHouse(e); }
     } else if (Math.abs(player.x - e.x) < ox && Math.abs(player.y - e.y) < oy) hurtPlayer(e);
   }
   // separação simples para não empilharem
@@ -10898,7 +11525,7 @@ function drawCrosshair() {
 // arma do Range, sempre mirando na casa. Desenhada no espaço do sprite (já espelhado conforme o lado).
 function drawRangedWeapon(e, w, h, frameName, back) {
   const T = e.T, sc = T.sc, wp = e.weapon, shotgun = wp === 'shotgun' || wp === 'uzi' || wp === 'uzi2' || wp === 'flame';   // cano para a direita: espelha
-  const SPEC = wp === 'flame' ? RANGE_FLAME : wp === 'uzi' || wp === 'uzi2' ? RANGE_UZI : null;
+  const SPEC = wp === 'flame' ? T.gun || RANGE_FLAME : wp === 'uzi' || wp === 'uzi2' ? RANGE_UZI : null;
   const img = SPEC ? SPEC.img : shotgun ? rangeShotgunImg : revolverImg, SG = SPEC ? SPEC.grip : RANGE_SG_GRIP;
   if (!img.complete) return;
   const flipX = e.facing === -1 ? 1 : -1;
@@ -10906,11 +11533,12 @@ function drawRangedWeapon(e, w, h, frameName, back) {
   let rot = Math.atan2(Math.sin(lt - Math.PI), Math.cos(lt - Math.PI));            // o sprite aponta para a esquerda
   rot = Math.max(-1.2, Math.min(1.2, rot)) + (back ? e.recoilB || 0 : e.recoil || 0) * 0.5;
   const up = frameName === 'pass' ? sc : 0;
-  const H2 = back ? RANGE_HANDS.back : RANGE_HANDS.front, hx = H2.x, hy = H2.y;
+  const H2 = back ? (T.hands || RANGE_HANDS).back : (T.hands || RANGE_HANDS).front, hx = H2.x, hy = H2.y;
   ctx.save();
   ctx.translate(-w / 2 + hx * sc, -h + hy * sc - up);
   ctx.rotate(rot);
-  if (shotgun) { ctx.scale(-1, 1); ctx.drawImage(img, -SG.x * sc, -SG.y * sc, img.width * sc, img.height * sc); }   // escopeta / uzi / lança-chamas: cano para a direita, espelha
+  if (SPEC && SPEC.left) ctx.drawImage(e.flash > 0 ? whiteOf(img) : img, -SG.x * sc, -SG.y * sc, img.width * sc, img.height * sc);   // burner: cano já para a esquerda
+  else if (shotgun) { ctx.scale(-1, 1); ctx.drawImage(img, -SG.x * sc, -SG.y * sc, img.width * sc, img.height * sc); }   // escopeta / uzi / lança-chamas: cano para a direita, espelha
   else ctx.drawImage(img, -REVOLVER_GRIP.x * sc, -REVOLVER_GRIP.y * sc, img.width * sc, img.height * sc);
   ctx.restore();
 }
@@ -10989,13 +11617,13 @@ function drawEnemy(e, ghost = false) {
   const fr = bImg(alt || enemyFrame(T, frameName, e.blinkT > 0, e), biome().enemy);   // inimigos com a cara do bioma
   if (!fr) return;
   const DW = fr.width * T.sc, DH = fr.height * T.sc, X0 = -DW / 2, Y0 = -DH;   // quadro de lado: igual a (-w/2, -h-sc, w, h+sc)
-  const hop = 0;
+  const hop = e.hopZ || 0;             // hopper no ar
   const tilt = moving ? (Math.floor(e.walk / (T.stepLen * 2)) % 2 ? 0.035 : -0.035) : 0;   // gingado a cada passada
 
   if (!ghost) {
     ctx.fillStyle = 'rgba(0,0,0,.28)';
     ctx.beginPath();
-    ctx.ellipse(e.x, ey + h / 2 - 2, w * 0.35 * (1 - hop / 30), 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(e.x, ey + h / 2 - 2, w * 0.35 * (1 - Math.min(0.7, hop / 160)), 6, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -11013,6 +11641,7 @@ function drawEnemy(e, ghost = false) {
   if (T.ranged && (e.weapon === 'dual' || e.weapon === 'uzi2')) drawRangedWeapon(e, w, h, frameName, true);   // segundo revólver: braço de trás, atrás do corpo
   ctx.drawImage(e.flash > 0 ? whiteOf(fr) : fr, X0, Y0, DW, DH);
   if (T.axe) drawEliteAxe(e, w, h, frameName);   // elite: machado de batalha
+  if (T.drawX) T.drawX(e, w, h, frameName);      // blade: katana
   if (e.hot) { ctx.globalAlpha = 0.32 + 0.1 * Math.sin(clock * 12 + e.x); ctx.drawImage(tintOf(fr, '#ff5a1a'), X0, Y0, DW, DH); ctx.globalAlpha = 1; }
   if (e.hat) drawHatOn(e.hat, T.body, -w / 2, -h - T.sc, (T.top || 0) + (frameName === 'pass' ? 0 : 1), T.sc, e.flash > 0);
   if (e.vest || e.helmet || e.dyn) {                 // armadura (sprites do primo Antony) e a dinamite do rusher
@@ -12841,7 +13470,7 @@ function render() {
   drawEnemyEyes();
 
   if (mode === 'menu') {
-    if (story.open) drawStory(); else { drawMenu(); if (setUI.open) drawSettings(); }
+    if (jp.shot) { /* foto do cenário para a Jacarepédia: só o mundo */ } else if (story.open) drawStory(); else if (jp.open) drawJpedia(); else { drawMenu(); if (setUI.open) drawSettings(); }
   } else {
     drawEventFx();                       // eventos de wave (calor, lua, neblina, eclipse)
     drawBiomeFx();                       // tom do bioma e o nome quando muda

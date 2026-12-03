@@ -776,9 +776,7 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
 
 ### Resistência a dano, Cuca e QTE (rodada "resistência")
 - **Inimigos comuns** resistem a dano conforme a wave que o jogador vê (`enemyRes`):
-  - a partir da 25: 10%;
-  - a partir da 50: 35%;
-  - a partir da 75: 60%.
+  - ~~25: 10%, 50: 35%, 75: 60%~~ (trocado na rodada "resistencia 2", abaixo).
   - Vale para tiro, golpe, explosão, fogo e veneno.
 - **Cuca:** se perder mais de 22% da vida em 8 s, ganha 15% de resistência até o fim da luta (aviso "A CUCA SE PROTEGE!").
 - **Olhar Voraz** (crítico): perdeu a tag Lâmina.
@@ -967,3 +965,58 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
 - **QTE mais justo:** quando ele te agarra, a barra ainda desce mais rápido conforme o tempo passa, mas bem menos que antes (`ramp` 0.3 → 0.1).
 - **Não trava mais na casa:** a ronda dele passava por dentro da parte sólida da casa nos cantos de baixo, e a casa o empurrava de volta. Agora a elipse é maior e centrada um pouco abaixo da casa. Quando a casa está no caminho (perseguindo, fugindo ou nas arrancadas), ele contorna pelo canto livre mais curto (`niloRoute`). Para morder a casa, ele encosta na lateral em vez de empurrar a parede.
 - **Ronda mais rápida e menos previsível:** a velocidade na ronda subiu de 1,35× para 1,75× a base e varia de leve (±15%). O raio da volta muda a cada ronda e oscila um pouco (±7%).
+
+## Jacarepédia (rodadas "jacarepedia" 1 a 4)
+- **Botão no menu principal:** "JACAREPÉDIA", entre "HISTÓRIA" e "TREINAMENTO" (atalho: tecla **J**).
+- **Caderno de campo:** um livro aberto com capa de couro costurada e páginas pautadas.
+  - **Página da esquerda:** grade de **6 colunas × 5 linhas** (30 lugares). Cada inimigo é um **selo postal** com borda picotada, o desenho dele no cenário e o número. Os lugares vazios ficam tracejados com "?", para os inimigos que ainda vão entrar no jogo.
+  - **Página da direita:** uma **polaroid** presa com fita, com a **foto do cenário onde o inimigo aparece** (Pântano ou Cheia) e o bicho andando por cima; ao trocar de ficha, a foto "revela" (clareia e escurece) e se ajeita na página.
+  - Embaixo: "encontrado em", os números **carimbados** (vida, velocidade e dano do começo da partida), a **fraqueza** num carimbo vermelho torto e a descrição em tinta de caneta.
+- **Fitas marcadoras** no alto do livro trocam entre **JACARÉS** (12) e **CHEFÕES** (Jacaré Açu, A Cuca, Crocodilo do Nilo), cada aba com sua grade 6 × 5.
+- **Fotos dos cenários:** ao abrir a Jacarepédia, o jogo desenha o próprio mundo do Pântano e da Cheia (de dia, longe da casa; na Cheia, mirando no grupo de lagoas) e guarda as imagens. O cenário do menu volta ao que era.
+- **Nomes e descrições** vêm do arquivo "Jacaré Pédia.txt" (Mundo 1 = Pântano, Mundo 2 = Cheia, Bosses).
+- **Controles:** clique nas fitas e nos selos; setas (ou WASD) andam pela grade; Q / E (ou 1 / 2) trocam a fita; ESC, J ou "FECHAR ✕" voltam ao menu.
+- Textos e números ficam em `JPEDIA` no `index.html` (campos `nome`, `hab`, `vida`, `vel`, `dano`, `fraq`, `lore`); a grade em `JP_GRID`.
+
+### Ajustes (rodada "jacarepedia" 4)
+- **Tamanho fiel ao jogo na polaroid:** o cenário e o bicho usam a mesma escala, e ela é uma só para a aba inteira (a do maior bicho dela caber). Assim o Filhote Corredor fica pequeno, o Curandeiro do tamanho de um jacaré e o Esmagador grande, como no jogo; os chefões têm a escala da aba deles. O bicho pisa sempre na mesma linha do chão.
+- **Animação mais calma:** o retrato anda a um passo fixo e lento (`JP_STEP`, px do mundo por segundo), em vez de avançar a cada quadro.
+- **Cenário mais escuro:** uma camada leve escurece o fundo da polaroid e dos selos para o bicho se destacar.
+- **Descrição em destaque:** polaroid um pouco menor e números mais compactos; a descrição vai numa folha de bloco presa com fita (pauta azul, margem vermelha, título "ANOTAÇÕES"), em letra grande e negrito. A letra só diminui se o texto não couber inteiro.
+
+## Resistência por cenário (rodada "resistencia 2")
+- A resistência dos inimigos comuns agora sobe junto com o **cenário**, e não mais nas waves 25 / 50 / 75: **+10% a cada cenário novo**, com teto de **50%**.
+  - Waves 1–20 (Pântano): 0%.
+  - A partir da 21 (Cheia): 10%.
+  - A partir da 41: 20%; da 61: 30%; da 81: 40%; da 101 em diante: 50%.
+- As waves são as que o jogador vê (os chefões não contam). Os chefões continuam sem essa resistência; a da Cuca ("A CUCA SE PROTEGE!") não mudou.
+- Antes era 10% / 35% / 60%: a Cheia continua com 10%, mas o resto da curva ficou bem mais suave.
+- Ajustes em `RES` no `index.html`: `from` (primeira wave com resistência), `every` (waves por degrau), `step` (quanto cada degrau soma) e `max` (teto).
+
+## Inimigos da Queimada (rodada "queimada")
+- Sprites em `sprites/inimigos/queimada/` (recortados de `Pastas/pixel arts/Beware Gators/enemy/world 3`) e embutidos no `index.html` (`QM`).
+- Como na Cheia, entram **no lugar** dos de sempre quando o cenário vira a Queimada (`QUEIMA_SWAP`):
+  - básico → **Toasted**; tank → **Roller**; range → **Burner**; rusher → **Blade**; healer → **Commander**; elite → **Hopper** (raro, como o elite).
+- **Estreias sorteadas:** a ordem de Roller, Burner, Blade e Commander é sorteada a cada partida, um novo a cada 5 waves (`QUEIMA_AT`, igual à Cheia). O Hopper aparece de vez em quando a partir da 10ª wave do cenário.
+- **Regras de todos (`fireproof`):** imunes a fogo (lança-chamas, queimadura, pimenta, fogueira); quando acertam a casa, ela **pega fogo**; gelados (lentos ou congelados) levam **10% a mais** de dano (`QUEIMA.iceMul`).
+- **Toasted:** o básico do cenário, com mais vida (170) e mais dano (11) que o croc.
+- **Blade:** rapidíssimo (235), katana com golpes seguidos na casa (2,5 a cada 0,3 s) e andar em zigue-zague (`BLADE`).
+- **Burner:** lança-chamas que queima a casa de longe. Se houver cercas, vai até a mais próxima e a queima de mais longe (jato 35% mais comprido); a cerca **pega fogo** e perde vida aos poucos (`BURNER`, `QFENCE`).
+- **Hopper:** pula pelo mapa em volta da casa; depois de 3 a 5 pulos, pula direto na casa por cima das cercas e morde 4 vezes antes de voltar a pular (`HOPPER`).
+- **Roller:** rola até a casa (50% de chance de derrubar a cerca no caminho; se não derrubar, trava nela), desenrola e fica de linha de frente. Se ficar **12 s sem levar dano**, incha e **explode**: dano e fogo na casa, derruba as cercas em volta e machuca o jogador perto (`ROLLER`).
+- **Commander:** fica atrás do grupo; quem está a até 340 px ganha **+20% de dano e +25% de velocidade de ataque** (faísca vermelha em cima). A cada 3 s dá um grito de guerra (braços para cima). Se sobrar só ele, **foge do jogador** (`COMMANDER`).
+- A Jacarepédia ganhou os 6 (Nº 13 a 18) com a foto da Queimada. Os textos vieram de como cada inimigo foi pedido, porque ainda não estão no "Jacaré Pédia.txt".
+- Números a ajustar nos testes: vida/dano em `ENEMY_TYPES` (toasted, blade, burner, hopper, roller, commander) e as constantes acima.
+
+### Painel dev e dentes da Queimada (rodada "queimada 2")
+- Aba **INIMIGOS** do painel dev: botões com miniatura para +1 / +5 toasted, +1 / +5 blades, +1 burner, +1 hopper, +1 roller e +1 commander (nascem como estão, em qualquer cenário).
+- As miniaturas mostram a katana da Blade, o lança-chamas do Burner e os braços do Commander.
+- **Dentes:** os inimigos da Queimada não soltavam dentes; agora soltam, um pouco acima dos da Cheia (`TEETH.drop`): toasted 70% (1–2), blade 50% (1–2), burner 1–3, commander 2–4, roller 3–5 e hopper 7–9.
+- O **Hopper** (no lugar do elite) solta presente, como o elite e o crusher.
+
+### Ajustes da Queimada (rodada "queimada 3")
+- **Mais vida:** Blade 45 → 80 e Burner 95 → 160 (morriam fácil demais mesmo sem upgrades).
+- **Commander é o elite da Queimada** (`QUEIMA_SWAP`): aparece no lugar do elite, com 360 de vida, solta presente e 7–9 dentes. O **Hopper** passou para o lugar do healer (sempre solta 2–4 dentes, sem presente).
+- **Braços do Commander:** cada sprite de braços tem os dois braços lado a lado; agora o de trás é desenhado atrás do corpo e o da frente no peito (`CMD_ARMS` / `cmdBody`), sem nada saindo pelas costas.
+- **Golpe da Blade:** o sprite do golpe foi desenhado virado para trás; agora os quadros do ataque são espelhados em volta da mão (`BLADE.hand`) e o corte vai para o lado em que ela olha.
+- **Morte do Roller:** ao morrer, ele incha (quadros `puff`) por ~0,6 s e estoura (só efeito, não machuca nada). Explodir pelo pavio continua igual.
