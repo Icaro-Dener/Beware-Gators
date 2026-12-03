@@ -1036,6 +1036,43 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
 - **Banco:** as descobertas ficam no navegador (`gs_jp_seen`, `gs_jp_new`, `gs_jp_push`) e sobem para a tabela `discoveries` do Supabase, pelo mesmo token do ranking (não precisa de apelido). Ao abrir o jogo, `get_discoveries` traz o que o banco já tem; o que não subiu (sem conexão) tenta de novo depois.
 - Para ligar no banco: rode `supabase/jacarepedia.sql` no SQL Editor do projeto (tabela trancada com RLS; o jogo só usa as funções `discover` e `get_discoveries`, que validam o token e os ids e limitam 200 jacarés por jogador). Enquanto não rodar, tudo funciona só no navegador.
 
+## Anaconda: chefão final da Cheia (wave 41)
+
+- **Onde aparece:** na wave 41 (a interna 44), a última do cenário 2. Ela entra no lugar da Cuca nesse cenário; a Cuca continua fechando o cenário 1. Na pausa antes e durante a luta toca a música de chefão da Cheia (`nilo-bossfight.mp3`). O painel dev tem o botão "bossfight (Anaconda)".
+- **Corpo em partes:** cabeça + 4 partes grandes + 4 pequenas + cauda (`sprites/boss/anaconda/`, recortadas de `folha.gif`). A cabeça deixa um rastro e cada parte segue esse rastro, então as curvas saem fluidas. Cada parte troca de sprite pelo ângulo do corpo, entre as 4 orientações da folha (deitada, em pé e as duas diagonais). A cabeça tem 4 vistas (cima, baixo, esquerda, direita) e a cauda aponta em 8 direções.
+- **Como se destrói:** cabeça e cauda são blindadas e os tiros batem e voltam. Só as 8 partes do corpo levam dano; o corpo a corpo tira 25% a mais. A barra do chefão é a soma das partes, cada parte mostra uma barrinha própria quando leva dano e pisca vermelho quando está quase quebrando. Cada parte destruída explode, solta munição e o corpo encolhe para fechar o buraco. Sem partes, ela morre e o jogo segue para o próximo cenário.
+- **Comportamento:** sempre vai para a casa, enrola em volta dela e esmaga a cada 0,8 s. O esmagamento fica mais forte quanto mais tempo ela fica enrolada (até 1,8x em 8 s) e depende de quantas partes estão em volta da casa. Ao perder uma parte ela recua e depois volta, às vezes pelo outro lado. Se você ficar na frente da cabeça, ela dá um bote que empurra e atordoa. O corpo é sólido e empurra o jogador. Abaixo de metade da vida fica FURIOSA (20% mais rápida e mais forte).
+- **Números:** os ajustes ficam em `ANA` no `index.html` (vida das partes, velocidades, esmagamento, bote).
+- **Corpo liso e maior:** o corte vermelho nas pontas das partes foi pintado com a cor do corpo (`parte-grande-lisa-N.png`, `parte-pequena-lisa-N.png`), então o corpo parece um tubo contínuo. As partes também ficaram um pouco mais próximas umas das outras. A anaconda passou da escala 5 para 6 (20% maior), e a volta em torno da casa abriu junto para o corpo não atravessar a parede.
+
 ### Efeitos dos buffs do Commander (rodada "buffs")
 - Jacaré buffado pelo Commander mostra dois ícones em cima da cabeça (`commander effect.png`, recortados em `sprites/inimigos/queimada/commander-buff-*.png`): **+** = mais dano e **seta para cima** = ataque mais rápido. Piscam amarelo/vermelho e balançam de leve (`CMD_BUFF`, desenhados em `drawEnemyStatus`).
 - Sobem acima da caveira do veneno quando as duas aparecem e acompanham o pulo do Hopper. Saíram as partículas vermelhas que marcavam o buff antes.
+
+## Cartas por personagem, relíquias novas e fim do Catador de Cartucho
+
+- **Saiu:** a carta "Catador de Cartucho" (mais balas nas caixas e mais chance de cair caixa) não aparece mais.
+- **Cartas do personagem:** cada personagem tem 3 cartas que só aparecem para ele (campo `char` em `UPGRADES`). As de regra única entram como épicas, igual às outras cartas de regra.
+  - **Billy:** Pulmão de Fazendeiro (rugido recarrega 15% mais rápido, até 3x), Berro do Velho (+25% de área e +0,5 s de atordoamento, até 2x) e Grito de Guerra (o rugido dá 2x o dano do golpe em quem atordoa).
+  - **Ricky:** Reflexo Felino (esquiva recarrega 15% mais rápido, até 3x), Rolamento Cortante (a esquiva corta quem atravessa com 75% do golpe) e Adrenalina (+25% de dano por 2 s depois de esquivar, até 2x).
+  - **Tony:** Fera Insaciável (transformação +5 s, até 2x), Sangue Quente (a fera volta 1 wave mais cedo, até 2x) e Garras Afiadas (garras e esmagada +20% de dano, até 3x).
+- **9 relíquias novas no Bill (35 a 100 dentes):**
+  - Ferradura (35): +5% de crítico.
+  - Cantil (40): cura 5% da casa no começo de cada wave.
+  - Chapéu de Palha (45): +8% de velocidade.
+  - Espora (50): +25% de fôlego.
+  - Gatilho de Latão (60): +10% de cadência.
+  - Colar de Presas (70): +20% de dano corpo a corpo.
+  - Garrafa de Cachaça (80): quem está pegando fogo leva +20% de dano.
+  - Crânio de Jacaré (90): +20% de dano em chefões.
+  - Estrela de Xerife (100): +10% de dano em tudo e +10% de dentes.
+  - Os ícones são provisórios, em pixel art no código (`RELIC_PIX`).
+
+## Ícones das cartas de personagem e novo nome do Billy
+
+- As 9 cartas exclusivas de personagem ganharam ícones próprios (`sprites/interface/icones-personagens.png`, grade 3x3 de 32x32):
+  - Frank: dano do rugido (`bRoarDmg`), alcance do rugido (`bRoarWide`), recarga do rugido (`bRoarCd`).
+  - Ricky: corte na esquiva (`rDodgeCut`), adrenalina (`rAdren`), recarga da esquiva (`rDodgeCd`).
+  - Tony: duração da fera (`tBeastDur`), recarga da fera (`tBeastCd`), garras (`tClaw`).
+- Entram pelo `ICON_OVERRIDE`, então aparecem em todo lugar que já mostra ícone de carta (escolha de cartas, pausa, lista de upgrades).
+- O personagem verde passou a se chamar **FRANK GATOR** na tela. O id interno continua `billy`, então saves, placar e lógica não mudam.
