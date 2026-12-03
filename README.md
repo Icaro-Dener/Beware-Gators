@@ -134,7 +134,7 @@ No começo da partida aparece a dica **SHIFT correr · BOTÃO DIREITO (golpe) ·
     - **Por categoria**, cada uma com a cor do fundo do ícone (a carta inteira fica nessa cor):
       - **AZUL = ARMAS**: Chumbo Grosso (+10% de dano das armas de fogo), Calibre Amplificado (+10% de tamanho dos projéteis), Espoleta Premium (+2 projéteis), Recarga Rápida (−8% de tempo de recarga por nível, no máximo −45%; a escopeta leva 0,2 s para começar a recarregar, então recarregar 1 cartucho e atirar não compensa).
       - **VERMELHO = MELEE**: Lâmina Afiada (+15% de dano corpo a corpo), Golpe Rápido (−10% de recarga da faca), Aumento Cortante (+10% de alcance), Coice Brutal (+10% de empurrão).
-      - **VERDE = RECURSO**: Tábuas Extras (+15% de vida máxima da casa), Médico de Campo (+5% de cura nos kits: 12% → 17%...), Catador de Cartucho (+5% de balas nas caixas e +5% de chance de cair caixa), Farpas na Porta (quem morde a casa leva 8).
+      - **VERDE = RECURSO**: Tábuas Extras (+10% de vida máxima da casa, até 5 vezes), Médico de Campo (+5% de cura nos kits: 12% → 17%...), Catador de Cartucho (+5% de balas nas caixas e +5% de chance de cair caixa), Farpas na Porta (quem morde a casa leva 8).
       - **AMARELO = EXTRAS**: Galope Apressado (+15% de velocidade), Fôlego Rústico (+30% de fôlego), Arrancador (+6% de dentes), Mestre dos Chapéus (ao pegar um chapéu, +10% por nível em dano, cadência, recargas, crítico, velocidade e faca por 3 s, com brilho dourado).
       - **ROXO = ÉPICO** (podem ser pegas mais de uma vez): a partir da wave 2, cada tela de cartas tem 15% de chance de virar uma **tela rara**: as três cartas viram épicas (ou evoluções), nunca misturadas com cartas comuns; com poucas épicas disponíveis elas podem repetir ("UPGRADE ÉPICO À VISTA!"). **Olhar Sanguinário** (+1% de vampirismo, máx. 10: cada abate cura a casa; 1 nível = 0,24 de vida por abate com a casa de 200, **no máximo 0,6 de vida por segundo por nível** (guarda até 2 s de cura), então não segura a casa sozinho), **Olhar Tóxico** (+1,4% de veneno: os tiros envenenam por 3 s (o inimigo fica **roxo**, com poucas bolhas), tirando 1,4% da vida máxima do alvo por segundo, contando no máximo 400 de vida), **Olhar Voraz** (+10% de crítico), **Disparo Congelante** (+20% de chance por carta, até 3, do tiro deixar o inimigo lento por 2,2 s; não pega no chefão), **Tiro Quente** (+20% de chance por carta, até 3, do tiro pôr fogo) e **Sangue Tóxico** (precisa do Olhar Tóxico: inimigo envenenado deixa uma poça de veneno por 4 s; +25% de tamanho por carta, até 3). **Disparo Congelante e Tiro Quente não se misturam**: tendo um, o outro não aparece mais.
   - **MONTANDO UMA BUILD**
@@ -1113,7 +1113,7 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
 | Pote de Mel | curativos da casa curam +50% |
 | Vidro de Pimenta | pimenta, café e relógio dos presentes duram +50% |
 | Pena de Urubu | +50% de chance de presente e +1 presente por wave |
-| Tábuas de Ipê | +20% de vida máxima da casa |
+| Tábuas de Ipê | +10% de vida máxima da casa |
 | Polvarinho | recarrega 15% mais rápido |
 
 ## Sprites das relíquias, Cuca, Uzi e Jacarepédia
@@ -1151,3 +1151,125 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
 - Quando a caçada ou a maldição dá uma relíquia, aparece um aviso com o ícone grande, o nome e a descrição curta. Ele espera a tela voltar ao jogo (depois das cartas, fora da cabana e da loja) e some em 4 s.
 - Rolamento Cortante (Ricky): durante a esquiva ele segura a katana, que gira junto com o rolamento.
 - Preços finais na loja (já com os +20% do Bill): o segundo upgrade da Uzi custa 150 e o nível 1 do Cercado custa 75.
+
+## Balanço: resistência, preços das armas, vampirismo e vida da casa
+
+- Resistência a dano dos inimigos comuns por cenário: Cheia 20%, Queimada 40%, Místico 60%, Assombrado 80% (`RES`). Chefões não têm.
+- Escopeta e revólveres usam a mesma tabela de preços da Uzi. Na loja, com os +20% do Bill, os 6 níveis custam 50, 95, 150, 240, 335 e 720. Essas três armas não levam mais o +50% do último nível. As armas novas (rifle, besta etc.) continuam com os preços delas.
+- Vampirismo (Olhar Sanguinário): no máximo 5 níveis (antes 10). Cada abate cura 0,08 (antes 0,12) e a reserva enche 0,35/s por nível (antes 0,6). Abate de chefão cura 5x (antes 10x). Os valores ficam em `VAMP`.
+- Vida máxima da casa:
+  - Tábuas Extras: +10% por carta (antes +15%), até 5 cartas.
+  - Fortaleza (super): +20% (antes +30%).
+  - Tag Fortaleza: +10% no nível 2 (antes +20%) e +20% no nível 10 (antes +40%).
+  - Tábuas de Ipê: +10% (antes +20%).
+
+## Rework das tags
+
+- Os bônus de tag agora sobem de forma gradual: 2, 4, 7 e 11 pontos (`TAG_AT`).
+- Cada tag tem 10 fontes (cartas, supers, evoluções e relíquias). Rajada e precisão continuam com 3.
+  - **Chumbo:** Chumbo Grosso, Calibre Amplificado, Espoleta Premium, Recarga Rápida, Cano Serrado, Fúria do Pântano, Cinturão de Balas, Bandoleira, Gatilho de Latão, Polvarinho.
+  - **Lâmina:** Lâmina Afiada, Golpe Rápido, Aumento Cortante, Corte Duplo, Terremoto, Faca Giratória, Redemoinho, Luva de Couro, Cauda Longa, Colar de Presas.
+  - **Fortaleza:** Tábuas Extras, Médico de Campo, Farpas na Porta, Olhar Sanguinário, Fortaleza, Prego Torto, Sino da Varanda, Cantil, Pote de Mel, Tábuas de Ipê.
+  - **Ganância:** Arrancador, Caçador de Recompensa, Agiota, Boca de Ouro, Sorte Grande, Dente da Sorte, Cofrinho, Estrela de Xerife, Pena de Garça, Pena de Urubu.
+  - **Veneno:** Dardo Envenenado, Peçonha Concentrada, Sangria, Olhar Tóxico, Sangue Tóxico, Praga, Pântano Podre, Frasco de Peçonha, Totem de Osso, Sapo Seco.
+  - **Fogo:** Brasa Viva, Fósforo, Chumbo Quente, Inferno, Napalm, Isqueiro Velho, Garrafa de Cachaça, Vidro de Pimenta, Lampião, Carvão em Brasa.
+  - **Gelo:** Frio de Rachar, Bala Fria, Estilhaço de Gelo, Disparo Congelante, Nevasca, Zero Absoluto, Pedra de Gelo, Relógio de Bolso, Moringa Gelada, Presa de Gelo.
+  - **Explosão:** Pavio Curto, Chumbo Explosivo, Dinamite Pura, Cartucho Explosivo, Jacaré-Bomba, Napalm, Bombardeio, Saco de Pólvora, Barril de Pólvora, Estopim.
+- Tags removidas: Farpas e Sangria ficaram só com uma tag cada. Rolamento Cortante, Garras Afiadas, Olhar Voraz e Mira Letal perderam a tag. A Fúria do Pântano ficou só com chumbo. A Mola de Carroça ficou sem tag, o Relógio de Bolso foi para gelo e a Estrela de Xerife para ganância.
+- Disparo Congelante e Chumbo Quente podem vir juntos.
+- Cartas novas:
+  - Dardo Envenenado (veneno): chance de o tiro envenenar.
+  - Peçonha Concentrada (veneno): +25% de dano do veneno por nível.
+  - Bala Fria (gelo): chance de o tiro deixar lento.
+  - Estilhaço de Gelo (gelo): inimigo lento que morre deixa os vizinhos lentos.
+  - Fósforo (fogo): chance de o tiro queimar.
+  - Chumbo Explosivo (explosão): chance de o tiro explodir.
+  - Dinamite Pura (explosão): +20% de dano das explosões por nível.
+  - Caçador de Recompensa (ganância): elites, tanques e chefões dão +50% de dentes.
+  - Agiota (ganância): no fim da wave rende 5% dos dentes (até 10 por carta).
+- Supers novos: Praga (veneno dobra de duração e pega nos chefões), Nevasca (a cada 10 s deixa todos lentos por 3 s) e Inferno (fogo 50% mais forte e quem morre queimando deixa fogo no chão).
+- Evoluções novas: Zero Absoluto (tiro em inimigo lento pode congelar; congelado leva +30%), Bombardeio (a cada 5 s explode o jacaré mais perto da casa) e Sorte Grande (4% de chance de cair um dente de ouro de 25).
+- Relíquias novas: Sapo Seco, Moringa Gelada, Presa de Gelo, Carvão em Brasa, Barril de Pólvora e Estopim.
+- Nas cartas o chip mostra "+1 TAG" com a contagem (ex.: 6/7) e embaixo o próximo bônus: "LIGA: ..." quando a carta liga o bônus, ou "faltam X: ...".
+- No HUD de sinergias aparece a contagem n/próximo. Com o TAB aberto, um quadro abaixo lista os 4 bônus de cada tag: ✓ ligado e › o próximo.
+- Os ícones das cartas novas reaproveitam ícones parecidos (`ICON_ALIAS`) até ganharem sprites próprios.
+
+## Menu novo, patch notes, cadeado na loja e cartas de poder
+
+- Menu:
+  - JOGAR fica em destaque (verde com borda dourada). Embaixo vêm História, Jacarepédia e Treinamento, e por último uma fileira com Patch notes e Opções.
+  - Cada botão tem um ícone, uma legenda curta e a tecla de atalho no canto (2, H, J, 1, N, C).
+  - As setas (ou WASD) escolhem o botão e ENTER entra.
+- Patch notes (`PATCH_NOTES`, `GAME_VERSION`):
+  - Mostra a versão atual (v0.38) e o que entrou em cada versão.
+  - Abre por cima do menu, no mesmo quadro do ranking.
+  - O botão ganha o selo NOVO! até o jogador abrir a versão nova (guardado em `gs_patch`).
+  - A cada versão: subir `GAME_VERSION` e pôr a entrada nova no topo de `PATCH_NOTES`.
+- Cartas:
+  - O chip da tag mostra só "+1 TAG", sem a contagem e sem o texto do bônus. Ele ainda acende quando a carta liga um bônus.
+  - As cartas de poder do personagem (as que têm `char`) usam a cor e o fundo dele, com o rótulo "PODER · NOME". O inventário e o HUD também usam essa cor.
+- Loja: trancar relíquia agora é grátis. É um cadeado no canto superior direito do card da relíquia. Um clique tranca e outro destranca, e continua sendo uma relíquia trancada por vez.
+
+## Sprites novos, menu de madeira e cartas retiradas
+
+- Ícones das cartas:
+  - Folha nova `sprites/interface/icones-cartas-v3.png` (3 x 17 quadros, agrupados por tag), na ordem de `UPG_ICON_A`.
+  - Folha nova das armas `sprites/interface/upgrades-armas-v2.png` (3 x 11), na ordem de `UPG_ICON_B`. Ela inclui Sangria, Corte Duplo e Terremoto refeitos.
+  - As duas folhas têm prioridade sobre as antigas. `ICON_ALIAS` ficou vazio: todas as cartas novas têm sprite próprio.
+  - Quadros vazios na folha nova: 15 (fundo roxo), 21 (fundo laranja), 26 e 44.
+- Relíquias das tags (Sapo Seco, Moringa Gelada, Presa de Gelo, Carvão em Brasa, Barril de Pólvora e Estopim) usam `sprites/interface/icones-reliquias-2.png` (3 x 2 de 16 px) no lugar da pixel art do código.
+- Galope Apressado (`moveSpd`) e Fôlego Rústico (`stamina`) saíram do jogo e foram para `RETIRED_UPGRADES`.
+- Cartas épicas, supers e evoluções de personagem mantêm a cor da categoria (o épico continua roxo). Só as comuns usam a cor do personagem.
+- Menu:
+  - Placa de madeira com pregos nos cantos, uma tábua por botão e o JOGAR maior, com borda dourada.
+  - Saíram as legendas e as teclas de atalho da tela. Os atalhos e as setas continuam funcionando.
+  - O quadro do ranking também virou madeira.
+
+## Patch notes em gavetas, transições do menu e cores das cartas de elemento
+
+- Patch notes:
+  - Cada versão é uma gaveta (`<details>`) que abre e fecha com um clique. Só a atual vem aberta, com o selo ATUAL.
+  - O quadro desce ao abrir.
+  - Os itens ficaram mais curtos.
+- Transições do menu (`MENU_TR`, `menuGo`): a tábua clicada afunda e cada botão tem a sua transição.
+  - JOGAR: um círculo fecha no botão e abre no jogo.
+  - História: persianas cor de sépia.
+  - Jacarepédia: cortina verde na diagonal.
+  - Treinamento: tábuas caindo de cima.
+  - Opções: a tela escurece um pouco.
+  - Patch notes: só o aperto, e a gaveta desce.
+  - Durante a transição o menu ignora cliques e teclas. Os atalhos também passam pela transição.
+- Ganância: o chapéu agora é o ícone do Agiota e o pergaminho o do Caçador de Recompensa.
+- Cartas comuns de veneno, gelo, fogo e explosão usam a cor da tag (`cardElem`) e um fundo escuro dela, no lugar do azul das armas. Épicos, supers, evoluções e cartas de personagem não mudam.
+
+## Abertura com CONTINUAR, ordem do menu, Jacarepédia e SFX variados
+
+- Abertura (`boot`):
+  - Ao carregar a página aparece o logo no meio, sobre o cenário escurecido.
+  - Embaixo vêm uma barrinha fina e "carregando o pântano...", enquanto o jogo busca o ranking e as descobertas da Jacarepédia no banco e termina de carregar as imagens.
+  - Pronto (ou depois de 8 s sem conexão), entra a tábua **CONTINUAR**. Ela pulsa, tem setas piscando dos lados e a dica "clique para entrar com som".
+  - O clique (ou qualquer tecla) libera o áudio, então a música do menu entra junto. A abertura some em fade por cima do menu.
+- Ordem do menu: Jogar, Treinamento, História, Jacarepédia e, embaixo, Patch notes e Opções.
+- Jacarepédia: saiu a cortina diagonal, que não funcionava porque a Jacarepédia tira fotos do cenário ao abrir. Agora o botão só afunda e o livro sobe de baixo da tela (0,4 s), com o fundo escurecendo junto.
+- SFX: cada som sai com um tom (±10%) e um volume um pouco diferentes a cada vez, para não repetir igual.
+- O ranking do menu encolhe as linhas quando a tela é baixa, para não encostar na placa dos botões. Os nomes dos botões pequenos encolhem para caber.
+
+## Correção: Jacarepédia travando o jogo, CONTINUAR mais calmo e sons
+
+- Jacarepédia travava a página ("Página sem resposta"):
+  - Ao abrir, ela chama `render()` para fotografar os cenários (`jpHabitats`). Esse `render()` também desenhava a transição do menu, que ainda estava no fim e chamava `openJpedia` de novo, sem parar.
+  - Agora a transição não roda durante a foto (`jp.shot`) e muda de fase antes de executar a ação.
+- CONTINUAR: sem a dica "clique para entrar com som", com pulso e setas bem mais sutis.
+- Seleção de personagem: o botão diz só "COMEÇAR" (sem [ENTER]) e a dica "← → troca de personagem" saiu. A tecla ENTER continua funcionando.
+- Som duplo ao abrir História, Jacarepédia, Opções e Patch notes: o clique no botão não toca mais o próprio som, só o da tela que abre. Jogar e Treinamento mantêm o som do clique.
+
+## Resistência dos chefões e elites, sons do menu mais suaves
+
+- Dano recebido (`BOSS_RES`, multiplica junto com a resistência do cenário em `enemyRes`):
+  - Crocodilo do Nilo: -25%. Vale para tiro, golpe, fogo, veneno, explosão e o dano do QTE. Soma com o couro grosso que ele já ganha.
+  - Anaconda: -35%, em todas as partes do corpo.
+  - Elites: -8%. Vale para o elite e as trocas dele na Cheia (crusher) e na Queimada (commander), além da resistência do cenário.
+- Sons do menu:
+  - O hover agora é um toque de madeira bem baixinho (antes era um bip quadrado agudo) e não repete tão rápido.
+  - O clique virou um "toc" macio (antes eram dois bips fortes).
+  - Os dois continuam variando o tom a cada vez.
