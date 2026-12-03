@@ -1076,3 +1076,9 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
   - Tony: duração da fera (`tBeastDur`), recarga da fera (`tBeastCd`), garras (`tClaw`).
 - Entram pelo `ICON_OVERRIDE`, então aparecem em todo lugar que já mostra ícone de carta (escolha de cartas, pausa, lista de upgrades).
 - O personagem verde passou a se chamar **FRANK GATOR** na tela. O id interno continua `billy`, então saves, placar e lógica não mudam.
+
+## Menu com os lados trocados
+
+- As opções (Jogar, História, Jacarepédia, Treinamento, Configurações) e o ranking agora ficam do lado esquerdo.
+- O jacaré e o logo "Beware Gators!" foram para a direita; o jacaré é desenhado espelhado, olhando para os botões.
+- No hover, o botão desliza para a direita (antes ia para a esquerda).

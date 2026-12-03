@@ -6823,10 +6823,10 @@ function drawFps() {
 
 // botões do menu (em coordenadas de tela)
 function menuButtons() {
-  // canto inferior direito
+  // canto inferior esquerdo
   const W = canvas.width, H = canvas.height;
   const w = Math.max(220, Math.min(300, W * 0.26)), h = Math.max(48, Math.min(62, H * 0.085)), gap = 10;
-  const x = W - w - Math.max(16, W * 0.025), y1 = H - h - Math.max(16, H * 0.035);
+  const x = Math.max(16, W * 0.025), y1 = H - h - Math.max(16, H * 0.035);
   return [
     { id: 'rogue',    label: 'JOGAR',         sub: '', x, y: y1 - (h + gap) * 4, w, h },
     { id: 'story',    label: 'HISTÓRIA',      sub: '', x, y: y1 - (h + gap) * 3, w, h },
@@ -12763,24 +12763,26 @@ function drawMenu() {
   // escala inteira: a cabeça ocupa ~40% da largura (limitada pela altura em telas estreitas)
   const S = Math.max(5, Math.round(Math.min(W / 38, H / 19)));
   const bob = Math.sin(clock * 1.6) * S * 0.25;
+  ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1);       // jacaré espelhado: fica na direita, olhando para os botões
   drawTitleGator(S, Math.min(W * 0.42, PLAYER_SPR.w * S * 0.72), H * 0.23 + bob, -0.05);
-  // logo embaixo à esquerda, por cima do jacaré
+  ctx.restore();
+  // logo embaixo à direita, por cima do jacaré
   if (titleImg.complete) {
     const L = Math.max(2, Math.floor(Math.min(W * 0.46, H * 0.62 * 2.7) / titleImg.width));
     const lw = titleImg.width * L, lh = titleImg.height * L;
-    const lx = Math.round(W * 0.04), ly = Math.round(H - lh - H * 0.04 + Math.sin(clock * 2) * L * 0.5);
+    const lx = Math.round(W - lw - W * 0.04), ly = Math.round(H - lh - H * 0.04 + Math.sin(clock * 2) * L * 0.5);
     ctx.globalAlpha = 0.5; ctx.drawImage(tintOf(titleImg, '#000000'), lx + L * 2, ly + L * 3, lw, lh); ctx.globalAlpha = 1;   // sombra (sem ctx.filter: lento no Firefox)
     ctx.drawImage(titleImg, lx, ly, lw, lh);
   }
-  // botões no canto inferior direito, sobre uma placa escura
+  // botões no canto inferior esquerdo, sobre uma placa escura
   const bs = menuButtons(), pad = 8;
   const lastB = bs[bs.length - 1], px = bs[0].x - pad, py = bs[0].y - pad, pw = bs[0].w + pad * 2, ph = lastB.y + lastB.h - bs[0].y + pad * 2;
   ctx.fillStyle = 'rgba(10,16,10,.82)'; ctx.fillRect(px, py, pw, ph);
   ctx.textAlign = 'center';
-  {                                                   // hover: o botão desliza para a esquerda, clareia e ganha uma seta
+  {                                                   // hover: o botão desliza para a direita, clareia e ganha uma seta
     const hv = hoveredButton(); menuHov.k = menuHov.k || {};
     for (const b of bs) { const t = b === hv ? 1 : 0; menuHov.k[b.id] = (menuHov.k[b.id] || 0) + (t - (menuHov.k[b.id] || 0)) * 0.3; }
-    const moved = bs.map(b => ({ ...b, x: b.x - 14 * menuHov.k[b.id] }));
+    const moved = bs.map(b => ({ ...b, x: b.x + 14 * menuHov.k[b.id] }));
     drawButtons(moved, moved.find(b => b.id === (hv && hv.id)));
     const jb = moved.find(b => b.id === 'jpedia'); if (jb && jpAnyNew()) jpNovo(jb.x + jb.w - 34, jb.y + 6, 18);   // jacaré novo descoberto
     for (const b of moved) { const k = menuHov.k[b.id]; if (k < 0.05) continue;
@@ -12790,7 +12792,7 @@ function drawMenu() {
   ctx.textAlign = 'left';
   drawMenuRanking();
 }
-// ranking no canto superior direito do menu (top 10, atualiza a cada minuto)
+// ranking no canto superior esquerdo do menu (em cima dos botões) (top 10, atualiza a cada minuto)
 const lbMenu = { rows: null, err: false, t: -999, loading: false };
 function drawMenuRanking() {
   if (!lbMenu.loading && performance.now() - lbMenu.t > (lbMenu.rows && lbMenu.rows.length ? 60000 : 8000)) {   // vazio ou sem conexão: tenta de novo logo
@@ -12798,7 +12800,7 @@ function drawMenuRanking() {
     sbRpc('get_leaderboard', { p_limit: 10 }).then(r => { lbMenu.rows = r || []; lbMenu.err = false; }).catch(() => { lbMenu.err = true; })
       .finally(() => { lbMenu.loading = false; lbMenu.t = performance.now(); });
   }
-  const W = canvas.width, w = Math.max(240, Math.min(330, W * 0.27)), x = W - w - Math.max(16, W * 0.025), y = Math.max(16, canvas.height * 0.03), rh = 22;
+  const W = canvas.width, w = Math.max(240, Math.min(330, W * 0.27)), x = Math.max(16, W * 0.025), y = Math.max(16, canvas.height * 0.03), rh = 22;
   const rows = lbMenu.rows || [], n = Math.max(1, rows.length), h = 58 + n * rh;
   ctx.fillStyle = 'rgba(10,16,10,.82)'; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = 'rgba(233,196,106,.6)'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
