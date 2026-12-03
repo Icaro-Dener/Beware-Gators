@@ -251,10 +251,10 @@ const START_BUFFS = [
 ];
 // PERSONAGENS: no lugar do loadout. Cada um tem arma, corpo a corpo, habilidade e as armas que pode desbloquear na loja
 const CHARS = [
-  { id: 'billy', col: '#5ccf5c', bg: '#14261a', bg2: '#2c5a2a', name: 'FRANK GATOR', gun: 'shotgun', melee: 'faca', skill: 'roar', guns: ['rifle', 'tommy', 'minigun'],
+  { id: 'billy', col: '#5ccf5c', bg: '#14261a', bg2: '#2c5a2a', name: 'FRANK JARÉ', gun: 'shotgun', melee: 'faca', skill: 'roar', guns: ['rifle', 'tommy', 'minigun'],
     quote: 'Criado no meio do pântano. Grita mais alto que os jacarés.', billCall: 'garoto', skillName: 'Rugido Atordoante',
     skillLines: ['ruge parado e {all|atordoa}', 'os jacarés em volta por 2 s', 'recarga de 45 a 60 s'] },
-  { id: 'ricky', speed: 1.12, stam: 1.35, col: '#4aa3ff', bg: '#121c30', bg2: '#22457a', name: 'RICKY GAV', gun: 'uzi', melee: 'katana', skill: 'dodge', guns: ['besta', 'alien'],
+  { id: 'ricky', speed: 1.12, stam: 1.35, col: '#4aa3ff', bg: '#121c30', bg2: '#22457a', name: 'RICKY GAVI', gun: 'uzi', melee: 'katana', skill: 'dodge', guns: ['besta', 'alien'],
     quote: 'Fino, rápido e azul. Some antes da mordida chegar.', billCall: 'rapaz', skillName: 'Esquiva Eficaz',
     skillLines: ['avança rápido {all|sem levar dano}', 'raspar num jacaré corta', 'a recarga pela metade'] },
   { id: 'tony', speed: 0.86, stam: 0.7, col: '#ff6b5b', bg: '#2a1414', bg2: '#6a2420', name: 'TONY CROC', gun: 'revolvers', melee: 'machado', meleeName: 'Machado de Bombeiro', skill: 'beast', guns: ['granada', 'magnum'],
@@ -282,7 +282,7 @@ const ROAR_IMGS = [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCA
 function playerRoar() {
   if (mode === 'menu' || gameOver || paused || curChar().skill !== 'roar' || load.on || intro.on || cut.on || shop.open || run.phase === 'cards' || trip.on) return;
   if (player.roarCd > 0 || player.roarT > 0 || player.held || player.swallowed || player.fly || nqte.on) { sfx.deny && sfx.deny(); return; }
-  player.roarCdMax = rand(...ROAR.cd) * Math.pow(0.85, lv.bRoarCd || 0); player.roarCd = player.roarCdMax;   // Pulmão de Fazendeiro player.roarPop = 1; player.roarT = ROAR.dur; tips.usedRoar = true;
+  player.roarCdMax = rand(...ROAR.cd) * Math.pow(0.85, lv.bRoarCd || 0) * (shop.lv.rlMirror ? 0.8 : 1); player.roarCd = player.roarCdMax; player.roarPop = 1; player.roarT = ROAR.dur; tips.usedRoar = true;   // Pulmão de Fazendeiro (a recarga)
   player.vx = player.vy = 0; player.meleeT = -1; mouse.down = false; sfx.roar(); cam.trauma = Math.min(1, cam.trauma + 0.45);
   for (let i = 0; i < 3; i++) particles.push({ x: player.x, y: player.y, vx: 0, vy: 0, life: 0.35 + i * 0.12, age: 0, size: 16, grow: ROAR.r * (1 + 0.25 * (lv.bRoarWide || 0)) * 2.4, color: 'ring', drag: 0 });
   let n = 0; const RR = ROAR.r * (1 + 0.25 * (lv.bRoarWide || 0)), rdmg = lv.bRoarDmg ? meleeDamage() * 2 : 0;   // Berro do Velho / Grito de Guerra
@@ -306,7 +306,7 @@ function playerDodge() {
   let dx = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0), dy = (keys.has('s') ? 1 : 0) - (keys.has('w') ? 1 : 0);
   if (!dx && !dy) { dx = Math.cos(player.aim); dy = Math.sin(player.aim); }        // parado: esquiva para onde mira
   const l = Math.hypot(dx, dy) || 1; player.dodgeDx = dx / l; player.dodgeDy = dy / l;
-  player.dodgeT = DODGE.dur; player.dodgeCdMax = DODGE.cd * Math.pow(0.85, lv.rDodgeCd || 0); player.dodgeCd = player.dodgeCdMax; player.dodgeCut = [];   // Reflexo Felino player.dodgePerfect = false; player.skillPop = 1; tips.usedRoar = true;
+  player.dodgeT = DODGE.dur; player.dodgeCdMax = DODGE.cd * Math.pow(0.85, lv.rDodgeCd || 0) * (shop.lv.rlMirror ? 0.8 : 1); player.dodgeCd = player.dodgeCdMax; player.dodgeCut = []; player.dodgePerfect = false; player.skillPop = 1; tips.usedRoar = true;   // Reflexo Felino (a recarga)
   player.invuln = Math.max(player.invuln || 0, DODGE.dur + 0.08); player.meleeT = -1; mouse.down = false;
   if (Math.abs(player.dodgeDx) > 0.2) player.facing = player.dodgeDx > 0 ? 1 : -1;
   sfx.dash && sfx.dash(); sfx.swing && sfx.swing('katana');
@@ -339,6 +339,14 @@ function drawPlayerDodge() {                                    // esquivando: o
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.95; ctx.translate(px, feet - lift);
   if (side && player.dodgeDx > 0) ctx.scale(-1, 1);              // a folha rola para a esquerda
   ctx.drawImage(im, -16 * SCALE, -32 * SCALE, 32 * SCALE, 32 * SCALE); ctx.restore();
+  if (lv.rDodgeCut) {                                           // Rolamento Cortante: a katana na mão, girando junto com o rolamento
+    const f = meleeAnim()[0]; if (!f || !f.complete) return;
+    const dir = Math.atan2(player.dodgeDy, player.dodgeDx), spin = side ? k * Math.PI * 2 * (player.dodgeDx > 0 ? 1 : -1) : 0;
+    const a = dir + spin, ms = MELEE_SCALE * (GUN_SCALE_CHAR[curChar().id] || 1);
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(px, feet - lift - 16 * SCALE); ctx.rotate(a);
+    if (Math.cos(a) < 0) ctx.scale(1, -1);
+    ctx.drawImage(f, -MELEE_GRIP.x * ms, -MELEE_GRIP.y * ms, MELEE_W * ms, MELEE_H * ms); ctx.restore();
+  }
 }
 function drawDodgeGlyph(cx, cy, s, on) {
   const im = RICKY.dodge[1][1]; if (!im.complete || !im.width) return;
@@ -371,15 +379,16 @@ const BEAST_OUT = [['flashW', 0.12], ['st3', 0.35], ['st1', 0.45]];
 const beastOutStage = () => { let t = beastOut.t; for (const [n, d] of BEAST_OUT) { if (t < d) return [n, t / d]; t -= d; } return ['end', 1]; };
 const beastStage = () => { const L = BEAST_CUT[beastCut.long ? 'long' : 'short']; let t = beastCut.t; for (const [n, d] of L) { if (t < d) return [n, t / d, t]; t -= d; } return ['end', 1, 0]; };
 const beastCutLen = () => BEAST_CUT[beastCut.long ? 'long' : 'short'].reduce((a, q) => a + q[1], 0);
-const beastDur = () => BEAST.dur + 5 * (lv.tBeastDur || 0), beastCdW = () => Math.max(2, BEAST.cdWaves - (lv.tBeastCd || 0));   // Fera Insaciável / Sangue Quente
-const beastReady = () => !player.beast && dispWave(run.wave || 0) >= (run.beastNext || 0);
-const beastWavesLeft = () => Math.max(0, (run.beastNext || 0) - dispWave(run.wave || 0));
+const beastDur = () => BEAST.dur + 5 * (lv.tBeastDur || 0) + (shop.lv.rlMirror ? 5 : 0), beastCdW = () => Math.max(2, BEAST.cdWaves - (lv.tBeastCd || 0));   // Fera Insaciável / Sangue Quente
+const beastNextW = () => run.beastAt == null ? 0 : run.beastAt + beastCdW();   // wave em que a fera volta
+const beastReady = () => !player.beast && dispWave(run.wave || 0) >= beastNextW();
+const beastWavesLeft = () => Math.max(0, beastNextW() - dispWave(run.wave || 0));
 function playerBeast() {
   if (mode !== 'rogue' && mode !== 'test') return;
   if (gameOver || paused || load.on || intro.on || cut.on || shop.open || trip.on || beastCut.on) return;
   if (player.beast || player.held || player.swallowed || player.fly || nqte.on || (mode === 'rogue' && run.phase !== 'fight') || !beastReady()) { sfx.deny && sfx.deny(); return; }
   beastCut.on = true; beastCut.t = 0; beastCut.long = !run.beastSeen; run.beastSeen = true; beastCut.lastStage = null;
-  run.beastNext = dispWave(run.wave || 0) + beastCdW(); tips.usedRoar = true; player.skillPop = 1;
+  run.beastAt = dispWave(run.wave || 0); tips.usedRoar = true; player.skillPop = 1;
   mouse.down = false; player.meleeT = -1; player.reloading = false;
   if (beastCut.long) { sfx.threat && sfx.threat(); camFocus = { x: player.x, y: player.y - 30, zoom: 2.1, snap: true }; }
 }
@@ -674,6 +683,13 @@ const RELICS = [
   { id: 'rlCachaca',   name: 'GARRAFA DE CACHAÇA', tag: 'fogo',     price: 80,  quote: 'Pra beber não, pra jogar no fogo.',       effect: 'inimigos pegando fogo levam +20% de dano' },
   { id: 'rlSkull',     name: 'CRÂNIO DE JACARÉ',  tag: null,        price: 90,  quote: 'Do primeiro que eu peguei.',              effect: '+20% de dano em chefões' },
   { id: 'rlStar',      name: 'ESTRELA DE XERIFE', tag: null,        price: 100, quote: 'Agora a lei aqui é você.',                effect: '+10% de dano em tudo e +10% de dentes' },
+  { id: 'rlMirror',    name: 'ESPELHO DE BOLSO',  tag: null,        price: 60,  quote: 'Olha bem pra esse focinho. Confia nele.',  effect: 'o poder recarrega 20% mais rápido (a fera dura +5 s)' },
+  { id: 'rlFeather',   name: 'PENA DE GARÇA',     tag: 'ganancia',  price: 50,  quote: 'Leve que só. Dá pra trocar de ideia.',     effect: 'a primeira troca de cartas de cada escolha é grátis' },
+  { id: 'rlHoney',     name: 'POTE DE MEL',       tag: 'fortaleza', price: 45,  quote: 'Tapa até buraco de mordida.',              effect: 'os curativos da casa curam +50%' },
+  { id: 'rlPepperJar', name: 'VIDRO DE PIMENTA',  tag: 'fogo',      price: 50,  quote: 'Curtida no álcool desde o ano passado.',   effect: 'pimenta, café e relógio dos presentes duram +50%' },
+  { id: 'rlVulture',   name: 'PENA DE URUBU',     tag: 'ganancia',  price: 55,  quote: 'Urubu sabe onde tem coisa boa.',           effect: '+50% de chance de presente e +1 presente por wave' },
+  { id: 'rlPlanks',    name: 'TÁBUAS DE IPÊ',     tag: 'fortaleza', price: 70,  quote: 'Madeira de lei. Cupim chora.',             effect: '+20% de vida máxima da casa' },
+  { id: 'rlPowderHorn', name: 'POLVARINHO',       tag: 'chumbo',    price: 55,  quote: 'Chifre de boi cheio de pólvora seca.',     effect: 'recarrega 15% mais rápido' },
   { id: 'rlLantern',   name: 'LAMPIÃO',           tag: 'fogo',      price: 55, quote: 'Gás de pântano. Cuidado com a faísca.',   effect: 'a cada 5 tiros, um sai incendiário' },
 ];
 const relicCol = r => r.tag ? TAGS[r.tag].col : '#c39bd3';   // relíquia sem tag: lilás do Bill
@@ -691,6 +707,7 @@ function tagLv(t) {                                   // quantas "cartas" da tag
 }
 const syn = (t, n) => tagLv(t) >= TAGS[t].at[n - 1];   // bônus n (1 ou 2) da tag ligado?
 // ícones das tags: sprites/interface/icones-tags.png (5 x 2 quadros de 16 px, na ordem de TAGS)
+const RELIC_SHORT = { rlGlove: 'a faca empurra +25%', rlLighter: 'o fogo queima +25%', rlVial: 'veneno dura +1 s', rlIce: 'lentidão dura +1 s', rlPowder: 'explosões +20% maiores', rlNail: 'quem morde a casa se fere', rlTooth: '+15% de dentes', rlBandolier: '+6 de reserva de cartuchos', rlBoots: 'anda na água sem ficar lento', rlBell: 'casa mordida empurra jacarés', rlPiggy: 'rende dentes a cada wave', rlTotem: 'mortos deixam poça de veneno', rlSpring: 'o golpe dá um avanço', rlPocket: 'para o tempo 1 vez por wave', rlLongTail: 'o golpe pode atordoar', rlHorseshoe: '+5% de crítico', rlCanteen: 'cura a casa a cada wave', rlStrawHat: '+8% de velocidade', rlSpur: '+25% de fôlego', rlTrigger: '+10% de cadência', rlFangs: '+20% de dano corpo a corpo', rlCachaca: '+20% de dano em quem queima', rlSkull: '+20% de dano em chefões', rlStar: '+10% de dano e de dentes', rlMirror: 'o poder recarrega mais rápido', rlFeather: '1ª troca de cartas grátis', rlHoney: 'curativos curam +50%', rlPepperJar: 'presentes duram +50%', rlVulture: 'mais presentes', rlPlanks: '+20% de vida da casa', rlPowderHorn: 'recarrega 15% mais rápido', rlLantern: 'a cada 5 tiros, 1 de fogo' };   // descrição curta na lista da loja
 const TAG_ICONS = { chumbo: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA2klEQVR4nGNgoBAwogvwsUv/h7E//XzKSJIBfOzS/01cg8FsZXUVhpVTOgkawoRNc0CoN8Pdm3cYWmbNQ3ERThfwsUv/l9EwZpCQVUCRBLlCV0+doSYtCadLWJA5Lx4/QDEE5ApCgAnG+PDqCUHFeA1AdgUyIOQKRhgDFA48QuIMAmIyKAqe3DgL9j+u6GVBEXzHAFcEMghZc3hOOVgcGqj/YYYwojsJ3Sbk6MUWMyzoBhBKOOhhwoRPMQzcOHsEI3BhgGBaBwFYAIMActgQbQDMEBibmExGNAAAWfxl4X/GwfYAAAAASUVORK5CYII='), lamina: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAjElEQVR4nGNgGHJAWFj4PwjD+Eykat6y5xT5Nh8/f/c/CJDsAmE8NjNRopmgAcLCwv/r+5ahiImIiDC8ffuWkaABwlg0WxgoEecCYSTNpnoq+BzJwIRNc1BCPYZCkO3ozscwQBiqWVdPnSjNKAYIY9EMcz4uzSAAFsSmubEoCs7GpRnFAFwK8GmmCgAAOxxBdZP6NOcAAAAASUVORK5CYII='), fortaleza: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA/UlEQVR4nGNgGGjACGPwsUv/J0Xjp59PwXqZkAVVJxowCGSYgtkg2mefCYYYiI8MWJA5D7aADP0DZn+9+4dhZzvMkQixr3cZcRvArQzhivoYMKjrMjMcWQVRbBP2n+GmjwHD6+sQ+Q+7sYQBLBxATgS5BGQYyEYQgLEVfP4z3M6/APc/CDAyoAGQIayuhmA2SIO6LgvDzva/YP7v3edRNGN4AQaQNT7Y8pfBvZKZ4eblPwy3kZyO14DX11kZXl9HhMmRVSCSFZtSBpRohAFQoIH8LKr5G4WNDbBgEwSFPsh2kCtgLgHRRLtAFMlmmItwuQBrLGC3CwLQY2HgAQD1CWpLkLDJNwAAAABJRU5ErkJggg=='), ganancia: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAzUlEQVR4nM1SwQ3CMAx0sgHEjNCuUAZgB/gwBJN0h75gAHYoH96oiAnaqCMY2dDQEFIqEBL3Sey7XC6RAf4OxhiK9WOcAwuowEDY9alMAk73Rc1+KvsmVy6J9HMFkE5u3GnhpdR9N8gqJ4wCt16p4UvooFO1gBsCay1XZK1VXHN/nAGAHKYCgcpETDyyWQ0YHNLHfl3LQvVSDCUF43IcToCd8G6mZjtZvI+OGmQ9smpBzc/+Yb4AkROp90+AD/A0ZTJ93SeOGuUXcAY/wxUn91V7P875KQAAAABJRU5ErkJggg=='), veneno: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAj0lEQVR4nGNgGGjAiC4gLCz8H5+Gt2/fouhhQdeswWgAZqsLyIFpQxE9hvNvLoFpEGhgaPmPbAgjNgNgmrGBmx8eMdz4fwHuEiZ0BSDNG99vAmMYQOcjAyYGCgEjPi+AbPUX9MPpfAwD8IUDNs1YDcAXleiaqQIYKXUBCy6TQYEHS0Qw/xPtAmyuoIn/qQIAiqVN1RFi8E8AAAAASUVORK5CYII='), fogo: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAvklEQVR4nM1RwQ3DIAw0URcIZIa8Mk1X6AT9dI1MkBX66yZ9MQOEEaiOFmIIpN+chGxOvrMxRKeFUsqXOSLnge5IWIN5yXaNYh3sY6jmfyfQNxGK5LRx4+ITb60VhwYtyGufcj5Fx0l0QSHeub5zg/XpduLMIIP+FptZJON4x+G4UA1jT5JciGZ2GR/N2xNotxUXpsBw98QX2cUEJLadmSBC+BPHPXCIkkjLnCgsMn4ncjQov3FnEE1qfCk+Bz5GFljEpz4JmgAAAABJRU5ErkJggg=='), gelo: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAzUlEQVR4nMVSwQ3CMAx0KlQ+gU8yAWIC1mIBRmAAGKuMwAT0UeATJBrkhIustKl4ILAUXezEPp8Ton+bKh0YY7z027Yt3h0k8tKd99Q4f3hGRPyjRN35kAhEkbFCShZw5wvdltE/9kOSbRXRWpskzfJL6vQI6Dd1KoTExZVoryckaNE+JLDlsqSEKi/EDGCEHI5hDxztgBoXGJlJYh4rdqDXdRoe64Vhz2e7+0QH5t2FnANYMYfiM5KUQkT8pNDMHcxXNvj5j/z+V/65vQBLucWRHwDgEgAAAABJRU5ErkJggg=='), explosao: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABQElEQVR4nGNgGGjAiMyxlFf8D2Pf+vKJ4e3bt4zY5EDg+MP7YDkmZEGQJhVedoYt4Z8ZNgrKgjUdUTH4LywsDNbczcoPxjhdICws/B+kUTPoCZh/fZ0MmJ7J8YPhzuefGLZjuAAZCJU6M/i/fwxmp//gANsMchnIhciABavmIEEGBpEVDG/eMDAwnFQDi71b9x7iIo4fYJfCwocRm/P/7tFgYHa5ATcMpBkGfFbyogQwEzYXwDTCNIO8A8IgAPKKl6QoXB0TzHY1Hj5wYIGcCbL9dZY4WAGI/657L8Nr96cQrzEwoAQoE4iAOQcmAfLCrU9fUJwOMvRoDDeYDfICigGwqIFJgDSDXAMCoDCBRScoVkp/f0RJYIwwBijRgAwAeQVGgwAo6gq2iYBdhxz/OAEs1cHYIIORxUgCZGskBQAAj7+ZzJrROVwAAAAASUVORK5CYII='), rajada: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArklEQVR4nGNgoCUQFhb+D8L41DDh0/ymn5F8m/8vEoHbDnMJIdcgNJ9QRdEMMgzZQNI0n4DwcWlmQtb85oYLhgIR73cMb9++ZQRhbAYwwjW/eQMReRPBwHD3HFwjTB5dI0yOCdPKFQwMykYMb7YKoWgE8UGxgh4zLBgGYHEBzCvotqMAYVCAvQ7HCESiE9Lbt28ZRTT2YDoI6hWi0gADpekAxRByUyIuQ8gCxNgKAB7QhH1pfblfAAAAAElFTkSuQmCC'), precisao: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAr0lEQVR4nGNgGGjAiE1QWFj4Pzbxt2/fYqhnwaZ5o6AsgxofDwO3siJY7Ovd+wy3Pn1h8Gdg+I9uCCM2zf7vH2N1LkwOm0sYQJqPqBj8x+V8XGqYkBWAnI2uAd1AdDVMyByYn2Gar8trMjxy8kIJVGQ1GAagA5BiUAAiA3Q+Cy5JUEDJ7dsGthlroGEz4NanLyiS2DSiq2GkNBoZ0RUhJyQQgIUDOCFhSQMUJ+WBBwChjF+pxdcDBgAAAABJRU5ErkJggg==') };
 const tagNext = n => [2, 4, 10, 20].find(a => a > n) ?? null;
 const RETIRED_UPGRADES = ['ammoDrop', 'atkSpd', 'teethMag', 'ammoBox', 'meleeKb', 'coldBlood', 'heavyHand', 'hatMaster'];   // cartas antigas: ficam em 0
@@ -762,15 +779,15 @@ const vampirism     = () => 0.01 * Math.min(10, lv.vamp);
 // cada abate cura vampirismo x 12% da vida máx. da casa (1 nível = 0,24 de 200), mas no máximo 0,6 de vida/s por nível (reserva de 2 s)
 const VAMP = { kill: 0.12, rate: 0.6, bank: 2 };
 const poisonPct     = () => 0.014 * lv.poison * (syn('veneno', 3) ? 2 : 1);   // Veneno 10: dobro               // veneno: % da vida máx. do alvo por segundo, por 3 s
-const healPct       = () => ROGUE.rewardHeal + 0.05 * lv.medic;  // Médico de Campo: +5% por kit
+const healPct       = () => (ROGUE.rewardHeal + 0.05 * lv.medic) * (shop.lv.rlHoney ? 1.5 : 1);  // Médico de Campo: +5% por kit
 const shotCooldown  = () => SHOT.cooldown / atkMul();
 const sgShopUps = () => mode === 'rogue' ? Math.max(0, (shop.lv.shotgun || 0) - (run.gun === 'shotgun' ? 0 : 1)) : 0;   // níveis de melhoria comprados no Bill
 const pelletDamage  = () => PELLET_DAMAGE * dmgMul() * (1 + 0.12 * sgShopUps());   // cada melhoria da escopeta: +12% de dano
-const reloadShell   = () => RELOAD_SHELL * Math.max(0.55, Math.pow(0.92, lv.reload)) / hatMul() / coffeeK();   // Recarga Rápida: -8% por nível, no máximo -45%
-const houseMax      = () => HOUSE_HP * (1 + 0.15 * lv.houseHp) * (syn('fortaleza', 1) ? 1.2 : 1) * (syn('fortaleza', 3) ? 1.4 : 1) * (1 + 0.3 * lv.sFortress) * (lv.swampPact ? 0.5 : 1);
+const reloadShell   = () => RELOAD_SHELL / (shop.lv.rlPowderHorn ? 1.15 : 1) * Math.max(0.55, Math.pow(0.92, lv.reload)) / hatMul() / coffeeK();   // Recarga Rápida: -8% por nível, no máximo -45%
+const houseMax      = () => HOUSE_HP * (shop.lv.rlPlanks ? 1.2 : 1) * (1 + 0.15 * lv.houseHp) * (syn('fortaleza', 1) ? 1.2 : 1) * (syn('fortaleza', 3) ? 1.4 : 1) * (1 + 0.3 * lv.sFortress) * (lv.swampPact ? 0.5 : 1) * (1 - 0.15 * (run.cursedHp || 0));   // maldição da casa: -15% cada
 const meleeCooldown = () => MELEE_COOLDOWN * meleeKind().cd * Math.pow(0.9, lv.meleeCd) / hatMul() * (lv.heavyHand ? 1.5 : 1) * (lv.aQuake && run.melee === 'machado' ? 1.15 : 1) / coffeeK();
 const meleeDamage   = () => Math.round(adrenK() * (shop.lv.rlFangs ? 1.2 : 1) * (shop.lv.rlStar ? 1.1 : 1) * pepperK() * MELEE_DAMAGE * meleeKind().dmg * (1 + 0.15 * lv.meleeDmg) * hatMul() * (lv.heavyHand ? 2 : 1) * (lv.swampPact ? 1.4 : 1) * (syn('lamina', 4) ? 2 : 1) * (1 + 0.2 * (shop.lv.meleeUp || 0)));   // Lâmina 20: dobro; Amolar (loja): +20% por nível
-const teethMul      = () => (shop.lv.rlStar ? 1.1 : 1) * (1 + ADAPT.teeth * Math.max(0, run.adapt || 0)) * (1 + 0.05 * lv.teeth) * (syn('ganancia', 1) ? 1.2 : 1) * (shop.lv.rlTooth ? 1.15 : 1) * (syn('ganancia', 3) ? 1.5 : 1) * (syn('ganancia', 4) ? 2 : 1);   // Arrancador, Ganância 2, Dente da Sorte
+const teethMul      = () => (run.node === 'hunt' ? PACT.huntTeeth : run.node === 'calm' ? PACT.calmTeeth : 1) * (shop.lv.rlStar ? 1.1 : 1) * (1 + ADAPT.teeth * Math.max(0, run.adapt || 0)) * (1 + 0.05 * lv.teeth) * (syn('ganancia', 1) ? 1.2 : 1) * (shop.lv.rlTooth ? 1.15 : 1) * (syn('ganancia', 3) ? 1.5 : 1) * (syn('ganancia', 4) ? 2 : 1);   // Arrancador, Ganância 2, Dente da Sorte
 const moveMul       = () => (shop.lv.rlStrawHat ? 1.08 : 1) * (1 + 0.15 * lv.moveSpd) * hatMul() * (curChar().speed || 1);
 const bulletMul     = () => 1 + 0.1 * lv.bulletSz;
 // chumbo da escopeta: usa o sprite do tiro do revólver; com Calibre Maior a partir de +50% vira o sprite do tiro da uzi
@@ -868,7 +885,7 @@ function waveConfig(n) {
 
 // Casa (modo roguelike) — sprite 72x40
 const HOUSE_W = 86, HOUSE_H = 60;
-const HOUSE_SCALE = 5;
+const HOUSE_SCALE = 4;
 const HOUSE_HP = 200;            // vida base da casa
 const HOUSE_SOLID_TOP = 31;
 const HOUSE_DOOR_X = 19;        // px do sprite: porta à direita do centro      // px do sprite: acima disso é telhado (dá para passar "atrás")
@@ -1833,7 +1850,8 @@ const CUCA = { sc: 5, hp: 9000, tierHp: 0.5,
   ring: { verde: { rx: 900, ry: 560 }, roxa: { rx: 640, ry: 400 } },   // verde: ataca bem de longe; roxa: mais perto
   hopT: 0.42, hopLen: 140, hopH: 34, hopShake: 0.38, hopStunR: 210, hopStun: 1.2,
   stir: 2.4, cast: 3.2, volleys: 2, volleyAt: 0.7, volleyEvery: 1.0, openAt: 1.2, stun: 5, stunMul: 1.5,
-  pot: 750, potStun: 2.2, healers: 2, healerChance: 0.45,   // invoca healers (no máximo 2 vivos) quando mexe o caldeirão                                              // caldeirão: 800 de dano na hora da magia cancela o ataque
+  pot: 750, potUzi: 2.2, potStun: 2.2,   // potUzi: a uzi (dano baixo, muitas balas) machuca o caldeirão 2,2x
+  healers: 2, healerChance: 0.45,   // invoca healers (no máximo 2 vivos) quando mexe o caldeirão                                              // caldeirão: 800 de dano na hora da magia cancela o ataque
   rage: { stir: 1.1, cast: 2.4, hopT: 0.26, spd: 1.3 },                // 2ª fase: só roxo, sem escudo e bem mais rápida
   dmg: { p: 4, m: 6, g: 17 }, spd: { p: 330, m: 290, g: 200 }, r: { p: 16, m: 24, g: 36 }, push: 380, greenStun: 1.5,
   fire: { p: { spd: 400, turn: 2.4 }, m: { spd: 260, turn: 1.7 }, g: { spd: 160, turn: 1.2 }, at: [0.6, 1.1, 1.6], life: 4.5, stun: 2.4, house: { p: 16, m: 26, g: 42 } },
@@ -1887,7 +1905,7 @@ function cucaLand(e) {                                              // cada pulo
   const tr = trees.find(t => Math.abs(t.x - e.x) < 34 * S && Math.abs(t.baseY - feet) < 16 * S); if (tr) breakTree(tr, e.x, feet, 560);   // no máximo uma árvore por pouso
   let nt = 0; for (const t of tufts.slice()) if (nt < 3 && Math.abs(t.x - e.x) < 30 * S && Math.abs(t.y - feet) < 14 * S) { breakTuft(t, e.x, feet, 360); nt++; }
   for (const f of fences.slice()) if (Math.hypot(f.x - e.x, f.base - feet) < CUCA.hopStunR) damageFence(f, 9999, f.x, f.base);   // pouso: destrói a cerca em volta
-  if (!gameOver && !player.fly && Math.hypot(player.x - e.x, player.y - feet) < CUCA.hopStunR) cucaDaze({ x: e.x, y: feet }, 700, CUCA.hopStun);
+  if (!gameOver && !player.fly && !(player.dodgeT > 0) && Math.hypot(player.x - e.x, player.y - feet) < CUCA.hopStunR) cucaDaze({ x: e.x, y: feet }, 700, CUCA.hopStun);
 }
 function cucaDaze(src, force, dur) {                               // igual ao rabo do Açu: empurra e o jogador fica parado, tonto
   knockPlayer(src, force, 0); player.stunT = Math.max(player.stunT || 0, dur);
@@ -1993,7 +2011,7 @@ function updateCucaBalls(dt) {
     }
     b.x += b.vx * dt; b.y += b.vy * dt;
     const r = CUCA.r[b.size], R = houseRect();
-    if (!gameOver && !player.fly && b.target !== 'house' && Math.abs(player.x - b.x) < PLAYER_HITBOX.w * SCALE / 2 + r && Math.abs(player.y - b.y) < PLAYER_HITBOX.h * SCALE / 2 + r) {
+    if (!gameOver && !player.fly && !(player.dodgeT > 0) && b.target !== 'house' && Math.abs(player.x - b.x) < PLAYER_HITBOX.w * SCALE / 2 + r && Math.abs(player.y - b.y) < PLAYER_HITBOX.h * SCALE / 2 + r) {
       cucaBurst(b); cucaBalls.splice(i, 1);
       if (b.fire) {                                                // fogo pegou: jogador tonto um bom tempo, a Cuca ri e os outros fogos vão na casa
         cucaDaze(b, CUCA.push, CUCA.fire.stun);
@@ -3783,6 +3801,22 @@ const sfx = (() => {
       this._flame.g.gain.setTargetAtTime(on ? 0.3 : 0, t, on ? 0.04 : 0.08);
       if (on) this._flame.f.frequency.setTargetAtTime(650 + Math.random() * 350, t, 0.05);   // tremula
     },
+    setFire(k) {      // fogueira: ronco baixo contínuo (os estalos vêm do crackle)
+      if (!ac) return;
+      if (!this._fire) {
+        const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+        const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 0.7;
+        const g = ac.createGain(); g.gain.value = 0;
+        src.connect(f); f.connect(g); g.connect(master); src.start();
+        this._fire = g;
+      }
+      this._fire.gain.setTargetAtTime(muted ? 0 : 0.11 * k, ac.currentTime, 0.4);
+    },
+    crackle() {       // estalo de lenha na fogueira
+      if (!ac || muted) return;
+      const big = Math.random() < 0.25;
+      noise({ dur: big ? 0.07 : rand(0.015, 0.04), peak: big ? 0.32 : rand(0.08, 0.2), type: 'highpass', f0: rand(1800, 4200), f1: rand(900, 1800) });
+    },
     setRain(k) {      // chiado de chuva contínuo (volume = intensidade)
       if (!ac) return;
       if (!this._rain) {
@@ -4738,7 +4772,7 @@ function giftEffect(id, x, y) {
     }
     sfx.toss();
   } else if (id === 'coffee') {                    // café: tudo mais rápido por um tempo
-    player.coffeeT = GIFT_FX.coffee; sfx.upgrade();
+    player.coffeeT = GIFT_FX.coffee * giftDurK(); sfx.upgrade();
     for (let i = 0; i < 16; i++) particles.push({ x: player.x + rand(-20, 20), y: player.y - 40, vx: rand(-30, 30), vy: rand(-120, -50), life: rand(0.5, 0.9), age: 0, size: rand(3, 6), color: Math.random() < 0.5 ? '#c58a4a' : '#f4f1de', drag: 2 });
   } else if (id === 'flash') {                     // flashbang: tela branca e todo mundo atordoado
     flashT = 1; sfx.flash(); cam.trauma = Math.min(1, cam.trauma + 0.5);
@@ -4748,22 +4782,23 @@ function giftEffect(id, x, y) {
       e.stunT = Math.max(e.stunT || 0, Math.max(GIFT_FX.flashMin, Math.min(GIFT_FX.flashMax, GIFT_FX.flashMax * k))); e.attacking = false; e.flash = 0.15;
     }
   } else if (id === 'pepper') {                    // pimenta: mais dano e tiros pegando fogo
-    player.pepperT = FIRE.pepperTime; sfx.ignite();
+    player.pepperT = FIRE.pepperTime * giftDurK(); sfx.ignite();
     for (let i = 0; i < 40; i++) { const a = rand(0, Math.PI * 2), sp = rand(150, 420);
       particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, life: rand(0.3, 0.6), age: 0, size: rand(3, 7), color: ['#ff9f1c', '#e63946', '#ffd166'][i % 3], drag: 4 }); }
   } else if (id === 'ice') {
     freezeArea(x, y, GIFT_FX.iceR * (raining() ? RAIN.iceR : 1), ICE.dur * (raining() ? RAIN.iceDur : 1));
   } else if (id === 'clock') {
-    clockT = GIFT_FX.clock; sfx.clock(GIFT_FX.clock);
+    clockT = GIFT_FX.clock * giftDurK(); sfx.clock(GIFT_FX.clock);
     particles.push({ x, y, vx: 0, vy: 0, life: 0.6, age: 0, size: 20, grow: 2200, color: 'ring', drag: 0 });
   }
 }
+const giftDurK = () => shop.lv.rlPepperJar ? 1.5 : 1;   // Vidro de Pimenta
 function rollGift(e) {
   if (giftWave.w !== run.wave) { giftWave.w = run.wave; giftWave.n = 0; }
-  if (!dev.gifts && giftWave.n >= GIFT.perWave) return;   // no máximo 3 por wave, elite inclusa
+  if (!dev.gifts && giftWave.n >= GIFT.perWave + (shop.lv.rlVulture ? 1 : 0)) return;   // Pena de Urubu: +1   // no máximo 3 por wave, elite inclusa
   if (e.T.id === 'elite' || e.T.id === 'crusher' || e.T.id === 'commander') { giftWave.n++; pickups.push({ kind: 'gift', x: e.x, y: e.y + e.T.h * e.T.sc / 2 - 10, scale: 4, t: rand(0, 6), age: 0, shine: 0, nextShine: 0.4, pop: 1, life: GIFT.life }); return; }   // elite: presente garantido
   const easy = Math.max(0, -(run.adapt || 0));   // aliviando: mais presentes
-  if (!dev.gifts && (Math.random() > (e.T.id === 'tank' ? GIFT.tank : run.relief ? RELIEF.giftChance : GIFT.chance) * (1 + ADAPT.gift * easy))) return;
+  if (!dev.gifts && (Math.random() > (e.T.id === 'tank' ? GIFT.tank : run.relief ? RELIEF.giftChance : GIFT.chance) * (1 + ADAPT.gift * easy) * (shop.lv.rlVulture ? 1.5 : 1))) return;
   giftWave.n++;
   pickups.push({ kind: 'gift', x: e.x, y: e.y + e.T.h * e.T.sc / 2 - 10, scale: 4, t: rand(0, 6), age: 0, shine: 0, nextShine: 0.4, pop: 1, life: GIFT.life });
 }
@@ -5078,6 +5113,7 @@ function hitEnemy(e, b, ang, dmg = PELLET_DAMAGE) {
   else if (e.T.cuca) {                                    // Cuca: golpe durante a magia a deixa tonta; com escudo, nada passa
     const q = cucaPot(e);
     if (e.st === 'cast' && Math.abs(b.x - q.x) < q.hw + 10 && Math.abs(b.y - q.y) < q.hh + 14) {   // tiro no caldeirão durante a magia
+      if (b.gun === 'uzi') dmg *= CUCA.potUzi;   // caldeirão: menos resistente à uzi
       e.pot -= dmg; e.potFlash = 1; showDamage(e, dmg, false); sfx.houseHit(); hitEnemy.blocked = !b.melee;
       for (let i = 0; i < 4; i++) particles.push({ x: b.x, y: b.y, vx: rand(-160, 160), vy: rand(-200, -40), life: 0.3, age: 0, size: rand(3, 5), color: e.col === 'roxa' ? '#c77dff' : '#9be564', drag: 6 });
       if (e.pot <= 0) cucaCancel(e); else if (b.melee && cucaOpen(e)) cucaStun(e);
@@ -5367,7 +5403,7 @@ function killEnemy(e) {
   if (lv.rToxic && e.poisonT > 0 && mode !== 'test') addPuddle(e.x, e.y + e.T.h * e.T.sc / 2 - 4);   // Sangue Tóxico
   if (e.poisonT > 0 && syn('veneno', 2)) for (const o of enemies) if (o !== e && o.alive && !o.homeRel && Math.hypot(o.x - e.x, o.y - e.y) < 130) poisonEnemy(o);   // Veneno 4
   if (e.burnT > 0 && syn('fogo', 2)) for (const o of enemies) if (o !== e && o.alive && !o.homeRel && Math.hypot(o.x - e.x, o.y - e.y) < 120) ignite(o);       // Fogo 4
-  if (mode === 'rogue' && !e.T.boss) rollGift(e);
+  if (mode === 'rogue' && !e.T.boss && !e.serve) rollGift(e);   // aprendizes da Cuca não soltam presente
   if (e.hat) { const hk = e.hat; e.hat = null; launchHat(hk, e.x, e.y + e.T.h * e.T.sc / 2, e.T.h * e.T.sc * 0.95, rand(-140, 140), rand(-60, 60), rand(420, 520)); }
   if (e.T.healer && mode !== 'test') healerLastBreath(e);
   sfx.kill(e.T.id);
@@ -5560,6 +5596,8 @@ function spawnEdgeEnemy(cfg, type = 'basic', raw = false) {
   if (T.log) e.log = T.log;
   if (T.bomber) e.dyn = true;
   if (run.event) applyEvent(e);
+  if (run.node === 'hunt' && mode === 'rogue' && !T.boss) e.hp = e.maxHp = Math.round(e.hp * PACT.huntHp);   // A CAÇADA: todos mais fortes
+  if (run.node === 'event' && mode === 'rogue' && !T.boss) e.hp = e.maxHp = Math.round(e.hp * PACT.evHp);    // evento escolhido: um pouco mais fortes
   enemies.push(e);
   return e;
 }
@@ -6164,6 +6202,8 @@ function startMode(m) {
   // roguelike: casa de verdade (vida, alvo dos jacarés). Campo de treino: só cosmética.
   Object.assign(house, { hp: houseMax(), flash: 0, shake: 0, pop: 0, active: m === 'rogue', decor: m === 'test' || m === 'menu', fires: [] });
   run.event = null; Object.assign(eventFx, { id: null, k: 0, cool: 0 });
+  run.node = null; run.pact = null; run.pactEv = null; run.pactCurse = null; run.cursedHp = 0; run.curseMsg = ''; relicToast.t = 9; relicToast.r = null; run.epicNext = false; run.evSeen = []; pact.open = false; sfx.setFire(0);   // escolha da noite na cabana
+  run.beastAt = null; run.beastSeen = false; beastOut.on = false;   // a fera do Tony volta do zero a cada partida
   if (m === 'rogue' || m === 'test') { player.y = houseRect().b + player.h / 2 + 24; player.x = house.x + HOUSE_DOOR_X * HOUSE_SCALE; }   // nasce na frente da porta
   const startWaveParam = (typeof dev !== 'undefined' && dev.startWave) || parseInt(new URLSearchParams(location.search).get('wave')) || 1;   // teste: ?wave=10 ou o seletor do dev
   if (typeof dev !== 'undefined') dev.startWave = 0;
@@ -6178,9 +6218,10 @@ function startMode(m) {
   nightK = nightPrev = nightTarget();
   Object.assign(tips, { t: 0, usedRun: false, usedMelee: false, usedRoar: false });
   run.teeth = 0; teeth.length = 0; toothPop = 0;
-  run.pendingBiome = null; run.tailCuts = 0; run.tailN = 0; run.tailSeen = 0; run.billGift = false; run.tailRewards = [...TAIL_REWARDS].sort(() => Math.random() - 0.5).slice(0, TAIL_MAX); tailDrop = null; pup.on = false;
+  run.pendingBiome = null; run.tailCuts = 0; run.tailN = 0; run.tailSold = []; run.tailSeen = 0; run.billGift = false; run.tailRewards = [...TAIL_REWARDS].sort(() => Math.random() - 0.5).slice(0, TAIL_MAX); tailDrop = null; pup.on = false;
   run.evoSeen = new Set(); run.eliteSeen = false; run.eliteWave = -99; run.adapt = 0; if (m === 'rogue') rollDebuts(); run.sides = null; run.relief = false; run.go = null; clockT = 0; flashT = 0; player.coffeeT = 0; player.pepperT = 0; giftToast.t = 9; evoToast.t = 0; sidesWarn.t = 0;
-  Object.assign(shop, { visit: 0, bought: {}, seen: new Set(), seenVisit: new Set(), relicOffer: null, sel: {}, antonyDead: false, rod: 0, open: false, lv: shopLv0(), inv: { dynamite: 0, pepper: 0, ice: 0, fence: 0 }, tab: 'armas', msg: '', msgT: 0 });
+  Object.assign(shop, { visit: 0, bought: {}, seen: new Set(), seenVisit: new Set(), relicOffer: null, relicLock: null, sel: {}, antonyDead: false, rod: 0, open: false, lv: shopLv0(), inv: { dynamite: 0, pepper: 0, ice: 0, fence: 0 }, tab: 'armas', msg: '', msgT: 0 });
+  house.hp = Math.min(house.hp, houseMax());   // relíquias da partida anterior (Tábuas de Ipê) já zeradas
   mines.length = 0; throwables.length = 0; ally.active = false; traps.length = 0; bonfires.length = 0; turret.bolts.length = 0; flames.length = 0; eflames.length = 0; burningTrees.clear(); ally.scared = false; ally.talk = null;
   bill.active = false; bill.talk = null; cut.on = false; cut.bars = 0; cards.returnTo = null;
   intro.on = false; Object.assign(trip, { on: false, state: '', t: 0, k: 0 });
@@ -6287,6 +6328,7 @@ function drawStory() {
 // ele aparece, os números carimbados e a descrição. Fitas no alto trocam entre jacarés e chefões.
 // =====================================================================
 const JP_GRID = { cols: 6, rows: 5 };
+const jpCols = () => jp.tab === 1 ? 5 : JP_GRID.cols, jpSlotN = () => jp.tab === 1 ? 10 : JP_GRID.cols * JP_GRID.rows;   // chefões: só 10 lugares (5 x 2)
 const JPEDIA_TABS = [
   { id: 'jac',  label: 'JACARÉS', ink: '#2f6b34' },
   { id: 'boss', label: 'CHEFÕES', ink: '#a8322a' },
@@ -6319,6 +6361,7 @@ const JPEDIA = {
     { t: 'acu',  nome: 'Jacaré Açu',        hab: 0, vida: 11000, vel: 330, dano: 55, fraq: 'CABEÇA E CAUDA', lore: 'Pensa num bixo forte e bravo, sua mordida machuca mais que tiro de escopeta. E nem tente tirar ele do sério! pode ter certeza que não vai sair barato.' },
     { t: 'cuca', nome: 'A Cuca',            hab: 0, vida: 9000,  vel: 'pula', dano: '4 a 17', fraq: 'GOLPE NA MAGIA', lore: 'Essa velha maluca ta sempre rindo e tramando algo. Ela que treina os curandeiros e mágicos. Mas cuidado com as dúvidas Idiotas por que o último jacaré a chegar muito perto explodiu...' },
     { t: 'nilo', nome: 'Crocodilo do Nilo', hab: 1, vida: 7000,  vel: 150, dano: 28, fraq: 'NÃO SER PEGO', lore: 'Descendente direto de Sobek, esse grandão é tão mortal que não vai exitar em te engolir direto! Toma cuidado afinal do que adianta teto se não tem cabeça.' },
+    { t: 'ana',  nome: 'Anaconda',          hab: 1, vida: '4x1400 + 4x900', vel: 250, dano: 'esmaga a casa', fraq: 'O CORPO', lore: 'A dona do rio. Cabeça e cauda são blindadas: só caindo parte por parte. Quando se enrola na casa, aperta cada vez mais forte.' },
   ],
 };
 const jp = { open: false, tab: 0, sel: [0, 0], t: 0, swap: 0, fakes: {}, hab: {}, shot: false };
@@ -6327,10 +6370,17 @@ const jp = { open: false, tab: 0, sel: [0, 0], t: 0, swap: 0, fakes: {}, hab: {}
 // gs_jp_new = descobertos e ainda não abertos na Jacarepédia (selo NOVO!); gs_jp_push = ainda não enviados ao banco.
 const JPD_KEY = { seen: 'gs_jp_seen', fresh: 'gs_jp_new', push: 'gs_jp_push' };
 const jpdLoad = k => { try { return new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch (e) { return new Set(); } };   // (lsGet é declarado mais abaixo)
+// CHEAT (temporário): digitar "bichos" em qualquer tela libera a Jacarepédia inteira até recarregar a página
+const JP_CHEAT = 'bichos'; let jpCheatBuf = '';
+window.addEventListener('keydown', e => {
+  if (e.key.length !== 1 || (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) return;
+  jpCheatBuf = (jpCheatBuf + e.key.toLowerCase()).slice(-JP_CHEAT.length);
+  if (jpCheatBuf === JP_CHEAT && !jp.cheat) { jp.cheat = true; sfx.upgrade(); }
+});
 const jpd = { seen: jpdLoad(JPD_KEY.seen), fresh: jpdLoad(JPD_KEY.fresh), push: jpdLoad(JPD_KEY.push), t: 0, sendT: 0, busy: false };
 const JPD_IDS = new Set(Object.values(JPEDIA).flat().map(q => q.t));
 const jpdSave = () => { try { for (const k in JPD_KEY) localStorage.setItem(JPD_KEY[k], JSON.stringify([...jpd[k]])); } catch (e) {} };
-const jpFound = t => jpd.seen.has(t);
+const jpFound = t => jp.cheat || jpd.seen.has(t);   // cheat: mostra tudo, sem salvar nem mandar ao banco
 const jpNew = t => jpd.fresh.has(t);
 const jpAnyNew = () => jpd.fresh.size > 0;
 function jpDiscover(t) {
@@ -6420,9 +6470,9 @@ function jpLayout() {
   // grade de selos 6 x 5
   const gx = left.x + 26, gy = left.y + 74, gw = left.w - 52, gh = left.h - 74 - 46, gap = 10;
   const cs = Math.floor(Math.min((gw - gap * (JP_GRID.cols - 1)) / JP_GRID.cols, (gh - gap * (JP_GRID.rows - 1)) / JP_GRID.rows));
-  const gx0 = gx + Math.floor((gw - (cs * JP_GRID.cols + gap * (JP_GRID.cols - 1))) / 2);
+  const C = jpCols(), gx0 = gx + Math.floor((gw - (cs * C + gap * (C - 1))) / 2);
   const slots = [];
-  for (let i = 0; i < JP_GRID.cols * JP_GRID.rows; i++) slots.push({ id: 'js' + i, i, x: gx0 + (i % JP_GRID.cols) * (cs + gap), y: gy + Math.floor(i / JP_GRID.cols) * (cs + gap), w: cs, h: cs });
+  for (let i = 0; i < jpSlotN(); i++) slots.push({ id: 'js' + i, i, x: gx0 + (i % C) * (cs + gap), y: gy + Math.floor(i / C) * (cs + gap), w: cs, h: cs });
   const cards = slots.slice(0, jpList().length);
   // polaroid
   const ph = Math.round(right.h * (right.h < 700 ? 0.36 : 0.4)), pw = Math.min(right.w - 70, Math.round(ph * 1.6));
@@ -6444,7 +6494,7 @@ function updateJpedia(dt) {
   mouse.pressed = false;
 }
 function jpKey(k) {
-  const c = JP_GRID.cols, s = jp.sel[jp.tab];
+  const c = jpCols(), s = jp.sel[jp.tab];
   if (k === 'escape' || k === 'j') closeJpedia();
   else if (k === 'q' || k === '1') jpTab(0);
   else if (k === 'e' || k === '2') jpTab(1);
@@ -6465,7 +6515,7 @@ function jpFake(t) {
 }
 // tamanho que o desenho ocupa (px do mundo) e onde fica o centro dele em relação a (e.x, e.y)
 function jpSize(T) {
-  return T.cuca ? { w: 60 * T.sc, h: 58 * T.sc, cy: -4 * T.sc } : T.nilo ? { w: 104 * T.sc, h: 42 * T.sc, cy: 0 }
+  return T.ana ? { w: 160 * T.sc, h: 40 * T.sc, cy: 0 } : T.cuca ? { w: 60 * T.sc, h: 58 * T.sc, cy: -4 * T.sc } : T.nilo ? { w: 104 * T.sc, h: 42 * T.sc, cy: 0 }
     : T.boss ? { w: 112 * T.sc, h: 34 * T.sc, cy: -6 * T.sc } : { w: T.w * T.sc, h: (T.h + 1 + (T.top || 0)) * T.sc, cy: -((T.top || 0) / 2) * T.sc };
 }
 // escala da foto (px de tela por px do mundo): a mesma para toda a aba, a do maior bicho dela caber.
@@ -6476,7 +6526,25 @@ function jpPhotoK(F) {
   return k;
 }
 const JP_STEP = 28;                                // px do mundo por segundo que o retrato "anda" (bem mais calmo que no jogo)
+function drawJpAna(anim) {                          // anaconda: cauda, corpo e cabeça em fila, ondulando
+  const S = ANA.sc, I = ANA_IMG, t = anim ? jp.t : 0, gap = { t: 0, s: 12, b: 15, h: 18 };
+  const parts = [['t', I.tail.h], ['s', I.small[4]], ['s', I.small[4]], ['s', I.small[4]], ['s', I.small[4]], ['b', I.big[4]], ['b', I.big[4]], ['b', I.big[4]], ['b', I.big[4]], ['h', I.head.right]];
+  let x = -parts.reduce((a, q) => a + gap[q[0]], 0) / 2;
+  for (const [k, im] of parts) {
+    x += gap[k]; if (!im || !im.width) continue;
+    const y = Math.sin(x * 0.07 - t * 2.6) * 4;
+    ctx.drawImage(im, Math.round((x - im.width / 2) * S), Math.round((y - im.height / 2) * S), im.width * S, im.height * S);
+  }
+}
 function drawJpEnemy(t, box, anim, fill = 0.8, maxK = 2.4, kFix = 0) {
+  if (t === 'ana') {                                 // anaconda: várias partes, desenhada à parte
+    const T = ENEMY_TYPES.ana, sz = jpSize(T), k = kFix || Math.min(box.w * fill / sz.w, box.h * fill / sz.h, maxK * 4);
+    ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+    if (kFix) ctx.translate(box.x + box.w / 2, box.y + box.h * 0.9 - (sz.h / 2) * k); else ctx.translate(box.x + box.w / 2, box.y + box.h * 0.56);
+    ctx.scale(k, k); ctx.imageSmoothingEnabled = false;
+    try { drawJpAna(anim); } catch (err) { console.warn('jacarepédia ana', err); }
+    ctx.restore(); return;
+  }
   const e = jpFake(t), T = e.T;
   if (anim) e.walk = jp.t * JP_STEP;
   e.speed = anim ? 60 : 0; e.flash = 0; e.hpShow = 0; e.jiggle = 0; e.lunge = 0; e.burnT = e.poisonT = e.frozenT = e.slowT = 0;
@@ -6582,7 +6650,7 @@ function drawJpedia() {
   L.cards.forEach(b => { if (b.i !== jp.sel[jp.tab]) jpStamp(b, jpList()[b.i], false, ch === b, boss); });
   const sb = L.cards[jp.sel[jp.tab]]; if (sb) jpStamp(sb, d, true, false, boss);        // o escolhido por cima
   ctx.textAlign = 'left'; ctx.font = '12px monospace'; ctx.fillStyle = '#7a6040';
-  ctx.fillText(`${jpList().filter(q => jpFound(q.t)).length} de ${jpList().length} descobertos  ·  setas escolhem  ·  Q / E trocam a fita`, Lp.x + 26, Lp.y + Lp.h - 18);
+  ctx.fillText(`${jpList().filter(q => jpFound(q.t)).length} de ${jpList().length} descobertos${jp.cheat ? '  ·  CHEAT: tudo liberado (só agora)' : ''}`, Lp.x + 26, Lp.y + Lp.h - 18);
   // página da direita: polaroid presa com fita
   const P = L.pol, F = L.photo, tilt = (boss ? 0.025 : -0.02) * (1 - jp.swap * 0.6);
   ctx.save(); ctx.translate(P.x + P.w / 2, P.y + P.h / 2); ctx.rotate(tilt); ctx.translate(-(P.x + P.w / 2), -(P.y + P.h / 2));
@@ -7138,11 +7206,7 @@ function devRender() {
     </div>
     <h4>EVENTOS DE WAVE</h4>
     <div class="grid">
-      <button data-a="event" data-e="hot">dia quente</button>
-      <button data-a="event" data-e="moon">lua cheia</button>
-      <button data-a="event" data-e="wind">ventania</button>
-      <button data-a="event" data-e="fog">neblineiro</button>
-      <button data-a="event" data-e="eclipse">eclipse</button>
+      ${Object.keys(EVENTS).map(id => `<button data-a="event" data-e="${id}">${EVENTS[id].name.toLowerCase()}</button>`).join('')}
       <button data-a="event" data-e="">sem evento</button>
     </div>`;
   let cur = null;                                       // mostra só as seções da aba aberta
@@ -7262,6 +7326,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   devKey(k);
+  if (pact.open && (k === '1' || k === '2')) { if (!pact.pick) pactChoose(pact.offer[k === '1' ? 0 : 1]); return; }   // noite na cabana: 1 esquerda, 2 direita
   if (load.on && !paused && k !== 'escape' && k !== 'p') { if (k === 'enter') startLoadout(); else loadArrow(k); return; }   // loadout aberto (antes da abertura): ENTER começa
   if (cut.on && !paused) { if (['e', 'enter', ' '].includes(k)) cutAdvance(); if (k !== 'escape' && k !== 'p') return; }
   if (shop.open) {
@@ -7447,6 +7512,266 @@ function drawSidesWarn() {
 const RELIEF = { count: 0.6, gifts: 7, giftChance: 0.06 };
 const DEBUT_COUNT = 0.75;   // wave em que estreia um inimigo novo: 75% dos jacarés
 const isReliefWave = n => mode === 'rogue' && n > 1 && !isBossWave(n) && ((dispWave(n) - 1) % BILL.every === 0 || isBossWave(n - 1));
+// =====================================================================
+// A NOITE NA CABANA: depois da loja do Velho Bill (waves 5, 15, 25...), quando o jogador entra em casa, a tela
+// escurece e vem uma escolha que muda a próxima wave:
+//   IR À CAÇA       -> wave com elites e jacarés mais fortes; prêmio: relíquia grátis, cartas épicas e +50% de dentes
+//   TRANCAR A PORTA -> wave bem mais calma; custo: metade dos dentes e nenhuma carta de upgrade no fim
+// (antes da noite do chefão não tem escolha: o rugido já diz o que vem)
+// =====================================================================
+const PACT = { huntCount: 1.3, huntHp: 1.25, huntTeeth: 1.5, calmCount: 0.75, calmTeeth: 0.5, relicTeeth: 40,
+  eventChance: 0.5, curseChance: 0.5,   // esquerda: caçada x evento · direita: porta trancada x maldição
+  evCount: 1.2, evHp: 1.15,             // evento escolhido: um pouco mais difícil que o normal
+  faceH: 0.5 };                         // rosto do evento: parte de cima do sprite
+const PACT_OPT = {
+  hunt: { name: 'IR À CAÇA', col: '#ff5a4f', dark: '#3a0d0b', key: '1',
+          flavor: ['Você carrega a escopeta e apaga', 'a lamparina. Hoje quem caça é você.'],
+          bad: ['elites na wave', 'jacarés 25% mais fortes', '30% mais jacarés'],
+          good: ['relíquia grátis', 'cartas ÉPICAS', '+50% de dentes'],
+          banner: { t: 'A CAÇADA', sub: 'vença e leve uma relíquia' } },
+  calm: { name: 'TRANCAR A PORTA', col: '#9db4ff', dark: '#0d1430', key: '2',
+          flavor: ['Você passa a tranca, senta perto', 'do fogo e espera o dia nascer.'],
+          bad: ['metade dos dentes', 'sem carta de upgrade'],
+          good: ['wave bem mais calma', 'menos da metade dos jacarés', 'sem evento e sem chuva'],
+          banner: { t: 'PORTA TRANCADA', sub: 'wave calma, sem upgrade no fim' } },
+};
+const PACT_PIX = {
+  hunt: ['k...........k', 'kk.........kk', '.kk.kkkkk.kk.', '..kkRRRRRkk..', '..kRRRRRRRk..', '.kRRRRRRRRRk.', '.kRkkRRRkkRk.', '.kRkkRRRkkRk.', '.kRRRRkRRRRk.', '..kRRRRRRRk..', '...kRwRwRk...', '...kkkkkkk...'],
+  calm: ['......f......', '.....ffo.....', '.....fooo....', '....fooyo....', '...ffoyyof...', '...foyywyo...', '...foywwyof..', '....foyyof...', '.....ffff....', '.nNk.....kNn.', '..nnNkkkNnn..', '...nnNNNnn...'],
+};
+const PACT_RED = [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAUCAYAAABSx2cSAAAA7ElEQVR4nK1SMQ6CQBBciNrQaI6Cxo7WxJ7GH/gb/uUPLLwX0NrRSrDWAjMX9tw7DgLRSchyszu7w7FE/4BSqltaF/8yMF4yXXn5/00uk2x0OvgyyRwuGrM0haZpjC6SwstuT8V9awp0/iT9elOxWTvcua1tAyuWwinovgHEKyYhREKepcDhVT28MHREEpEFPIn5yV+VqspELuTIvIS1DTyag5MMcRqOWm+y/C559vkgcOO3/Nh1dDIRZ7yHePKXhBuErDNSVdkFAQYXBpsRXfvO3zjbPhENntD6OrZlA2wcgzdqllg4MAgJwX8Ae96DLeo5BcgAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAUCAYAAABSx2cSAAAA2klEQVR4nK1SMRLCIBC8ZNQmTRws0tjROmOfxh/4m/zLP8gLbO1sw8RaiziHgscF4jCyDbmFvd0jAOSAEGJMPVf+Y1imuAu2n8+5q5qoO/Jd1XhcEYs0B6210RVUeFpvob3W5oCSd1CPJ7Srpccdh5tr4MRUOAf1aYDihSVRiBu0pgKPF293J0bYSGYE+W1I+R7q37/KCqiQw3Pu9W5ygHMKRxiYM52L1pwPAm/8LPfjCAezYo3fIR74I7ENQtEtNuLiHghicmGxmEnxAcBbQ8/Xi00bcI7GzYIX2g11zqZcn5QAAAAASUVORK5CYII=')];     // A CAÇADA: [0] acesa (hover), [1] parada
+const PACT_SKULL = [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAPCAYAAAA71pVKAAAAr0lEQVR4nLVSiQ3CMBBznw2SVToF7MACjMMCDMEUtwm6jIBAB7nITdMCQliqrnXOjnMN8AM6fwkh3D8VpZSeuo6Fx0Ex5QYBcAGwA2bc6RaLQRGzcAuSDUw8OjnlBf5mQYsf2dUcVRUxxnIEqfjzoKW/r2NZgxtxdR6tnW0HdvWoW7PoWyRP1SqfWdb+87uJC016JnYDjl7jQMJmbHPfX1/rXDnuKvJtWzzfXN//4wHYtk9Lrn1JmgAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAPCAYAAAA71pVKAAAAr0lEQVR4nK2S6w2DMAyED8IGQWzCFAzRBbpDl+gCHaJTZBUyAqIyiqOLFaAS3J+QC599eQAX1OiH9379F4oxblzD4NPNGNMPAcAXwAQU3nvpc4EMM3ikkAoI3Kk5pgWeM1DzO66qkXgLHFX0cTNULXakAINWuXMwVVU177RzqOzXzjdYTk7iMcCxrR/5nlVyZUcxHwTmziwb88wvJN1fwyovrhhrz7eIzQWsx3Fv0Q/C6lEnAawbrAAAAABJRU5ErkJggg==')];   // MALDIÇÃO: [0] olhos acesos
+const pactImgs = {};
+const pactImg = t => pactImgs[t] || (PIX_PAL.f = '#e8590c', PIX_PAL.n = PIX_PAL.n || '#6b4226', PIX_PAL.N = PIX_PAL.N || '#8a5a32', pactImgs[t] = pixImg(PACT_PIX[t]));
+// MALDIÇÕES (carta da direita, no lugar da porta trancada): paga um preço agora e leva uma relíquia na hora
+const CURSES = {
+  house: { bad: () => ['-15% de vida máxima da casa', 'até o fim da partida'], ok: () => (run.cursedHp || 0) < 3,
+           apply: () => { run.cursedHp = (run.cursedHp || 0) + 1; house.hp = Math.min(house.hp, houseMax()); } },
+  teeth: { bad: () => [`perde metade dos dentes (-${Math.ceil(run.teeth / 2)})`], ok: () => run.teeth >= 20,
+           epic: true, good: () => ['cartas ÉPICAS no fim da wave', '(sem relíquia)', 'wave normal'],   // dentes: não vale relíquia
+           apply: () => { run.teeth -= Math.ceil(run.teeth / 2); toothPop = 1; } },
+  ammo:  { bad: () => ['perde TODA a munição', 'pente e reserva de todas as armas'], ok: () => true,
+           teeth: 50, good: () => ['+50 dentes (sem relíquia)', 'o Bill joga uma caixa se zerar'],   // munição: não vale relíquia
+           apply: () => {
+             player.ammo = 0; player.reserve = 0; player.reserve9 = 0; player.reserveR = 0; player.reserveF = 0;
+             for (const k in player.mags) player.mags[k] = 0;
+             for (const id in NEW_GUNS) player['res_' + id] = 0;
+             reservePop = 1;
+           } },
+};
+const pact = { open: false, t: 0, hov: null, pick: null, pickT: 0, offer: ['hunt', 'calm'], opts: [] };
+const pactWanted = () => mode === 'rogue' && trip.bill && !trip.boss && trip.biome == null && !gameOver;
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+// as duas cartas da noite: esquerda = A CAÇADA ou um EVENTO (50/50); direita = PORTA TRANCADA ou uma MALDIÇÃO (50/50)
+function rollPactOffer() {
+  const n = run.wave + 1, w0 = run.wave;
+  let evs = [];
+  run.wave = n;                                        // os eventos olham a wave que vem (dia/noite)
+  try { evs = debutAt(n) ? [] : Object.keys(EVENTS).filter(id => eventOk(id, n)); } finally { run.wave = w0; }
+  const fresh = evs.filter(id => !(run.evSeen || []).includes(id));
+  const left = evs.length && Math.random() < PACT.eventChance ? 'event' : 'hunt';
+  if (left === 'event') run.pactEv = pickOne(fresh.length ? fresh : evs);
+  const cs = Object.keys(CURSES).filter(id => CURSES[id].ok());
+  const right = cs.length && Math.random() < PACT.curseChance ? 'curse' : 'calm';
+  if (right === 'curse') run.pactCurse = pickOne(cs);
+  return [left, right];
+}
+// texto de cada carta (o evento e a maldição mudam conforme o sorteio)
+function pactOpt(id) {
+  if (id === 'event') {
+    const EV = EVENTS[run.pactEv] || {};
+    return { name: EV.name || 'EVENTO', col: EV.color || '#ffd166', dark: '#211808',
+      flavor: ['Pela fresta da janela você vê', 'o que vem chegando. Dá pra encarar.'],
+      bad: [EV.sub || '', `+${Math.round((PACT.evCount - 1) * 100)}% de jacarés, ${Math.round((PACT.evHp - 1) * 100)}% mais fortes`],
+      good: ['dentes normais', 'carta de upgrade normal'],
+      banner: { t: EV.name || 'EVENTO', sub: EV.sub || '' } };
+  }
+  if (id === 'curse') {
+    const C = CURSES[run.pactCurse] || CURSES.ammo;
+    return { name: 'MALDIÇÃO', col: '#c77dff', dark: '#1b0928',
+      flavor: ['Uma voz no escuro oferece um', 'presente. Mas cobra o preço.'],
+      bad: C.bad(), good: C.good ? C.good() : ['relíquia grátis agora', 'wave normal'],
+      banner: { t: 'MALDIÇÃO', sub: run.curseMsg || 'o preço foi pago' } };
+  }
+  return PACT_OPT[id];
+}
+function openPact() {
+  pact.offer = rollPactOffer(); pact.opts = pact.offer.map(pactOpt);   // o texto fica congelado (a maldição dos dentes mostra quanto vai perder)
+  Object.assign(pact, { open: true, t: 0, hov: null, pick: null, pickT: 0 }); mouse.pressed = false; mouse.down = false; sfx.threat && sfx.threat();
+}
+function pactLayout() {
+  const W = canvas.width, H = canvas.height, cw = Math.min(380, Math.floor(W * 0.3)), ch = Math.min(470, Math.floor(H * 0.6)), gap = Math.min(90, W * 0.06);
+  const y = Math.round(H * 0.3);
+  return { W, H, cw, ch, y, rects: [{ id: pact.offer[0], i: 0, x: Math.round(W / 2 - gap / 2 - cw), y, w: cw, h: ch }, { id: pact.offer[1], i: 1, x: Math.round(W / 2 + gap / 2), y, w: cw, h: ch }] };
+}
+// relíquia grátis (caçada vencida ou maldição aceita); sem relíquia sobrando vira dentes
+function pactRelic() {
+  const pool = RELICS.filter(r => !shop.lv[r.id] && !r.special);
+  if (!pool.length) { run.teeth += PACT.relicTeeth; toothPop = 1; return null; }
+  const r = pickOne(pool), old = houseMax();
+  shop.lv[r.id] = 1; if (houseMax() > old) house.hp += houseMax() - old;
+  relicToast.t = 0; relicToast.r = r;               // o aviso com o ícone aparece quando a tela volta ao jogo
+  return r.name;
+}
+function pactChoose(id) {
+  if (pact.pick || pact.t < 1.1 || !pact.offer.includes(id)) return;
+  pact.pick = id; pact.pickT = 0; run.pact = id;
+  cam.trauma = Math.min(1, cam.trauma + (id === 'hunt' || id === 'curse' ? 0.7 : 0.35));
+  if (id === 'curse') {                                 // paga agora e leva a relíquia na hora
+    const C = CURSES[run.pactCurse] || CURSES.ammo; C.apply();
+    if (C.teeth) { run.teeth += C.teeth; toothPop = 1; run.curseMsg = `+${C.teeth} dentes`; }
+    else if (C.epic) run.curseMsg = 'cartas épicas no fim da wave';
+    else { const nm = pactRelic(); run.curseMsg = nm ? `relíquia: ${nm}` : `+${PACT.relicTeeth} dentes`; }
+    sfx.threat(); sfx.slam();
+  } else if (id === 'hunt' || id === 'event') { sfx.roar(); sfx.slam(); }
+  else { sfx.slam(); sfx.wood && sfx.wood(); }
+}
+function updatePact(dt) {
+  pact.t += dt;
+  const fk = pact.pick ? Math.max(0, 1 - (pact.pickT - 0.9) / 0.6) : Math.min(1, pact.t / 0.8);   // fogueira: entra devagar e some ao sair
+  sfx.setFire(fk); if (Math.random() < dt * 9 * fk) sfx.crackle();
+  if (pact.pick) { if ((pact.pickT += dt) > 1.5) { pact.open = false; trip.t = 0; sfx.setFire(0); } return; }
+  const L = pactLayout(), old = pact.hov;
+  pact.hov = pact.t > 1.1 ? (L.rects.find(r => mouse.x > r.x && mouse.x < r.x + r.w && mouse.y > r.y && mouse.y < r.y + r.h) || {}).id || null : null;
+  if (pact.hov && pact.hov !== old) sfx.hover();
+  if (mouse.pressed && pact.hov) pactChoose(pact.hov);
+}
+const pactImgOk = im => im && (im.complete !== false) && (im.naturalWidth || im.width) > 0;
+// recorte do rosto: pixels visíveis da parte de cima do sprite (a cabeça)
+const pactFaceBoxes = new WeakMap();
+function pactFaceBox(fr) {
+  if (pactFaceBoxes.has(fr)) return pactFaceBoxes.get(fr);
+  const h = Math.max(1, Math.round(fr.height * PACT.faceH)), c = document.createElement('canvas'); c.width = fr.width; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(fr, 0, 0);
+  const d = g.getImageData(0, 0, fr.width, h).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < fr.width; x++) if (d[(y * fr.width + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const bb = x1 < 0 ? { x: 0, y: 0, w: fr.width, h } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  pactFaceBoxes.set(fr, bb); return bb;
+}
+// rosto do inimigo do evento (o sprite olha para a esquerda: espelha), com luz da cor do evento atrás
+function drawPactFace(box, t, hot, col) {
+  const EV = EVENTS[run.pactEv]; if (!EV) return;
+  const T = ENEMY_TYPES[swapType(EV.show || 'basic')];
+  if (!T || !T.body || !T.body.complete) return;
+  const fr = enemyFrame(T, 'step', !hot && t % 3.2 < 0.14);
+  if (!fr) return;
+  const bb = pactFaceBox(fr), s = Math.max(1, Math.floor(box * 1.1 / Math.max(bb.w, bb.h)));
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, box * 0.75);
+  g.addColorStop(0, col + (hot ? '88' : '55')); g.addColorStop(1, col + '00');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, box * 0.75, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.scale(-1, 1);
+  ctx.drawImage(fr, bb.x, bb.y, bb.w, bb.h, -bb.w * s / 2, -bb.h * s / 2, bb.w * s, bb.h * s);
+  ctx.restore();
+}
+// ícone de cada carta: flutua, balança e "respira" devagar; no hover acende (olho, língua, olhos da caveira)
+function drawPactIcon(id, r, hot, t, i, box) {
+  const fl = Math.sin(t * 2.1 + i * 1.7) * 5, rot = Math.sin(t * 1.3 + i) * 0.06, br = 1 + 0.04 * Math.sin(t * 2.7 + i);
+  ctx.save(); ctx.translate(r.w / 2, 22 + box / 2 + fl); ctx.rotate(rot); ctx.scale(br, br);
+  if (id === 'event') {
+    drawPactFace(box, t, hot, pact.opts[i].col);
+    const EV = EVENTS[run.pactEv] || {};
+    if (EV.fx === 'wind' || run.pactEv === 'wind') {   // ventania: rajadas passando na frente do rosto
+      ctx.strokeStyle = 'rgba(230,245,255,.55)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      for (let k = 0; k < 4; k++) {
+        const u = ((t * 0.9 + k * 0.29) % 1), x = -box + u * box * 2, y = -box * 0.35 + k * box * 0.22, len = box * 0.35;
+        ctx.globalAlpha = Math.sin(u * Math.PI); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + len * 0.6, y - 6, x + len, y); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+  } else {
+    const im = id === 'hunt' ? PACT_RED[hot ? 0 : 1] : id === 'curse' ? PACT_SKULL[hot || Math.sin(t * 2.3) > 0.9 ? 0 : 1] : pactImg(id);
+    if (pactImgOk(im)) {
+      const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, s = Math.max(1, Math.floor(box / Math.max(iw, ih)));
+      if (hot && id !== 'calm') { ctx.shadowColor = pact.opts[i].col; ctx.shadowBlur = 24; }
+      ctx.drawImage(im, -iw * s / 2, -ih * s / 2, iw * s, ih * s); ctx.shadowBlur = 0;
+    }
+  }
+  ctx.restore();
+}
+// quebra o texto na largura da carta
+function pactWrap(txt, maxW) {
+  const out = []; let cur = '';
+  for (const w of String(txt).split(' ')) { const tr = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(tr).width > maxW) { out.push(cur); cur = w; } else cur = tr; }
+  if (cur) out.push(cur);
+  return out;
+}
+function drawPact() {
+  if (!pact.open) return;
+  const L = pactLayout(), { W, H } = L, t = pact.t, P = pact.pick ? Math.min(1, pact.pickT / 0.25) : 0;
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#050307'; ctx.fillRect(0, 0, W, H);
+  // a lamparina tremendo no meio da cabana
+  const fl = 0.85 + 0.1 * Math.sin(t * 13) + 0.05 * Math.sin(t * 31), lr = Math.max(W, H) * 0.55 * fl, g = ctx.createRadialGradient(W / 2, H * 0.62, 0, W / 2, H * 0.62, lr);
+  g.addColorStop(0, `rgba(255,170,80,${0.28 * Math.min(1, t / 0.8)})`); g.addColorStop(0.5, 'rgba(120,60,20,.08)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // olhos brilhando nas frestas da parede (os jacarés lá fora)
+  for (let i = 0; i < 7; i++) {
+    const ex = W * (0.06 + 0.88 * ((i * 0.37) % 1)), ey = H * (0.08 + 0.12 * ((i * 0.61) % 1)), on = Math.sin(t * 1.3 + i * 2.1) > 0.35;
+    if (!on || t < 0.6) continue;
+    ctx.fillStyle = 'rgba(255,214,90,.85)'; ctx.fillRect(Math.round(ex - 9), Math.round(ey), 5, 3); ctx.fillRect(Math.round(ex + 4), Math.round(ey), 5, 3);
+  }
+  // título e fala
+  const a1 = Math.min(1, t / 0.5);
+  ctx.globalAlpha = a1;
+  ctx.font = `bold 15px monospace`; ctx.fillStyle = '#b8a888';
+  const line = 'Lá fora, o pântano não dorme. Os jacarés se juntam no escuro...', shown = line.slice(0, Math.floor(t * 45));
+  ctx.fillText(shown, W / 2, Math.round(H * 0.11));
+  const a2 = Math.max(0, Math.min(1, (t - 0.9) / 0.4)), sh = Math.max(0, 1 - (t - 0.9) * 3) * 6;
+  ctx.globalAlpha = a2; ctx.font = `bold ${Math.min(52, Math.floor(W / 20))}px monospace`; ctx.lineWidth = 8; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000';
+  const ty = Math.round(H * 0.2);
+  ctx.strokeText('O QUE VOCÊ FAZ ESTA NOITE?', W / 2 + rand(-sh, sh), ty); ctx.fillStyle = '#f4e2b8'; ctx.fillText('O QUE VOCÊ FAZ ESTA NOITE?', W / 2 + rand(-sh, sh), ty);
+  ctx.font = 'bold 13px monospace'; ctx.fillStyle = '#8a7d66'; ctx.fillText(`vale para a wave ${dispWave(run.wave + 1)}`, W / 2, ty + 26);
+  ctx.globalAlpha = 1;
+  // as duas cartas
+  L.rects.forEach((r, i) => {
+    const O = pact.opts[i] || pactOpt(r.id), k = Math.max(0, Math.min(1, (t - 0.5 - i * 0.18) / 0.45)), e = 1 - Math.pow(1 - k, 3);
+    if (k <= 0) return;
+    const hov = pact.hov === r.id, picked = pact.pick === r.id, other = pact.pick && !picked;
+    const lift = hov ? -10 : 0, sc = picked ? 1 + 0.08 * P + 0.03 * Math.sin(pact.pickT * 30) * (1 - P) : hov ? 1.03 : 1;
+    const dx = (1 - e) * (i ? 1 : -1) * W * 0.4;
+    ctx.save();
+    ctx.globalAlpha = e * (other ? Math.max(0, 1 - pact.pickT * 3) : 1);
+    ctx.translate(r.x + r.w / 2 + dx, r.y + r.h / 2 + lift + (other ? pact.pickT * 120 : 0)); ctx.scale(sc, sc); ctx.translate(-r.w / 2, -r.h / 2);
+    if (hov || picked) { ctx.shadowColor = O.col; ctx.shadowBlur = 30 + 10 * Math.sin(t * 6); }
+    ctx.fillStyle = O.dark; ctx.fillRect(0, 0, r.w, r.h); ctx.shadowBlur = 0;
+    ctx.strokeStyle = O.col; ctx.lineWidth = hov || picked ? 4 : 2; ctx.strokeRect(2, 2, r.w - 4, r.h - 4);
+    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 2; ctx.strokeRect(10, 10, r.w - 20, r.h - 20);
+    const box = Math.floor(Math.min(r.w * 0.32, r.h * 0.2));
+    drawPactIcon(r.id, r, hov || picked, t, i, box);
+    let y = 22 + box + 40;
+    let nf = Math.min(30, Math.floor(r.w / 11)); ctx.font = `bold ${nf}px monospace`;
+    while (nf > 14 && ctx.measureText(O.name).width > r.w - 30) ctx.font = `bold ${--nf}px monospace`;
+    ctx.lineWidth = 6; ctx.strokeStyle = '#000'; ctx.strokeText(O.name, r.w / 2, y); ctx.fillStyle = O.col; ctx.fillText(O.name, r.w / 2, y);
+    y += 26; ctx.font = 'italic 13px monospace'; ctx.fillStyle = '#c9bfa8';
+    for (const l of O.flavor) { ctx.fillText(l, r.w / 2, y); y += 17; }
+    y += 14; ctx.font = 'bold 13px monospace';
+    ctx.fillStyle = i === 0 ? '#ff8a7a' : '#ffb35c'; ctx.fillText(i === 0 ? '— RISCO —' : '— CUSTO —', r.w / 2, y); y += 20;
+    ctx.font = 'bold 15px monospace'; ctx.fillStyle = '#f4f1de';
+    for (const l0 of O.bad) for (const l of pactWrap(l0, r.w - 34)) { ctx.fillText(l, r.w / 2, y); y += 19; }
+    y += 10; ctx.font = 'bold 13px monospace'; ctx.fillStyle = '#7bd04a'; ctx.fillText(i === 0 ? '— PRÊMIO —' : '— GANHO —', r.w / 2, y); y += 20;
+    ctx.font = 'bold 15px monospace'; ctx.fillStyle = '#f4f1de';
+    for (const l0 of O.good) for (const l of pactWrap(l0, r.w - 34)) { ctx.fillText(l, r.w / 2, y); y += 19; }
+    ctx.font = 'bold 12px monospace'; ctx.fillStyle = 'rgba(244,241,222,.45)'; ctx.fillText(`clique ou tecla ${i + 1}`, r.w / 2, r.h - 16);
+    if (picked) {                                         // carimbo em cima da carta escolhida
+      const s2 = 1 + 1.5 * Math.max(0, 1 - pact.pickT / 0.18);
+      ctx.save(); ctx.translate(r.w / 2, r.h * 0.5); ctx.rotate(-0.18); ctx.scale(s2, s2);
+      ctx.font = `bold ${Math.floor(r.w / 7)}px monospace`; ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.strokeText('DECIDIDO', 0, 0);
+      ctx.fillStyle = O.col; ctx.fillText('DECIDIDO', 0, 0); ctx.restore();
+    }
+    ctx.restore();
+  });
+  if (pact.pick) { ctx.fillStyle = `rgba(0,0,0,${Math.max(0, (pact.pickT - 1.05) / 0.45)})`; ctx.fillRect(0, 0, W, H); }   // apaga para sair de casa
+  ctx.restore(); ctx.textAlign = 'left';
+}
+// prêmio/custo quando a wave escolhida acaba (vira o texto do anúncio de wave completa)
+function pactReward() {
+  const t = run.node; run.node = null;
+  if (mode !== 'rogue' || !t) return '';
+  if (t === 'calm') return 'PORTA TRANCADA: sem carta de upgrade desta vez';
+  if (t !== 'hunt') return '';                         // evento e maldição: nada a mais no fim
+  const nm = pactRelic();
+  return nm ? `CAÇADA VENCIDA: relíquia ${nm}  ·  cartas épicas` : `CAÇADA VENCIDA: +${PACT.relicTeeth} dentes  ·  cartas épicas`;
+}
 function startWave() {
   run.wave++;
   if (mode === 'rogue' && shop.lv.rlCanteen && house.active && house.hp > 0) { house.hp = Math.min(houseMax(), house.hp + houseMax() * 0.05); house.heal = Math.max(house.heal || 0, 0.5); }   // Cantil
@@ -7454,9 +7779,13 @@ function startWave() {
   run.sides = mode === 'rogue' && !isBossWave(run.wave) ? rollSides(run.wave) : null; sidesWarn.t = run.sides ? 5 : 0;
   run.cfg = waveConfig(run.wave);
   run.relief = isReliefWave(run.wave);
+  run.node = mode === 'rogue' && !isBossWave(run.wave) && run.pact || null; run.pact = null;   // o que foi escolhido na noite na cabana
+  if (run.node === 'hunt' || run.node === 'event') run.relief = false;
+  if (run.node === 'calm') run.relief = true;
   if (run.relief) run.cfg = Object.assign({}, run.cfg, { count: Math.round(run.cfg.count * RELIEF.count), tanks: Math.max(0, run.cfg.tanks - 1) });
   if (mode === 'rogue' && debutAt(run.wave)) run.cfg = Object.assign({}, run.cfg, { count: Math.round(run.cfg.count * DEBUT_COUNT) });
   if (mode === 'rogue' && run.adapt) run.cfg = Object.assign({}, run.cfg, { count: Math.max(4, Math.round(run.cfg.count * (1 + ADAPT.count * run.adapt))) });   // dificuldade adaptativa
+  if (run.node === 'hunt' || run.node === 'calm') run.cfg = Object.assign({}, run.cfg, { count: Math.max(4, Math.round(run.cfg.count * (run.node === 'hunt' ? PACT.huntCount : PACT.calmCount))) });
   run.hp0 = house.hp;   // estreia de inimigo novo: wave mais leve
   run.toSpawn = run.cfg.count;
   run.tanksLeft = Math.min(run.cfg.tanks, run.cfg.count);
@@ -7472,8 +7801,10 @@ function startWave() {
   const novo = debutAt(run.wave);
   const turn = isNightWave(run.wave) !== isNightWave(run.wave - 1) ? (isNightWave(run.wave) ? 'A NOITE CAIU' : 'AMANHECEU') : '';
   const rainNow = !run.relief && rainRoll();
-  run.event = run.relief ? null : eventRoll();
+  run.event = run.node === 'event' && EVENTS[run.pactEv] ? run.pactEv : run.relief || run.node && run.node !== 'curse' ? null : eventRoll();
+  if (run.node === 'event' && run.event) { run.evSeen = [...(run.evSeen || []), run.event].slice(-2); eventFx.cool = EVENT.cooldown; }   // evento escolhido na cabana
   run.elitesLeft = eliteCount(run.wave);
+  if (run.node === 'hunt') run.elitesLeft = Math.max(run.elitesLeft, run.wave > BOSS.every ? 2 : 1);   // A CAÇADA: elites garantidos
   if (run.elitesLeft) run.eliteWave = run.wave;
   const faster = dispWave(run.wave) > 1 && (dispWave(run.wave) - 1) % 5 === 0 && dispWave(run.wave) <= 26 && !isBossWave(run.wave) ? 'JACARÉS MAIS RÁPIDOS' : '';
   const short = (...t) => t.filter(Boolean).join('   ·   ');   // texto curto embaixo do título
@@ -7490,13 +7821,15 @@ function startWave() {
     sfx.threat();
   } else if (run.event) {                                     // evento: só o tipo dele, quantidade ajustada
     const EV = EVENTS[run.event];
-    run.toSpawn = Math.max(4, Math.round(waveConfig(run.wave).count * EV.count * (1 + EVENT_SKILL.count * Math.max(0, run.adapt || 0))));   // jogando bem: evento mais cheio (jogando mal: não alivia, o evento já foi nerfado)
+    run.toSpawn = Math.max(4, Math.round(waveConfig(run.wave).count * EV.count * (run.node === 'event' ? PACT.evCount : 1) * (1 + EVENT_SKILL.count * Math.max(0, run.adapt || 0))));   // jogando bem: evento mais cheio (jogando mal: não alivia, o evento já foi nerfado)
     run.tanksLeft = run.rangesLeft = run.rushersLeft = run.healersLeft = 0;
     banner(EV.name, short(EV.sub, rainNow && 'COMEÇOU A CHOVER'), EV.color, 4.2, true);
-    if (EV.show) { run.banner.threat = ENEMY_TYPES[EV.show]; run.banner.threatMsg = EV.gang; }   // retrato grande, como na apresentação
+    if (EV.show) { run.banner.threat = ENEMY_TYPES[swapType(EV.show)]; run.banner.threatMsg = EV.gang; }   // retrato grande, como na apresentação
     sfx.threat();
   } else {
-    banner(`WAVE ${dispWave(run.wave)}`, short(rainNow && 'COMEÇOU A CHOVER', faster, turn), isNightWave(run.wave) ? '#9db4ff' : '#e9c46a', novo ? 3.6 : 2.0, true);
+    const PO = !novo && run.node && pactOpt(run.node), NB = PO && { ...PO.banner, col: PO.col };   // escolha da noite: o anúncio diz o que é
+    if (NB) banner(`${NB.t}  ·  WAVE ${dispWave(run.wave)}`, short(NB.sub, rainNow && 'COMEÇOU A CHOVER', faster, turn), NB.col, 3.2, true);
+    else banner(`WAVE ${dispWave(run.wave)}`, short(rainNow && 'COMEÇOU A CHOVER', faster, turn), isNightWave(run.wave) ? '#9db4ff' : '#e9c46a', novo ? 3.6 : 2.0, true);
     if (novo) { run.banner.threat = ENEMY_TYPES[swapType(novo)]; sfx.threat(); }
     else if (run.wave === 1) { run.banner.threat = ENEMY_TYPES.basic; run.banner.dur = 3.6; }   // primeira wave: apresenta os básicos
     else if (run.elitesLeft && run.eliteSeen !== biomeI) { run.eliteSeen = biomeI; run.banner.threat = ENEMY_TYPES[swapType('elite')]; run.banner.dur = 3.6; sfx.threat(); }   // primeiro elite da partida
@@ -7523,7 +7856,8 @@ function finishWave() {
   if (weather.on && --weather.left <= 0) { weather.on = false; weather.cool = RAIN.cooldown; }   // a chuva passa
   run.phase = 'cards';                 // jogo congela até escolher um upgrade
   run.phaseT = ROGUE.breakTime;
-  openCards();
+  run.epicNext = run.node === 'hunt' || run.node === 'curse' && run.pactCurse === 'teeth';   // venceu A CAÇADA: a escolha vem com cartas épicas
+  if (mode === 'rogue' && run.node === 'calm') run.phase = 'break'; else openCards();   // PORTA TRANCADA: sem carta de upgrade
   const restock = mode === 'rogue' && !isBossWave(run.wave) && dispWave(run.wave) % 5 === 0;   // a cada 5 waves: munição toda cheia e casa 100%
   if (restock) restockAll();
   if (mode === 'rogue' && run.wave === SCENERY_REBUILD) restoreScenery();   // depois da wave 15 o cenário destruído volta (árvores e tufos)
@@ -7533,6 +7867,8 @@ function finishWave() {
   else if (restock) banner(`WAVE ${dispWave(run.wave)} COMPLETA`, 'munição cheia   ·   casa 100%', '#7bd04a', 2.6);
   else banner(`WAVE ${dispWave(run.wave)} COMPLETA`, full ? '+ munição' : '+ munição   + curativo da casa', '#7bd04a', 2.2);
   sfx.waveClear();
+  const nm = pactReward();                                     // prêmio/custo da escolha da noite na cabana
+  if (nm) { run.banner.sub = nm; run.banner.dur = Math.max(run.banner.dur, 3.2); }
   // recompensas na frente da porta
   const R = houseRect(), y = Math.min(WORLD_H - 40, R.b + 70);
   if (ownsWeapon('shotgun')) spawnReward('ammo', house.x - 60, y);
@@ -7628,6 +7964,7 @@ function startTrip(biomeTrip = false) {
   if (trip.on) return;
   Object.assign(trip, { on: true, state: 'walk', t: 0, k: 0, roared: false, thunder: 0, biome: mode === 'rogue' && run.pendingBiome != null ? run.pendingBiome : null });   // entrou em casa depois do Açu (sozinho ou pela visita do Bill): o pântano muda
   trip.boss = mode === 'rogue' && isBossWave(run.wave + 1);   // a noite antes do chefão: rugido durante o sono
+  trip.bill = run.phase === 'shop'; trip.pacted = false;       // depois da loja do Bill: a noite na cabana tem escolha
   billLeave(); build.on = false; mouse.down = false;
   sfx.select();
 }
@@ -7655,6 +7992,7 @@ function updateTrip(dt) {
       trip.state = 'inside'; trip.t = 0;
     }
   } else if (trip.state === 'inside') {
+    if (!trip.pacted && pactWanted() && trip.t > 0.4) { trip.pacted = true; openPact(); return; }   // escolha da noite
     if (trip.boss && !trip.roared && trip.t > 1) { trip.roared = true; if (isCucaWave(run.wave + 1) && !isAnaWave(run.wave + 1)) sfx.evilLaugh(); else sfx.roar(); cam.trauma = Math.min(1, cam.trauma + 0.8); }
     if (trip.biome != null && BIOMES[trip.biome].rainStory && !trip.thunder && trip.t > 0.3) { trip.thunder = 1; sfx.thunder(); }   // inundação: trovões no escuro
     if (trip.thunder === 1 && trip.t > 2.3) { trip.thunder = 2; sfx.thunder(); }
@@ -7718,6 +8056,7 @@ function updateWaves(dt) {
     return;
   }
   // fight: vai soltando os jacarés da wave
+  if (run.node === 'curse' && run.pactCurse === 'ammo' && mode === 'rogue') updateBillSupply(dt);   // maldição da munição: o Bill joga uma caixa quando zera (como nos chefões)
   if (run.toSpawn > 0 && (run.spawnTimer -= dt) <= 0) {
     const alive = enemies.filter(e => e.alive).length;
     const n = Math.min(run.cfg.group, run.toSpawn, ROGUE.maxEnemies - alive);
@@ -8207,7 +8546,7 @@ const SHOP_ITEMS = [
     quote: 'A boa e velha escopeta, melhor companhia em tempos difíceis.',
     effect: () => !ownsWeapon('shotgun') ? 'libera a escopeta (tecla 1, usa cartucho)' : shop.lv.shotgun === 5 ? `+1 cartucho e CANHÃO: coice e empurrão em dobro, o chumbo derruba árvores e arranca o mato` : `+1 cartucho no pente (${ammoMax()} → ${ammoMax() + 1}) e +12% de dano`,
     buy: () => { const had = ownsWeapon('shotgun'); shop.lv.shotgun++; if (!had) { player.ammo = ammoMax(); player.reserve = Math.max(player.reserve, RESERVE_START); } } },
-  { tab: 'armas', id: 'uzi', show: () => gunInShop('uzi'), name: 'UZI', max: 6, price: () => startGunPrice('uzi') ?? [40, 80, 140, 200, 280, 600][shop.lv.uzi],
+  { tab: 'armas', id: 'uzi', show: () => gunInShop('uzi'), name: 'UZI', max: 6, price: () => startGunPrice('uzi') ?? [40, 80, 125, 200, 280, 600][shop.lv.uzi],
     quote: 'A Uzi compensa na velocidade: o dano é menor, mas é ótima para controlar hordas.',
     effect: () => !shop.lv.uzi ? 'libera a Uzi (tecla 2, usa 9 mm)' : shop.lv.uzi === 5 ? '"1 É POUCO, 2 É DEMAIS!"  duas Uzis' : '+Dano  +Velocidade',
     buy: () => { shop.lv.uzi++; if (shop.lv.uzi === 1 || shop.lv.uzi === 6) { player.mags.uzi = magOf('uzi'); player.reserve9 = Math.max(player.reserve9, AMMO9.start); } } },
@@ -8292,14 +8631,39 @@ for (const it of SHOP_ITEMS) {
   };
 }
 const SOLD_OUT = 'o Bill só trouxe um desse hoje: volte na próxima visita';
+// TRANCAR: paga um pouco e a relíquia fica guardada para a próxima visita (uma por vez)
+const RELIC_LOCK = { k: 0.3, min: 10 };
+const relicLockPrice = r => Math.max(RELIC_LOCK.min, Math.round(r.price * RELIC_LOCK.k / 5) * 5);
+for (const it of SHOP_ITEMS) if (it.tab === 'reliquias' && !it.special) {
+  const r = RELICS.find(q => q.id === it.id), eff = it.effect;
+  it.effect = () => eff() + (shop.relicLock === r.id ? '  ·  TRANCADA: volta na próxima visita' : '');
+  it.alt = { get label() { return shop.relicLock === r.id ? 'TRANCADA' : 'TRANCAR'; }, price: () => relicLockPrice(r),
+             can: () => shop.relicLock === r.id ? 'já está trancada' : true,
+             buy: () => { shop.relicLock = r.id; shop.msg = 'guardo essa pra você até a próxima, garoto'; shop.msgT = 2.6; } };
+  it.altHide = () => mode !== 'rogue' || !!shop.lv[r.id];
+}
 // cauda do Açu: um desses 3 é sorteado no começo da partida. Arrancou a cauda e pegou: libera na loja.
 // Matou o Açu sem arrancar a cauda: aparece na loja, bloqueado, dizendo o que fazer.
 const TAIL_REWARDS = ['flame', 'pup', 'rlLongTail'];
 const TAIL_MAX = 2;   // no máximo 2 caudas (e 2 itens) por partida; sem arrancar nenhuma, nenhum
 const TAIL_LOCKED = 'BLOQUEADO: arranque a cauda do Jacaré Açu e pegue ela no chão para liberar';
 const tailIdx = id => (run.tailRewards || []).indexOf(id);
-const tailOk = id => { const i = tailIdx(id); return i >= 0 && i < (run.tailN || 0); };          // já pegou cauda suficiente
-const tailShown = id => { const i = tailIdx(id); return i >= 0 && i < Math.max(run.tailN || 0, run.tailSeen || 0); };
+const tailSold = i => (run.tailSold || []).includes(i);                                     // cauda vendida: o item dela sai da loja
+const tailOk = id => { const i = tailIdx(id); return i >= 0 && i < (run.tailN || 0) && !tailSold(i); };          // já pegou cauda suficiente
+const tailShown = id => { const i = tailIdx(id); return i >= 0 && i < Math.max(run.tailN || 0, run.tailSeen || 0) && !tailSold(i); };
+// VENDER A CAUDA: aparece no lado direito da loja quando você tem uma cauda cujo item ainda não comprou. Vende = o item some.
+const TAIL_SELL = { base: 60, perVisit: 5 };
+const tailSellPrice = () => TAIL_SELL.base + TAIL_SELL.perVisit * Math.max(0, shop.visit - 1);
+function tailSellIdx() {
+  if (mode !== 'rogue') return -1;
+  for (let i = (run.tailN || 0) - 1; i >= 0; i--) { const id = (run.tailRewards || [])[i]; if (id && !tailSold(i) && !shop.lv[id]) return i; }
+  return -1;
+}
+function shopSellTail() {
+  const i = tailSellIdx(); if (i < 0) return;
+  const pr = tailSellPrice(); run.teeth += pr; toothPop = 1; run.tailSold = [...(run.tailSold || []), i];
+  shop.msg = `negócio fechado! +${pr} dentes pela cauda`; shop.msgT = 2.6; shop.flash = 'tailsell'; shop.flashT = clock; sfx.buy();
+}
 const tailCan = id => tailOk(id) ? null : 'arranque a cauda do Jacaré Açu';
 // itens que não são "bloqueio" (só estado): não ganham o ? vermelho
 const NOT_LOCK = new Set(['nível máximo', SOLD_OUT, 'mochila cheia', 'o para-raio está novinho', 'sua escopeta já está inteira', 'a cerca está inteira', 'o Antony está firme e forte']);
@@ -8370,12 +8734,31 @@ const RELIC_PIX = {
   rlSpring:  ['..kkkkkkkk..', '..kllllllk..', '...kmmmmk...', '..kllllllk..', '...kmmmmk...', '..kllllllk..', '...kmmmmk...', '..kllllllk..', '..kkkkkkkk..', '............'],
   rlPocket:  ['.....yy.....', '...kkkkkk...', '..kyyyyyyk..', '.kywwwwwwyk.', '.kywwkwwwyk.', '.kywwkkkwyk.', '.kywwwwwwyk.', '..kyyyyyyk..', '...kkkkkk...', '............'],
   rlLongTail: ['.........kk.', '........kGGk', '.......kGGk.', '......kGGk..', '.....kGGk...', '....kGGk....', '...kGGk.....', '..kGGk......', '.kGkk.......', '.kk.........'],
+  rlMirror:    ['...kkkkkk...', '..kbbbbbbk..', '.kbbwbbbbbk.', '.kbwbbbbbbk.', '.kbbbbbbbbk.', '.kbbbbbbbbk.', '..kbbbbbbk..', '...kkkkkk...', '.....kk.....', '....kNNk....'],
+  rlFeather:   ['.........kk.', '........kwwk', '.......kwwlk', '......kwwlk.', '.....kwwlk..', '....kwwlk...', '...kwwlk....', '..kwlkk.....', '.kkk........', 'kk..........'],
+  rlHoney:     ['....kkkk....', '...knnnnk...', '..kkkkkkkk..', '..koooooyk..', '.kooyooooyk.', '.koooooooyk.', '.kooooooook.', '.kooooooook.', '..kooooook..', '...kkkkkk...'],
+  rlPepperJar: ['...kkkkkk...', '...kmmmmk...', '..kllllllk..', '..klRRlrlk..', '..klrRRlRk..', '..kRlrRRlk..', '..klRRlrRk..', '..krlRRlRk..', '..kllllllk..', '...kkkkkk...'],
+  rlVulture:   ['..........kk', '.........kmk', '........kmmk', '.......kmmk.', '......kkmk..', '.....kmmk...', '....kmmk....', '...kmkk.....', '..kkk.......', '.kk.........'],
+  rlPlanks:    ['kkkkkkkkkkkk', 'kNNNNNNNNNNk', 'knnnnnnnnnnk', 'kkkkkkkkkkkk', 'kNNNNNNNNNNk', 'knnnnnnnnnnk', 'kkkkkkkkkkkk', 'kNNNNNNNNNNk', 'knnnnnnnnnnk', 'kkkkkkkkkkkk'],
+  rlPowderHorn: ['............', 'kk..........', 'kskk........', '.kssskk.....', '..ksssssk...', '...kssssssk.', '....kssssnk.', '.....kkkkk..', '............', '............'],
   rlLantern: ['....kkkk....', '...k....k...', '..kkkkkkkk..', '..kyyyyyyk..', '..kyoyyoyk..', '..kyooooyk..', '..kyyooyyk..', '..kkkkkkkk..', '...kmmmmk...', '...kkkkkk...'],
 };
+// sprites/itens/reliquias.png: 4 x 4 quadros de 16 px (as relíquias que eram desenhadas em código)
+const RELIC_SHEET = img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAIpklEQVR4nO1bS0xVRxj+B6+PVDSVC6QlaKkoUIKgNqK2dWGxUdEYNwY32GjS1lYLixo0cdeEpCV2Idqmj0RTbxcaN8YgaltlQX3RFOUhBRS1ltAGLpoqtr6n+eeeOcw5d2bOnMtFseVLhnvmeeb7/3/+mTkzAIzi/w2iSKc+y5u04afuE0NA1uk3V5bB6jUroKW5gyXOys+GQwePwMmaauqHTGL+EvY70PwjjFQQV5y+81G1tsI3n5XJ6slAgytXsof+mhrTOk8cCcIzRc2jthFdHZcZWQz4jMA8LKMZIjyP5d+7fpcFd7oBqCLEAm0bATGSmT2DmT0SPllTbWstYvpldpmTNdqX2aavGArUy/fQszOlmWTBJZMhGFWmalkhtHTfglBru9YCgGtfJM8bs9LsMiqI5MdPm8CCLE/ZeySfOVcaVIIRq9N9yY64V4WAGOHaV0GXJ0IkLcaF4eDGoFUgWRVY3qXoOiLRrCkAEGZpKDCy4BLTvuksABLti1ZAM7P1TnIIYCROLYzMPIisyYkwMfNl9nyn6yp03hpwlHVURs0jeWYpANB5k5FHzEqfLArBMUQCYiNe5m1aBjXttgKN9h2mT1IOODMaf3KW6ysB6Gq0yVkgZF2YouaRvCvPJl+al2OnhVrbmQVJp0HFVKfLc5TDsS4TgOUEZXVtjTrGOR8OXY2DTF3E3e2gJZB1bAjYw2PhSxErEnHmt6usTEA2DeKvteghsinSw5PbhH2ASDy9ON6lZaWZTvIiWf2LwbUIcmlalzdcS+knAuLR6WgvK687imcVZBjbps+CtSQMZ+N/N+wVo37W9PHaBzxdAYxJn83W4ZyASyBa4E5yWvlqePXLFfAkQYewE7PL1pUX289Vywrt+L2e8/zZqC/TylcPq/alS+H+g6sd8dvn/oSMHbi29AZq+LnC9bDnxBWeRCqONdC67GIWGZ82x7EaizeCwWCUsPr7+4kvAbjJ9zSxhYUvk6841oBR/mKyeGctWNbA84aF/O9Hd7A+IB51X2C/U5dvkVoQFwxxpVNuAZz8az9cNv4ChH/qyoth8c5ak2+N2oUU+oCJmQFIeeUB/LLxiLa8SH7nhvdYWvmer+x8LgxROFOXb2FCkDpBF3ljWOS1ZQwcoU0e0ffrWO4IjXzB5o/fZ0EEEseAxFFAXBBKCxDGva/5uzQvh+LWs+JYg9IC7vWcR18QyzJa2R+0gJ4Wfx9e02YtYRag9QF+wT45teo3S+gIvSCzEnSuftFf+zUEi9+V/nIkuOqQ4JpDMGn+C3D6rRmcSFwWP2gd/B1ebXCTFYMX+DgX48/nFyp/OQKqBtMKkgF8+gDeecsX2Isf1B4ODWg1G1ImViICTVnl7b1AFOmx+gLWCZzrLV8AOOZPf7qdO0fj8wTuBBEmM0GsILqOxCAE99j3dZI00gQQjx0dHUI9N0bsjnIU/2lQSod1N+YTcd8dEs2LdPlPA7T62+PsoeztpfgTl9VkQNlCXwkeUjADICTq/MCzsyYv99PemfNd7GHhnEyjCpWVlVBQUABNTU3Q3t4OOTk5sH37dvMX0r4SZm4xDAE8k4uEvpJIsOIxmi+S5/1gz6YfaDhqamqUdQKKmtbvfrslnudhDUgYJo3bD58kCqlJANsG0KrWMqvys7BCzS+YPd3u165938NwgIrBoT1L8gafx1i9xL8o3f0oEhD8GQPm+bAEHPNUhF/to+Z5qKys1F+QoHjoqGrNOpBkJ66RoycluOY3JQB8/ngwHeOQGHXErcW8fLYhYzh74Qr83Gy0N2HH4hBKAfFz6oqpABsrkiFYFXZYYMD6JZZpOo6ZGc5luYmrzdeqIyMvxv2aPidv4v1tZbF7Ak4kZQHQPHZ+aAshIORHvpGtC1PaVzSYOr8TyALp57NodDXCtnGWpiXk0Q9sEk56VeDTHScveH7vPhw9ATci3ySkSOp0WnBA11BEims938k7hye76OgmDQw6QZH87ftr+fG2Voto+qh9gbz59Lm8CJKyNELuBIBDYc35ep/zAoLr4oLRjtC+58Nhad2LfNqLc2nPH43gmvN97SSZzw5rlDbILcqsI+Qx0UmWxiIERbq2bm7BKtrWdNiorOq9rK+dN5UFcHgEq6LvEIBmqov1jM6eTk3qIfk4rfMjU7mwAGNhX7KUA4nDC706Y/qeWL8deL1bxEja24xiRIDAM4L0pHTbpLtvdJORej+AxvODBZLmYfn6ClicJu6w4gOiyaN+P6AuWrSIPdTX15uUl2pXBCfMzhRwb5CdDKWh5rhaAPFaVDxuuQFj8oNeZe06paWlcO3aNV9CQAEg2QlLP4C7x79wkBaJc/gRAL8zoLonkKAiwnpPCCdvp3mRD4VCkJGRAX6AhOp6BmDmxe8Y8Q1F0xnp6oYeFpA8CgiHgR8g+eLiyOUMFYhO8254WAIbAkgehcCF4ccK3GnimI9lGKAAcnNzWZ9qa2ulVkDiKIAoIeCz6VDgjs5kCCBkAhDNnZPv7e2FcNi5AxQFQdwE7qwptSMbzkSus8xNCMDm+ZHNzcSDIWMhIEz9gdsCZNrnwGGhEgCaPGpbJI/PCJklBNyNkLxcaAwdgF13/4FdqSksDe/p7z7XCK+PG6vjYDdRX1/PyHAhZGdnQ0fH4P8ByICEVFYgswAZeVk6J89hCYgq7wj1zn3D/seEU/cfwPrkKSyOAkFL2Hr9oqye1hL8WEFZYZqtZZlF8JkCnSa3AtHZ4bsQbW1tthUgUlNT7bZESwi4O7E3fJORxt/Gxw9BvJeB6VuvgymYJSBxvj6w9vtaIXDiqiEw7+ExgKLpUOeyCE4cgaTd5PGZC0EsS1zvZ2aEVvBhbx8bAlz7+Jw6+N8bMR2U5Basgramw8RkPYBTok1aMQREP8CHgEhcdH7udN39QeoRhgJq7ftBJwS8TSoug1UrRRlQEDyYpD8NeArAD+FRwNDwL5RuIk+34eLnAAAAAElFTkSuQmCC');
+const RELIC_SHEET_ICO = { rlHorseshoe: [2, 2, 12, 13], rlCanteen: [19, 2, 10, 12], rlStrawHat: [33, 5, 14, 8], rlSpur: [49, 5, 14, 8], rlTrigger: [3, 19, 7, 12], rlFangs: [18, 16, 12, 15], rlCachaca: [36, 17, 7, 14], rlSkull: [49, 20, 14, 8], rlStar: [1, 33, 12, 13], rlMirror: [18, 35, 12, 12], rlFeather: [34, 33, 12, 14], rlHoney: [51, 34, 11, 13], rlPepperJar: [3, 51, 10, 11], rlVulture: [18, 50, 11, 13], rlPlanks: [33, 49, 14, 14], rlPowderHorn: [49, 52, 14, 10] };
+const relicSheetCache = {};
+function relicSheetIco(id) {
+  if (relicSheetCache[id]) return relicSheetCache[id];
+  const r = RELIC_SHEET_ICO[id], c = document.createElement('canvas'); c.width = r[2]; c.height = r[3];
+  const paint = () => c.getContext('2d').drawImage(RELIC_SHEET, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
+  if (RELIC_SHEET.complete && RELIC_SHEET.naturalWidth) paint(); else RELIC_SHEET.addEventListener('load', paint);
+  return (relicSheetCache[id] = c);
+}
 const relicIconCache = {};
 function relicImg(r) {
   const i = RELICS.indexOf(r);
   if (i >= 0 && i < RELIC_IMGS.length) return RELIC_IMGS[i];
+  if (RELIC_SHEET_ICO[r.id]) return relicSheetIco(r.id);
   if (ITEM_ICO[r.id]) return itemIco(r.id);
   return relicIconCache[r.id] || (relicIconCache[r.id] = pixImg(RELIC_PIX[r.id] || ['k']));
 }
@@ -8593,7 +8976,7 @@ function fireFlame() {
   if ((player.flameSfx = (player.flameSfx || 0) - FLAME.tick) <= 0) { player.flameSfx = 0.1; sfx.flame(); }
   camKick(a, 0.4); cam.trauma = Math.min(1, cam.trauma + 0.006);
 }
-const altReloadTime = () => (player.weapon === 'besta' ? NEW_GUNS.besta.reloadLv[Math.max(1, shop.lv.besta) - 1] * Math.pow(0.85, lv.bsDraw || 0) : WEAPONS[player.weapon].reload) * Math.max(0.55, Math.pow(0.92, lv.reload)) / hatMul() / coffeeK();   // carta Recarga Rápida
+const altReloadTime = () => 1 / (shop.lv.rlPowderHorn ? 1.15 : 1) * (player.weapon === 'besta' ? NEW_GUNS.besta.reloadLv[Math.max(1, shop.lv.besta) - 1] * Math.pow(0.85, lv.bsDraw || 0) : WEAPONS[player.weapon].reload) * Math.max(0.55, Math.pow(0.92, lv.reload)) / hatMul() / coffeeK();   // carta Recarga Rápida
 const REV_SPACING = 4;          // px do sprite entre os dois revólveres (um mais à frente que o outro)
 const REV_CAP = { dmg: 80, cd: 0.1 };   // revólveres: no máximo 80 por bala (magnum 120) e 10 tiros/s, com qualquer carta
 const MAGNUM = { n: 2, dmg: 1.5, shake: 0.7, kick: 26 };   // revólveres nível 6: as 2 últimas balas do pente
@@ -8795,21 +9178,58 @@ const RAIN = { chance: 0.22, from: 7, waves: 2, cooldown: 3, fade: 0.35,
 const weather = { on: false, k: 0, left: 0, cool: 0, boltT: 9, flash: 0, bolt: null, drops: [], leaves: [] };
 const raining = () => weather.k > 0.5;
 // =====================================================================
-// Eventos de wave: raros (12% por wave a partir da 4ª, 3 waves de intervalo), duram 1 wave
+// Eventos de wave: cada cenário tem os seus (biome = em quais cenários aparece). Duram 1 wave.
+// Saem sozinhos de vez em quando (12% por wave, 3 waves de intervalo) e sempre no nó EVENTO (?) do mapa.
+// need = tipo base que já precisa ter estreado no cenário · from = wave mínima dentro do cenário
+// buff = o que muda em quem nasce durante o evento · fx = efeito de tela (hot, moon, wind, fog, eclipse)
+// Os tipos são os de base (basic, tank, range, rusher, healer, elite): na Cheia e na Queimada viram os de lá.
 // =====================================================================
 const EVENT = { chance: 0.12, from: 8, cooldown: 3, fade: 0.7 };
 const EVENTS = {
-  hot:  { name: 'DIA QUENTE', sub: 'só jacarés básicos: mais vida, mais rápidos e pegando fogo', color: '#ffa04a',
+  // ----- PÂNTANO -----
+  hot:  { biome: [0], name: 'DIA QUENTE', sub: 'só jacarés básicos: mais vida, mais rápidos e pegando fogo', color: '#ffa04a',
           when: () => !isNightWave(run.wave) && !weather.on, count: 0.85, type: () => 'basic', show: 'basic', gang: 'JACARÉS EM BRASA' },
-  moon: { name: 'NOITE DE LUA CHEIA', sub: 'só rushers: o dobro de vida e de velocidade', color: '#e4ecff',
-          when: () => isNightWave(run.wave), get from() { return ENEMY_INTRO.rusher + 1; }, count: 0.6, type: () => 'rusher', show: 'rusher', gang: 'GANGUE DE RUSHERS' },   // depois da estreia do rusher
-  wind: { name: 'VENTANIA', sub: 'só ranges, e quase todos com escopeta ou dois revólveres', color: '#c4ec9a',
-          when: () => true, get from() { return ENEMY_INTRO.range + 1; }, count: 0.28, type: () => 'range', show: 'range', gang: 'BANDO DE ATIRADORES' },   // simulador: com 60% (~40 ranges na wave 19) a casa caía em uma wave   // depois da estreia do range
-  fog:  { name: 'NEBLINEIRO', sub: 'tanks apressados e healers escondidos na neblina', color: '#cfd6de',
-          when: () => weather.on, get from() { return Math.max(ENEMY_INTRO.tank, ENEMY_INTRO.healer) + 1; }, count: 0.4, type: () => Math.random() < 0.7 ? 'tank' : 'healer', show: 'tank', gang: 'TANKS NA NEBLINA' },
-  eclipse: { name: 'ECLIPSE', sub: 'o sol sumiu: só elites', color: '#ff5a4f',
-          when: () => !isNightWave(run.wave), from: 20, count: 0.1, type: () => 'elite', show: 'elite', gang: 'LEGIÃO DE ELITES' },   // depois do tank e do healer
+  moon: { biome: [0], name: 'NOITE DE LUA CHEIA', sub: 'só rushers: o dobro de vida e de velocidade', color: '#e4ecff',
+          when: () => isNightWave(run.wave), need: 'rusher', count: 0.6, type: () => 'rusher', show: 'rusher', gang: 'GANGUE DE RUSHERS' },
+  wind: { biome: [0], name: 'VENTANIA', sub: 'só ranges, e quase todos com escopeta ou dois revólveres', color: '#c4ec9a',
+          need: 'range', count: 0.28, type: () => 'range', show: 'range', gang: 'BANDO DE ATIRADORES' },   // simulador: com 60% (~40 ranges na wave 19) a casa caía em uma wave
+  fog:  { biome: [0], name: 'NEBLINEIRO', sub: 'tanks apressados e healers escondidos na neblina', color: '#cfd6de',
+          when: () => weather.on, need: ['tank', 'healer'], count: 0.4, type: () => Math.random() < 0.7 ? 'tank' : 'healer', show: 'tank', gang: 'TANKS NA NEBLINA' },
+  eclipse: { biome: [0], name: 'ECLIPSE', sub: 'o sol sumiu: só elites', color: '#ff5a4f',
+          when: () => !isNightWave(run.wave), from: 20, count: 0.1, type: () => 'elite', show: 'elite', gang: 'LEGIÃO DE ELITES' },
+  faminto: { biome: [0], name: 'BANDO FAMINTO', sub: 'só jacarés básicos: muitos, rápidos e mais frágeis', color: '#e9c46a',
+          count: 1.15, type: () => 'basic', show: 'basic', gang: 'BANDO FAMINTO', buff: { hp: 0.7, speed: 1.25 } },
+  breu: { biome: [0], name: 'NOITE SEM LUA', sub: 'só jacarés básicos: mais vida e mordida mais forte no escuro', color: '#9db4ff',
+          when: () => isNightWave(run.wave), count: 0.8, type: () => 'basic', show: 'basic', gang: 'OLHOS NO ESCURO', buff: { hp: 1.3, bite: 1.4 } },
+  // ----- CHEIA -----
+  cardume: { biome: [1], name: 'CARDUME', sub: 'só crocs: um monte, rápidos e mais frágeis', color: '#7fd3ff',
+          count: 1, type: () => 'basic', show: 'basic', gang: 'CARDUME DE CROCS', buff: { hp: 0.75, speed: 1.35 } },
+  enchente: { biome: [1], name: 'ENCHENTE', sub: 'crocs encharcados: lentos, mas com muito mais vida e mordida', color: '#5fb8e0',
+          count: 0.75, type: () => 'basic', show: 'basic', gang: 'CROCS DA ENCHENTE', buff: { hp: 1.5, bite: 1.3, speed: 0.85 } },
+  correnteza: { biome: [1], name: 'CORRENTEZA', sub: 'só dashers, levados pela água: mais vida e mais rápidos', color: '#9fe3ff',
+          need: 'rusher', count: 0.55, type: () => 'rusher', show: 'rusher', gang: 'DASHERS NA CORRENTEZA', buff: { hp: 1.35, speed: 1.3 }, fx: 'wind' },
+  mareAco: { biome: [1], name: 'MARÉ DE AÇO', sub: 'só blindados, e mais apressados', color: '#c9d2de',
+          need: 'tank', count: 0.35, type: () => 'tank', show: 'tank', gang: 'MURALHA DE BLINDADOS', buff: { speed: 1.25 } },
+  bombas: { biome: [1], name: 'CHUVA DE BOMBAS', sub: 'bombers chegando em bando, com escudeiros na frente', color: '#ffb35c',
+          need: 'healer', count: 0.4, type: () => Math.random() < 0.65 || dk(run.wave, 'range') < 1 ? 'healer' : 'range', show: 'healer', gang: 'BOMBARDEIO' },
+  esmaga: { biome: [1], name: 'NOITE DOS ESMAGADORES', sub: 'só crushers: segure a casa!', color: '#ff5a4f',
+          when: () => isNightWave(run.wave), from: 14, count: 0.08, type: () => 'elite', show: 'elite', gang: 'LEGIÃO DE CRUSHERS', fx: 'moon' },
+  // ----- QUEIMADA (o Místico e o Assombrado usam estes até ganharem os seus) -----
+  calor: { biome: [2, 3, 4], name: 'ONDA DE CALOR', sub: 'só toasteds: mais vida, mais rápidos e a mordida põe fogo na casa', color: '#ff7b2e',
+          count: 0.85, type: () => 'basic', show: 'basic', gang: 'TOASTEDS EM BRASA', buff: { hp: 1.3, speed: 1.15, hot: true }, fx: 'hot' },
+  cinzas: { biome: [2, 3, 4], name: 'NUVEM DE CINZAS', sub: 'toasteds escondidos na fumaça: mais rápidos e em maior número', color: '#bdb7a4',
+          count: 1.1, type: () => 'basic', show: 'basic', gang: 'VULTOS NA FUMAÇA', buff: { hp: 0.8, speed: 1.3 }, fx: 'fog' },
+  avalanche: { biome: [2, 3, 4], name: 'AVALANCHE', sub: 'só rollers, ladeira abaixo', color: '#d9a066',
+          need: 'tank', count: 0.35, type: () => 'tank', show: 'tank', gang: 'AVALANCHE DE ROLLERS', buff: { speed: 1.2 } },
+  laminas: { biome: [2, 3, 4], name: 'VENTO DE LÂMINAS', sub: 'só blades: mais vida e muito mais rápidos', color: '#e4ecff',
+          need: 'rusher', count: 0.55, type: () => 'rusher', show: 'rusher', gang: 'TORNADO DE BLADES', buff: { hp: 1.2, speed: 1.3 }, fx: 'wind' },
+  saltos: { biome: [2, 3, 4], name: 'PRAGA DE HOPPERS', sub: 'só hoppers, e mais resistentes', color: '#b8f28a',
+          need: 'healer', count: 0.45, type: () => 'healer', show: 'healer', gang: 'PRAGA DE HOPPERS', buff: { hp: 1.3 } },
+  quartel: { biome: [2, 3, 4], name: 'O QUARTEL', sub: 'commanders liderando os toasteds', color: '#ff5a4f',
+          from: 14, count: 0.5, type: () => Math.random() < 0.15 ? 'elite' : 'basic', show: 'elite', gang: 'O QUARTEL GENERAL', fx: 'eclipse' },
 };
+const evNeed = (n, t) => [].concat(t || []).every(q => dk(n, q) >= 1);
+const eventOk = (id, n) => { const E = EVENTS[id]; return (E.biome || [0]).includes(biomeOfWave(n)) && localWave(n) >= (E.from || 0) && evNeed(n, E.need) && (!E.when || E.when()); };
 const HOT = { hp: 1.3, speed: 1.15, bite: 1.25, fireDur: 4, fireDps: 1.5, fireMax: 4 };   // nerf: era 1.6 / 1.3 / 1.5   // imunes a fogo e gelo
 const MOON = { hp: 1.4, speed: 1.5, bite: 2 };   // nerf: era 2 / 2 / 3
 const WIND_EV = { shotgun: 0.3, dual: 0.6 };   // nerf: era 45% / 90%            // escopeta 45%; das outras, 90% com dois revólveres
@@ -8818,17 +9238,20 @@ const eventFx = { id: null, k: 0, cool: 0, puffs: [] };  // k anima 0..1 (cores,
 const evK = id => eventFx.id === id ? eventFx.k : 0;
 const windK = () => Math.max(weather.k, evK('wind'));
 const biteOf = e => (e.biteDmg || e.T.bite || BITE_DAMAGE) * (e.buffT > 0 ? COMMANDER.dmg : 1);   // comandante por perto: +20%
-function eventRoll() {
+function eventRoll(force) {                               // force: nó EVENTO do mapa (sem sorteio nem intervalo)
   if (mode !== 'rogue') return null;
-  if (biomeOfWave(run.wave) >= 1) return null;            // cenário novo: sem eventos dos inimigos antigos
-  const forced = new URLSearchParams(location.search).get('evento');      // teste: ?evento=hot|moon|wind|fog|eclipse
+  const forced = new URLSearchParams(location.search).get('evento');      // teste: ?evento=hot|cardume|calor...
   if (forced && EVENTS[forced]) return forced;
-  if (run.wave < EVENT.from || debutAt(run.wave)) return null;       // não briga com a chegada de um inimigo novo
-  if (eventFx.cool > 0) { eventFx.cool--; return null; }
-  const ok = Object.keys(EVENTS).filter(id => run.wave >= (EVENTS[id].from || 0) && EVENTS[id].when());
-  if (!ok.length || Math.random() > EVENT.chance) return null;
+  if (debutAt(run.wave)) return null;                                     // não briga com a chegada de um inimigo novo
+  if (!force && localWave(run.wave) < EVENT.from) return null;
+  if (!force && eventFx.cool > 0) { eventFx.cool--; return null; }
+  let ok = Object.keys(EVENTS).filter(id => eventOk(id, run.wave));
+  if (!ok.length || !force && Math.random() > EVENT.chance) return null;
+  const fresh = ok.filter(id => !(run.evSeen || []).includes(id)); if (fresh.length) ok = fresh;   // evita repetir os últimos
+  const id = ok[Math.floor(Math.random() * ok.length)];
+  run.evSeen = [...(run.evSeen || []), id].slice(-2);
   eventFx.cool = EVENT.cooldown;
-  return ok[Math.floor(Math.random() * ok.length)];
+  return id;
 }
 // buffs do evento em quem nasce durante ele
 const EVENT_SKILL = { hp: 0.4, speed: 0.12, count: 0.3 };   // com run.adapt = 1 (jogando muito bem): +40% de vida, +12% de velocidade, +30% de inimigos
@@ -8839,10 +9262,12 @@ function applyEvent(e) {
   if (ev === 'moon' && e.T.id === 'rusher') { e.hp = e.maxHp = e.hp * MOON.hp; e.speed *= MOON.speed; e.biteDmg = MOON.bite; }
   if (ev === 'wind' && e.T.id === 'range') e.weapon = Math.random() < WIND_EV.shotgun ? 'shotgun' : Math.random() < WIND_EV.dual ? 'dual' : 'revolver';
   if (ev === 'fog' && e.T.id === 'tank') e.speed *= FOG.tankSpeed;
+  const B = EVENTS[ev] && EVENTS[ev].buff;                   // eventos dos outros cenários: buff genérico
+  if (B && !e.T.boss) { if (B.hp) e.hp = e.maxHp = Math.round(e.hp * B.hp); if (B.speed) e.speed *= B.speed; if (B.bite) e.biteDmg = biteOf(e) * B.bite; if (B.hot) e.hot = true; }
 }
 function updateEventFx(dt) {
   if (!house.fires) house.fires = [];
-  if (run.event) eventFx.id = run.event;
+  if (run.event) eventFx.id = EVENTS[run.event].fx || run.event;
   const tgt = run.event ? 1 : 0;
   eventFx.k += Math.sign(tgt - eventFx.k) * Math.min(Math.abs(tgt - eventFx.k), dt * EVENT.fade);
   if (!run.event && eventFx.k <= 0) eventFx.id = null;
@@ -9209,7 +9634,7 @@ function drawRain() {
 // =====================================================================
 const FENCE = { sc: 3,                       // cerca menor que o resto do cenário
   lvHp: [50, 80, 115, 155, 200],              // vida de cada cerca por nível (era 60..300: muito META)
-  lvPrice: [70, 140, 230, 340, 470],          // preço do nível 1 (monta a cerca) e dos upgrades
+  lvPrice: [62.5, 140, 230, 340, 470],          // preço do nível 1 (monta a cerca) e dos upgrades
   repair: [2.5, 4, 6, 8, 10],                  // dentes por cerca quebrada (danificada paga proporcional), por nível
   diag: 0.33, perSide: 4, perDiag: 3 };   // nível 2+: 3 cercas em cada diagonal                   // só 4 cercas em cada lado                                // diagonais abertas: só monta onde a borda está a menos de ~30° de um dos 4 lados
 const fenceMaxHp = () => FENCE.lvHp[Math.max(0, shop.lv.fenceRing - 1)];
@@ -9590,6 +10015,33 @@ function drawPup() {
 // ---- CAUDA DO AÇU no chão: brilha forte e tem marcador na borda da tela até ser pega ----
 let tailDrop = null;
 const tailToast = { t: 9, im: null };
+// relíquia ganha (caçada ou maldição): ícone grande no alto da tela, entra pulando e some em 4 s
+const relicToast = { t: 9, r: null, dur: 4 };
+function drawRelicToast() {
+  const R = relicToast.r; if (!R || relicToast.t >= relicToast.dur || mode === 'menu') return;
+  if (pact.open || shop.open || paused || (run.phase === 'cards' && cards.list.length) || trip.on) return;   // espera a tela do jogo
+  relicToast.t += 1 / 60;
+  const t = relicToast.t, a = Math.max(0, Math.min(1, t / 0.2, (relicToast.dur - t) / 0.5)), u = HU(), W = canvas.width;
+  const pop = t < 0.35 ? 1 + 0.35 * Math.sin(t / 0.35 * Math.PI) : 1, im = relicImg(R);
+  const box = Math.round(64 * u), w = Math.round(380 * u), h = box + Math.round(20 * u), x = Math.round(W / 2 - w / 2), y = Math.round(150 * u);
+  ctx.save(); ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = 'rgba(14,8,4,.85)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+  const cx = x + Math.round(10 * u) + box / 2, cy = y + h / 2;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, box * 0.7); g.addColorStop(0, `rgba(255,209,102,${0.45 + 0.2 * Math.sin(t * 8)})`); g.addColorStop(1, 'rgba(255,209,102,0)');
+  ctx.fillStyle = g; ctx.fillRect(cx - box, cy - box, box * 2, box * 2);
+  if (im && (im.complete !== false) && (im.naturalWidth || im.width)) {
+    const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.max(1, Math.floor(box * 0.8 / Math.max(iw, ih))) * pop;
+    ctx.drawImage(im, Math.round(cx - iw * k / 2), Math.round(cy - ih * k / 2 + Math.sin(t * 3) * 2), iw * k, ih * k);
+  }
+  const tx = x + box + Math.round(24 * u);
+  ctx.textAlign = 'left'; ctx.font = `bold ${Math.round(13 * u)}px monospace`; ctx.fillStyle = '#c9a86a'; ctx.fillText('RELÍQUIA NOVA', tx, y + Math.round(26 * u));
+  let fs = Math.round(20 * u); ctx.font = `bold ${fs}px monospace`; while (fs > 10 && ctx.measureText(R.name).width > x + w - tx - 10) ctx.font = `bold ${--fs}px monospace`;
+  ctx.fillStyle = '#ffd166'; ctx.fillText(R.name, tx, y + Math.round(50 * u));
+  let d = RELIC_SHORT[R.id] || R.effect; ctx.font = `bold ${Math.round(13 * u)}px monospace`;
+  while (d.length > 4 && ctx.measureText(d).width > x + w - tx - 10) d = d.slice(0, -2) + '…';
+  ctx.fillStyle = '#7bd04a'; ctx.fillText(d, tx, y + Math.round(72 * u));
+  ctx.restore();
+}
 function drawTailToast() {                         // "cauda coletada": pequeno, embaixo à esquerda, some em 3 s
   if (tailToast.t >= 3 || mode === 'menu') return;
   tailToast.t += 1 / 60;
@@ -9941,7 +10393,8 @@ function drawConsumablesHud() {
   if (clockT > 0) act.push({ clock: true, k: clockT / GIFT_FX.clock, col: '#e9c46a' });
   if (!act.length) return;
   const s = 54, gap = 8, total = act.length * s + (act.length - 1) * gap;
-  const x0 = Math.round(canvas.width / 2 - total / 2), y = canvas.height - AMMO_MARGIN - s;
+  const u = HU(), sk = curChar().skill && mode !== 'menu' ? (u >= 1.25 ? 96 : u >= 0.6 ? 64 : 32) : 0;   // tamanho do ícone do poder (drawSkillBar)
+  const x0 = Math.round(canvas.width / 2 - total / 2), y = sk ? canvas.height - 14 - sk - 14 - s : canvas.height - AMMO_MARGIN - s;   // em cima do ícone do poder
   act.forEach((q, i) => {
     const x = x0 + i * (s + gap);
     ctx.save(); ctx.translate(x, y);
@@ -9949,7 +10402,7 @@ function drawConsumablesHud() {
     ctx.strokeStyle = q.col; ctx.lineWidth = 3; ctx.strokeRect(1, 1, s - 2, s - 2);
     if (q.im) { const k = Math.max(2, Math.floor((s - 12) / Math.max(q.im.width, q.im.height))); ctx.drawImage(q.im, (s - q.im.width * k) / 2, (s - q.im.height * k) / 2, q.im.width * k, q.im.height * k); }
     else drawClockIcon(s / 2, s / 2, 17);
-    ctx.fillStyle = q.col; ctx.fillRect(3, s - 5, Math.round((s - 6) * q.k), 3);
+    ctx.fillStyle = q.col; ctx.fillRect(3, s - 5, Math.round((s - 6) * Math.min(1, q.k)), 3);
     ctx.restore();
   });
 }
@@ -9979,8 +10432,9 @@ const defUnlockedAt = v => mode === 'rogue' ? Math.min(DEF_ORDER.length, SHOP_UN
 const defUnlocked = () => defUnlockedAt(shop.visit);
 const RELIC_OFFER = 3;                                // relíquias por visita (sorteadas de novo a cada visita)
 function rollRelicOffer() {
-  const pool = RELICS.filter(r => !shop.lv[r.id] && !r.special).map(r => r.id);
-  shop.relicOffer = [];
+  const lk = shop.relicLock && !shop.lv[shop.relicLock] ? shop.relicLock : null; shop.relicLock = null;   // a trancada volta nesta visita
+  const pool = RELICS.filter(r => !shop.lv[r.id] && !r.special && r.id !== lk).map(r => r.id);
+  shop.relicOffer = lk ? [lk] : [];
   while (shop.relicOffer.length < RELIC_OFFER && pool.length) shop.relicOffer.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
 }
 // item novo nesta visita (selo "NOVO!"): relíquias sempre; defesa que acabou de liberar
@@ -10038,14 +10492,15 @@ function shopRects() {
   const sb = { id: 'sb', x: rx + lw + 10, y: top, w: sbW, h: listH, thumbH, thumbY: top + (listH - thumbH) * (shop.maxScrollY ? sy0 / shop.maxScrollY : 0), on: contentH > listH };
   // painel de detalhes (direita): o item escolhido, com o texto e o botão de compra
   let card = null;
+  const tail = tailSellIdx() >= 0 ? { id: 'tailsell', x: dx, y: top, w: dw, h: 58 } : null, tOff = tail ? 68 : 0;   // cauda do Açu à venda
   if (sel) {
     const bh = 52, by = bottom - bh - 14;
-    card = { it: sel, x: dx, y: top, w: dw, h: listH };
+    card = { it: sel, x: dx, y: top + tOff, w: dw, h: listH - tOff };
     card.buy = { id: 'buy:' + sel.id, x: dx + 14, y: by, w: dw - 28, h: bh };
     if (sel.alt && !(sel.altHide && sel.altHide())) card.alt = { id: 'alt:' + sel.id, x: dx + 14, y: by - bh - 10, w: dw - 28, h: bh };
   }
   const sh = 92, sy = py + ph - 20 - sh * 2 - 12;
-  return { px, py, pw, ph, left, rx, rw, rows, sb, card, top, bottom, listH, area: { x: rx, y: top, w: lw, h: listH }, n: items.length,
+  return { px, py, pw, ph, left, rx, rw, rows, sb, card, tail, top, bottom, listH, area: { x: rx, y: top, w: lw, h: listH }, n: items.length,
     tabs: SHOP_TABS.map((t, k) => ({ id: 'tab:' + t.id, tab: t, i: k, x: rx + k * (tw + 8), y: ty, w: tw, h: tabH })),
     services: SVC_ORDER.filter(id => id === 'heal' || SERVICES[id].show()).map((id, k, L) => ({ id: 'svc:' + id, svc: id, x: px + 20, y: py + ph - 20 - (L.length - k) * (SVC_H + 8), w: left - 30, h: SVC_H })),
     exit: { id: 'exit', x: px + pw - 172, y: py + 20, w: 150, h: 50 } };
@@ -10117,10 +10572,11 @@ function updateShop(dt) {
     const k = (mouse.y - shop.drag.y0) / Math.max(1, r.sb.h - r.sb.thumbH);
     shop.scrollY = shop.scrollYs = Math.max(0, Math.min(shop.maxScrollY, shop.drag.s0 + k * shop.maxScrollY));
   }
-  hoverSfx(r.tabs.concat(btns, rows, r.services, [r.exit]), 'shop:');
+  hoverSfx(r.tabs.concat(btns, rows, r.services, [r.exit], r.tail ? [r.tail] : []), 'shop:');
   if (mouse.pressed) {
     const t = hoveredIn(r.tabs), b = hoveredIn(btns), sv = hoveredIn(r.services), row = hoveredIn(rows), sb = r.sb.on && hoveredIn([r.sb]);
     if (t) setShopTab(t.tab.id);
+    else if (r.tail && hoveredIn([r.tail])) shopSellTail();
     else if (b) { const it = SHOP_ITEMS.find(q => q.id === b.id.slice(4)); if (b.id.startsWith('alt:')) shopBuyAlt(it); else shopBuy({ it }); }
     else if (row) { shop.sel = shop.sel || {}; if (shop.sel[shop.tab] !== row.it.id) { shop.sel[shop.tab] = row.it.id; sfx.select(); shop.selT = clock; } }
     else if (sb) {
@@ -10361,7 +10817,12 @@ function drawShopRow(q, selected) {
   // níveis (quadradinhos) ou o que tem
   if (it.max && it.max > 1) drawLevelSquares(tx, y + 26 + nf, it.max, shop.lv[it.id], it.id, Math.min(260, w * 0.45));
   else if (it.id === 'rod') shopText(shop.rod > 0 ? `cargas: ${shop.rod}/${ROD.charges}` : 'não instalado', tx, y + 46 + nf, 'bold 15px monospace', '#3a1e10', 'left', 'rgba(255,244,220,.55)');
-  else if (it.tab === 'reliquias') { const R2 = RELICS.find(r => r.id === it.id); shopText(R2 && R2.tag ? `+1 ${TAGS[R2.tag].name}` : 'muda o jogo', tx, y + 44 + nf, 'bold 15px monospace', R2 && R2.tag ? '#2a1208' : '#6a2a8a', 'left', 'rgba(255,244,220,.55)'); }
+  else if (it.tab === 'reliquias') {                 // descrição curta (cabe antes do preço)
+    const R2 = RELICS.find(r => r.id === it.id), maxW = x + w - Math.min(170, w * 0.3) - 28 - tx;
+    let d = (shop.relicLock === it.id ? '[TRANCADA] ' : '') + (RELIC_SHORT[it.id] || (R2 ? R2.effect : '')); ctx.font = 'bold 15px monospace';
+    if (ctx.measureText(d).width > maxW) { while (d.length > 4 && ctx.measureText(d + '…').width > maxW) d = d.slice(0, -1); d += '…'; }
+    shopText(d, tx, y + 44 + nf, 'bold 15px monospace', shop.relicLock === it.id ? '#9a6a00' : '#1f6b14', 'left', 'rgba(255,244,220,.55)');
+  }
   // preço (embaixo à direita)
   const can = shopCan(it), pw2 = Math.min(170, w * 0.3), ph2 = 36, px2 = x + w - pw2 - 14, py2 = y + h - ph2 - 12;
   ctx.fillStyle = can === true ? 'rgba(214,211,154,.95)' : 'rgba(120,100,80,.6)'; ctx.fillRect(px2, py2, pw2, ph2);
@@ -10478,6 +10939,25 @@ function drawShop() {
     ctx.fillStyle = `rgba(230,57,70,${a2})`; ctx.beginPath(); ctx.moveTo(cx - 18, cy - 10); ctx.lineTo(cx + 18, cy - 10); ctx.lineTo(cx, cy + 6); ctx.closePath(); ctx.fill();
   }
   // painel de detalhes do item escolhido
+  if (r.tail) {                                       // VENDER CAUDA (lado direito, em cima do card)
+    const T2 = r.tail, hl = hoveredIn([T2]) === T2, fl = shop.flash === 'tailsell' && clock - (shop.flashT || 0) < 0.35, pr = tailSellPrice();
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(T2.x + 4, T2.y + 5, T2.w, T2.h);
+    woodBox(T2.x, T2.y, T2.w, T2.h, fl ? 0.1 : hl ? 0.25 : 0.45, 2);
+    const im = ACU_IMG.tailG;
+    if (im && im.complete && im.naturalWidth) {
+      const k = Math.min((T2.h - 14) / im.naturalHeight, 74 / im.naturalWidth);
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(T2.x + 14 + 37, T2.y + T2.h / 2 + Math.sin(clock * 3) * 2); ctx.rotate(Math.sin(clock * 2) * 0.08);
+      ctx.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); ctx.restore();
+    }
+    const it2 = SHOP_ITEMS.find(q => q.id === run.tailRewards[tailSellIdx()]);
+    shopText('VENDER CAUDA', T2.x + 98, T2.y + 26, 'bold 19px monospace', '#7bd04a');
+    shopText(`perde: ${it2 ? it2.name : 'o item da cauda'}`, T2.x + 98, T2.y + 46, 'bold 13px monospace', '#ffb3a8');
+    ctx.font = 'bold 20px monospace'; const pw3 = ctx.measureText(`+${pr}`).width, rx3 = T2.x + T2.w - 14 - pw3;
+    shopText(`+${pr}`, rx3, T2.y + T2.h / 2 + 7, 'bold 20px monospace', '#ffe08a');
+    if (toothImg.complete) ctx.drawImage(toothImg, rx3 - 28, T2.y + T2.h / 2 - 12, 24, 24);
+    ctx.strokeStyle = hl ? '#fff3d6' : '#2a1208'; ctx.lineWidth = 3; ctx.strokeRect(T2.x + 1.5, T2.y + 1.5, T2.w - 3, T2.h - 3);
+    if (hl) { shop.msg = `te dou ${pr} dentes por essa cauda, garoto. Mas aí eu não faço ${it2 ? it2.name : 'o item'} pra você`; shop.msgT = Math.max(shop.msgT, 0.15); }
+  }
   if (r.card) { const pop = Math.max(0, 1 - (clock - (shop.selT || -9)) * 6); ctx.save(); ctx.translate(pop * 14, 0); drawShopCard(r.card); ctx.restore(); }
   shopText('1/2/3 ou ←/→ abas  ·  roda do mouse ou ↑/↓ rolam  ·  clique num item para ver  ·  ENTER compra  ·  5 cura a casa', r.rx, r.py + r.ph - 20, '15px monospace', '#ffe8c2');
   ctx.restore();
@@ -10491,7 +10971,7 @@ function openCards() {
   const sup = SUPER_UPGRADES.filter(u => lv[u.id] < u.max);
   cards.super = isBossWave(run.wave) && sup.length > 0;   // SUPER cartas: só depois de vencer o chefão
   clockT = 0;   // o relógio acaba com a wave
-  cards.arch = false; cards.freeRoll = syn('ganancia', 2); cards.rolls = 0;   // toda escolha nova: troca volta ao preço base
+  cards.arch = false; cards.freeRoll = syn('ganancia', 2) || !!shop.lv.rlFeather; cards.rolls = 0;   // toda escolha nova: troca volta ao preço base
   cards.gunDmg = run.gunDmg || {}; run.gunDmg = {};
   rollCardList();
   cards.t = 0; cards.picked = -1; cards.pickT = 0; mouse.down = false;
@@ -10532,7 +11012,7 @@ function rollCardList() {
   // cartas RARAS (épicas e evoluções): nunca se misturam com as comuns. Quando sai rara, as três são raras.
   const epics = epicPool();
   const evos = EVO_UPGRADES.filter(u => !lv[u.id] && u.need());
-  const epicRoll = epics.length && (dev.rare || run.wave >= EPIC.from && Math.random() < EPIC.chance);
+  const epicRoll = epics.length && (dev.rare || run.epicNext || run.wave >= EPIC.from && Math.random() < EPIC.chance);
   const evoRoll = evos.length && Math.random() < EVO_CHANCE;
   if (!cards.super && cards.list.length && (epicRoll || evoRoll)) {
     const n = cards.list.length, rare = [], ev = evos.slice(), ep = epics.slice();
@@ -10592,7 +11072,7 @@ function cardRects() {
 }
 function pickCard(i) {
   if (cards.picked >= 0 || !cards.list[i] || cards.t < 0.35) return;   // pequena trava contra clique acidental
-  cards.picked = i; cards.pickT = 0;
+  cards.picked = i; cards.pickT = 0; run.epicNext = false;
   const u = cards.list[i];
   const oldMax = houseMax();
   lv[u.id]++;
@@ -10763,6 +11243,12 @@ function update(dt) {
   if (mode === 'rogue' && run.wave === 0 && !run.arch && !load.on && run.phase === 'break' && !intro.on && !cut.on && !gameOver) openLoadout();
   if (load.on) {                                        // montando o loadout: jogo congelado
     updateLoadout(dt);
+    mouse.pressed = false; mouse.rightPressed = false; mouse.down = false;
+    updateTrees(dt);
+    return;
+  }
+  if (pact.open) {                                      // noite na cabana: escolhendo (jogo congelado)
+    updatePact(dt);
     mouse.pressed = false; mouse.rightPressed = false; mouse.down = false;
     updateTrees(dt);
     return;
@@ -12094,6 +12580,7 @@ function drawRunHud() {
   const w = Math.round(ctx.measureText(t).width + 36 * u);
   hudPanel(cx - w / 2, y, w, h);
   hudText(t, cx, y + h / 2 + Math.round(6 * u), Math.round(18 * u), run.phase === 'fight' ? '#f4f1de' : '#e9c46a', 'center');
+  if (run.node && run.phase === 'fight') { const PO = pactOpt(run.node); if (PO) hudText(PO.banner.t, cx, y + h + Math.round(16 * u), Math.round(12 * u), PO.col, 'center'); }   // a escolha da noite vale para esta wave
   drawBanner();
 }
 
@@ -12127,7 +12614,7 @@ function drawThreat(b, t, outA, cy) {
 function drawThreatPortrait(T, t, outA) {
   const W = canvas.width, H = canvas.height, k = Math.max(0, Math.min(1, (t - 0.2) / 0.35)), e = 1 - Math.pow(1 - k, 3);
   if (k <= 0) return;
-  const S = Math.max(4, Math.floor(Math.min(H * 0.3, W * 0.22) / T.h));      // escala inteira: pixel art nítido
+  const S = Math.max(3, Math.floor(Math.min(H * 0.2, W * 0.15) / T.h));      // escala inteira: pixel art nítido
   const w = T.w * S, h = T.h * S, cx = W * 0.17 - (1 - e) * W * 0.3, cy = H * 0.56;
   ctx.save(); ctx.globalAlpha = outA * e; ctx.imageSmoothingEnabled = false;
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.9);   // luz vermelha atrás
@@ -12761,7 +13248,7 @@ function drawMenu() {
   ctx.fillStyle = 'rgba(8,12,8,.5)';
   ctx.fillRect(0, 0, W, H);
   // escala inteira: a cabeça ocupa ~40% da largura (limitada pela altura em telas estreitas)
-  const S = Math.max(5, Math.round(Math.min(W / 38, H / 19)));
+  const S = Math.max(4, Math.round(Math.min(W / 52, H / 26)));
   const bob = Math.sin(clock * 1.6) * S * 0.25;
   ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1);       // jacaré espelhado: fica na direita, olhando para os botões
   drawTitleGator(S, Math.min(W * 0.42, PLAYER_SPR.w * S * 0.72), H * 0.23 + bob, -0.05);
@@ -13520,7 +14007,7 @@ function drawStartTips() {
     const keyW = k => k === 'SHIFT' ? HUD.keys.SHIFT[0].width * 3 : k === 'TAB' ? 30 * 2 + 6 : k === 'ESPAÇO' ? 96 : HUD.mouseR.width * 3;
     const parts = items.map(([k, v]) => ({ k, v, w: keyW(k) + 12 + ctx.measureText(v).width }));
     const gap = 40, total = parts.reduce((t, q) => t + q.w, 0) + gap * (parts.length - 1);
-    let x = canvas.width / 2 - total / 2; const y = canvas.height - 150 + Math.sin(clock * 3) * 3;
+    let x = canvas.width / 2 - total / 2; const y = canvas.height - 150 - (player.pepperT > 0 || player.coffeeT > 0 || clockT > 0 ? 70 : 0) + Math.sin(clock * 3) * 3;   // presente ativo: a dica sobe
     ctx.fillStyle = 'rgba(14,7,27,.78)'; ctx.fillRect(x - 18, y - 32, total + 36, 54);
     ctx.strokeStyle = 'rgba(233,196,106,.6)'; ctx.lineWidth = 2; ctx.strokeRect(x - 18, y - 32, total + 36, 54);
     for (const q of parts) {
@@ -13539,7 +14026,7 @@ function drawStartTips() {
   ctx.font = 'bold 18px monospace';
   const parts = items.map(([k, v]) => ({ k, v, w: ctx.measureText(k).width + 26 + ctx.measureText(v).width }));
   const gap = 36, total = parts.reduce((t, q) => t + q.w, 0) + gap * (parts.length - 1);
-  let x = canvas.width / 2 - total / 2; const y = canvas.height - 150 + Math.sin(clock * 3) * 3;
+  let x = canvas.width / 2 - total / 2; const y = canvas.height - 150 - (player.pepperT > 0 || player.coffeeT > 0 || clockT > 0 ? 70 : 0) + Math.sin(clock * 3) * 3;   // presente ativo: a dica sobe
   ctx.fillStyle = 'rgba(8,12,8,.75)'; ctx.fillRect(x - 18, y - 30, total + 36, 44);
   ctx.strokeStyle = 'rgba(233,196,106,.6)'; ctx.lineWidth = 2; ctx.strokeRect(x - 18, y - 30, total + 36, 44);
   for (const q of parts) {
@@ -13853,6 +14340,7 @@ function render() {
     drawInventory();                     // TAB: inventário na esquerda
     drawTeethHud();
     drawTailToast();                     // cauda coletada (discreto)
+    drawRelicToast();                    // relíquia ganha na noite da cabana
     drawAllyToast();                     // Antony morreu
     drawRunHud();
     drawBossBar();
@@ -13864,6 +14352,7 @@ function render() {
     drawIntro();
     drawTrip();
     drawCards();
+    drawPact();
     drawLoadout();
     drawShop();
     drawGameOver();

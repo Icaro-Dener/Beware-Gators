@@ -1082,3 +1082,72 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
 - As opções (Jogar, História, Jacarepédia, Treinamento, Configurações) e o ranking agora ficam do lado esquerdo.
 - O jacaré e o logo "Beware Gators!" foram para a direita; o jacaré é desenhado espelhado, olhando para os botões.
 - No hover, o botão desliza para a direita (antes ia para a esquerda).
+
+## Eventos por cenário
+
+- Cada evento diz em quais cenários aparece (`biome` em `EVENTS`). O Pântano tem Dia Quente, Lua Cheia, Ventania, Neblineiro, Eclipse, Bando Faminto e Noite Sem Lua.
+- A Cheia tem Cardume, Enchente, Correnteza, Maré de Aço, Chuva de Bombas e Noite dos Esmagadores.
+- A Queimada tem Onda de Calor, Nuvem de Cinzas, Avalanche, Vento de Lâminas, Praga de Hoppers e O Quartel. O Místico e o Assombrado usam esses até ganharem os seus.
+- Os eventos saem sozinhos de vez em quando, em todos os cenários, e o jogo evita repetir os dois últimos.
+
+## A noite na cabana (escolha depois do Bill), correções e relíquias novas
+
+- O mapa de caminhos saiu: escolher a cada wave deixava o ritmo arrastado.
+- No lugar dele, depois da loja do Velho Bill (waves 5, 15, 25...), quando o jogador entra em casa a tela escurece e vem uma cena com uma escolha para a próxima wave (clique ou teclas 1 e 2):
+  - **Ir à caça:** elites garantidos, jacarés 25% mais fortes e 30% mais jacarés. Se vencer, ganha relíquia grátis, cartas épicas e +50% de dentes.
+  - **Trancar a porta:** wave bem mais calma, sem evento nem chuva, mas com metade dos dentes e sem carta de upgrade no fim.
+  - Na noite antes do chefão não tem escolha. Os números ficam em `PACT`.
+- Corrigido: a dica do ESPAÇO não sumia depois de usar o poder. Um comentário tinha engolido o resto da linha do rugido e da esquiva.
+- Corrigido: Sangue Quente ("a fera volta 1 wave mais cedo") não valia para a recarga que já estava correndo. Agora a volta é contada da wave em que virou fera.
+- Corrigido: a recarga da fera do Tony passava para a partida seguinte.
+- Corrigido: os presentes ativos (pimenta, café, relógio) ficavam em cima do ícone do poder. Agora ficam acima dele.
+- A anaconda entrou na Jacarepédia, na aba de chefões.
+- A casa ficou menor (escala 5 para 4), e o jacaré do menu e o retrato de inimigo novo também diminuíram.
+- Nomes: Frank Jaré e Ricky Gavi.
+- 7 relíquias novas:
+
+| Relíquia | Efeito |
+|---|---|
+| Espelho de Bolso | poder recarrega 20% mais rápido (a fera dura +5 s) |
+| Pena de Garça | a primeira troca de cartas de cada escolha é grátis |
+| Pote de Mel | curativos da casa curam +50% |
+| Vidro de Pimenta | pimenta, café e relógio dos presentes duram +50% |
+| Pena de Urubu | +50% de chance de presente e +1 presente por wave |
+| Tábuas de Ipê | +20% de vida máxima da casa |
+| Polvarinho | recarrega 15% mais rápido |
+
+## Sprites das relíquias, Cuca, Uzi e Jacarepédia
+
+- As 16 relíquias que eram desenhadas em código ganharam sprite (`RELIC_SHEET`, folha 4x4 de 16 px na ordem das relíquias).
+- Noite na cabana: o ícone de "Ir à caça" é o rosto do elite, e o olho fica vermelho no hover. Durante a escolha toca uma fogueira (ronco baixo e estalos de lenha) que some ao sair.
+- O caldeirão da Cuca leva 2,2x de dano da uzi (`CUCA.potUzi`).
+- O segundo upgrade da uzi custa 150 dentes.
+- Os aprendizes da Cuca não soltam presente.
+- Esquivando, o jogador atravessa as magias da Cuca e o pouso do pulo dela.
+- Jacarepédia: a anaconda vem depois do Crocodilo do Nilo, a aba de chefões tem só 10 lugares (5 x 2) e a dica dos botões saiu do rodapé.
+- Cheat temporário: digitar `bichos` em qualquer tela libera a Jacarepédia inteira até recarregar a página. Nada é salvo nem enviado ao banco.
+
+## Cartas sorteadas na cabana, maldições e loja
+
+- A noite na cabana sorteia as duas cartas:
+  - Esquerda: A CAÇADA (50%) ou um EVENTO (50%).
+  - Direita: PORTA TRANCADA (50%) ou uma MALDIÇÃO (50%).
+  - As chances ficam em `PACT.eventChance` / `PACT.curseChance`.
+- **Evento:** é um dos eventos do cenário que valem para a próxima wave. O ícone é o rosto do inimigo do evento; nos eventos de vento passam rajadas na frente.
+  - Dentes e carta de upgrade normais.
+  - O evento vem 20% mais cheio e com os jacarés 15% mais fortes (`PACT.evCount`, `PACT.evHp`).
+- **Maldição:** o jogador paga um preço na hora e leva uma relíquia grátis. A wave segue normal. O preço é um destes:
+  - -15% de vida máxima da casa até o fim da partida (no máximo 3 vezes);
+  - metade dos dentes (só aparece com 20 ou mais). Esta não dá relíquia: dá cartas épicas no fim da wave;
+  - toda a munição (pente e reserva). Esta não dá relíquia: dá +50 dentes. Nessa wave o Bill joga uma caixa de cartuchos quando ela zera, como nos chefões.
+- Ícones novos: a caçada é o rosto vermelho e a maldição é a caveira roxa. Os dois flutuam e balançam devagar, e acendem no hover.
+- Loja:
+  - **Trancar relíquia:** custa 30% do preço da relíquia (mínimo 10 dentes) e ela volta garantida na próxima visita. Só uma por vez.
+  - **Vender a cauda do Açu:** quando o jogador pega uma cauda, aparece no lado direito da loja um quadro "VENDER CAUDA". Ela vale 60 dentes (+5 por visita), mas o item que a cauda liberaria some da loja.
+  - A lista de relíquias mostra uma descrição curta (`RELIC_SHORT`) no lugar de "+1 FORTALEZA" ou "muda o jogo".
+
+## Ajustes: aviso de relíquia, rolamento cortante e preços
+
+- Quando a caçada ou a maldição dá uma relíquia, aparece um aviso com o ícone grande, o nome e a descrição curta. Ele espera a tela voltar ao jogo (depois das cartas, fora da cabana e da loja) e some em 4 s.
+- Rolamento Cortante (Ricky): durante a esquiva ele segura a katana, que gira junto com o rolamento.
+- Preços finais na loja (já com os +20% do Bill): o segundo upgrade da Uzi custa 150 e o nível 1 do Cercado custa 75.
