@@ -325,7 +325,7 @@ function playerRoar() {
     if (rdmg) hitEnemy(e, { x: e.x, y: e.y, melee: true }, Math.atan2(dy, dx), rdmg);
     if (!e.alive) continue;
     e.stunT = Math.max(e.stunT || 0, ROAR.stun + 0.5 * (lv.bRoarWide || 0)); e.attacking = false; e.flash = 0.12; e.jiggle = 1;
-    const k = (1 - d / RR) * ROAR.push * (e.T.knockMul ?? 1), a = Math.atan2(dy, dx) || 0; e.x += Math.cos(a) * k * 0.25; e.y += Math.sin(a) * k * 0.25;
+    const k = (1 - d / RR) * ROAR.push * kM(e), a = Math.atan2(dy, dx) || 0; e.x += Math.cos(a) * k * 0.25; e.y += Math.sin(a) * k * 0.25;
     if (n++ < 6) showText(e.x, e.y - 60, 'ATORDOADO!', '#ffd166');
   }
   for (const t of trees) if (Math.hypot(t.x - player.x, t.baseY - player.y) < ROAR.r * 1.3) shakeTree(t, Math.sign(t.x - player.x) || 1);
@@ -513,7 +513,7 @@ function beastClaw(B) {
     const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy); let df = Math.atan2(dy, dx) - a; df = Math.atan2(Math.sin(df), Math.cos(df));
     if (d < C.range + e.T.hitbox.w * e.T.sc / 2 && Math.abs(df) < C.arc / 2) {
       hits++; const ang = Math.atan2(dy, dx);
-      if (!e.homeRel && !e.T.boss) { const kb = C.knock * Math.min(1, e.T.knockMul * 2 + 0.3); e.x += Math.cos(ang) * kb; e.y += Math.sin(ang) * kb; e.jiggle = 1; if (C.stun) { e.stunT = Math.max(e.stunT || 0, C.stun); e.attacking = false; } }
+      if (!e.homeRel && !e.T.boss) { const kb = C.knock * Math.min(1, e.T.knockMul * 2 + 0.3) * (1 - ccRes(e)); e.x += Math.cos(ang) * kb; e.y += Math.sin(ang) * kb; e.jiggle = 1; if (C.stun) { e.stunT = Math.max(e.stunT || 0, C.stun); e.attacking = false; } }
       hitEnemy(e, { x: e.x - Math.cos(ang) * 20, y: e.y - Math.sin(ang) * 20, melee: true }, ang, dmg);
       const n = fin ? 22 : 12;
       for (let i = 0; i < n; i++) particles.push({ x: e.x, y: e.y - 20, vx: Math.cos(ang) * rand(150, fin ? 620 : 440) + rand(-90, 90), vy: Math.sin(ang) * rand(150, 420) - rand(60, 220), life: rand(0.3, 0.7), age: 0, size: rand(3, fin ? 8 : 6), color: Math.random() < 0.7 ? '#ac3232' : '#ffffff', gravity: 900, drag: 2 });
@@ -5159,6 +5159,64 @@ function drawDamageNumber(p, k) {
 const RES = { from: 21, every: 20, step: 0.2, max: 0.8 };   // cada cenário = 20 waves que o jogador vê (+ os 2 chefões)
 const BOSS_RES = { nilo: 0.75, ana: 0.65, elite: 0.92 };   // Crocodilo do Nilo -25%, Anaconda -35%, elites -8% de dano recebido
 const ELITE_IDS = ['elite', 'crusher', 'commander'];   // elite e as trocas dele na Cheia e na Queimada
+// FIM DE JOGO (da Queimada em diante): a build fechada encontra resistência
+const LATE = {
+  from: 2,                                   // 0 Pântano, 1 Cheia, 2 Queimada, 3 Místico, 4 Assombrado
+  hpRate: [0, 0, 0.025, 0.03, 0.035],        // vida composta a cada wave do cenário (acumula de um cenário para o outro)
+  count: [1, 1, 1.25, 1.45, 1.65],           // hordas maiores
+  elites: [0, 0, 1, 1, 2],                   // elites a mais nas waves que têm elite
+  cc: [0, 0, 0.3, 0.45, 0.6],                // resistência a empurrão, atordoamento, congelamento e lentidão
+  ccElite: 0.2,                              // elites: +20% de resistência a controle
+  dot: [0, 0, 0.15, 0.25, 0.35],             // resistência a veneno e fogo
+};
+const lateB = () => mode === 'rogue' ? biomeOfWave(Math.max(1, run.wave)) : 0;
+const isLate = () => lateB() >= LATE.from;
+function lateHpK(n) {                         // crescimento composto desde a 1ª wave da Queimada
+  if (mode !== 'rogue') return 1;
+  let k = 1;
+  for (let w = LATE.from * BOSS.every * 2 + 1; w <= n; w++) if (!isBossWave(w)) k *= 1 + LATE.hpRate[biomeOfWave(w)];
+  return k;
+}
+// AMEAÇA: sobe quando a casa não sofre e os jacarés morrem rápido; desce quando a casa apanha. Aparece no topo da tela.
+const THREAT = { max: 10, hp: 0.1, count: 0.05, speed: 0.02, bite: 0.04, aff: 0.015, safe: 0.03, clean: 0.005, hurt: 0.2, bad: 0.4, fast: 6 };
+const threatLv = () => isLate() ? run.threat || 0 : 0;
+const lateCountK = () => isLate() ? LATE.count[lateB()] * (1 + THREAT.count * threatLv()) : 1;
+function threatUpdate() {
+  if (!isLate()) return;
+  const lost = Math.max(0, (run.hp0 ?? house.hp) - house.hp) / houseMax(), ttk = run.ttkN ? run.ttkSum / run.ttkN : 99;
+  const d = lost >= THREAT.bad ? -2 : lost >= THREAT.hurt ? -1 : lost <= THREAT.clean && ttk < THREAT.fast ? 2 : lost <= THREAT.safe ? 1 : 0;   // casa intacta: sobe; intacta e matando rápido: sobe 2
+  const old = run.threat || 0; run.threat = Math.max(0, Math.min(THREAT.max, old + d));
+  if (run.threat !== old) { run.threatPop = 1; showText(player.x, player.y - 140, `AMEAÇA ${run.threat > old ? 'SUBIU' : 'CAIU'}: ${run.threat}`, run.threat > old ? '#ff6b35' : '#7bd04a'); }
+}
+// modificadores: do 3º cenário em diante alguns jacarés nascem diferentes
+const AFFIX = { chance: [0, 0, 0.1, 0.16, 0.22], eliteK: 2,
+  list: {
+    blindado: { name: 'BLINDADO',   col: '#b8c4d0', res: 0.6 },              // leva 40% menos dano
+    veloz:    { name: 'VELOZ',      col: '#ffd166', speed: 1.45 },           // 45% mais rápido
+    regen:    { name: 'REGENERA',   col: '#7bd04a', rate: 0.05, delay: 1.5 }, // 5% da vida por segundo se ficar 1,5 s sem apanhar (fogo e veneno cortam)
+    firme:    { name: 'INABALÁVEL', col: '#c77dff' },                        // não é empurrado, atordoado, congelado nem fica lento
+    escudo:   { name: 'ESCUDO',     col: '#4aa3ff', shield: 0.4 },           // escudo de 40% da vida
+  } };
+function rollAffix(e) {
+  let ch = AFFIX.chance[lateB()] + THREAT.aff * threatLv();
+  if (ELITE_IDS.includes(e.T.id)) ch *= AFFIX.eliteK;
+  if (Math.random() >= ch) return;
+  const ids = Object.keys(AFFIX.list).filter(k => !(k === 'veloz' && !(e.speed > 0)));
+  e.aff = ids[Math.floor(Math.random() * ids.length)];
+  const A = AFFIX.list[e.aff];
+  if (A.speed) e.speed *= A.speed;
+  if (A.shield) { e.shield = e.shieldMax = e.maxHp * A.shield; e.shieldT = 1e9; }
+}
+// resistência a controle (0 a 1): 1 = imune
+const ccRes = e => {
+  if (mode !== 'rogue' || e.T.boss) return 0;
+  if (e.aff === 'firme') return 1;
+  const b = lateB(); if (b < LATE.from) return 0;
+  return Math.min(0.85, LATE.cc[b] + (ELITE_IDS.includes(e.T.id) ? LATE.ccElite : 0));
+};
+const ccDecay = e => { const r = ccRes(e); return r >= 1 ? 1e6 : 1 / (1 - r); };   // atordoado/congelado/lento passa mais rápido
+const kM = e => (e.T.knockMul ?? 1) * (1 - ccRes(e));                                // empurrão
+const dotRes = e => mode === 'rogue' && !e.T.boss && isLate() ? 1 - LATE.dot[lateB()] : 1;
 const enemyRes = e => {
   let k = 1;
   if (mode === 'rogue' && !e.T.boss) k = 1 - Math.min(RES.max, RES.step * Math.max(0, Math.floor((dispWave(run.wave) - RES.from) / RES.every) + 1));
@@ -5167,6 +5225,7 @@ const enemyRes = e => {
   if (e.T.nilo) k *= BOSS_RES.nilo;
   if (e.T.ana || e.T.anaSeg || e.T.anaTail) k *= BOSS_RES.ana;
   if (ELITE_IDS.includes(e.T.id)) k *= BOSS_RES.elite;
+  if (e.aff === 'blindado') k *= AFFIX.list.blindado.res;
   return k;
 };
 const revCrit = () => critChance() + 0.08 * lv.revEye + (syn('precisao', 1) ? 0.1 : 0) + (syn('precisao', 3) ? 0.15 : 0);   // revólveres: Olho de Águia e Precisão
@@ -5224,7 +5283,7 @@ function hitEnemy(e, b, ang, dmg = PELLET_DAMAGE) {
   e.hitAt = clock;              // básico: quadro de hit
   e.jiggle = e.T.noFlinch ? 0 : 1;   // tremidinha (o crusher nem sente)
   e.hpShow = 2;                 // mostra a barra de vida por um tempo
-  if (!e.homeRel) { const kk = 6 * e.T.knockMul * (b.sgMax ? 2.4 : 1) * (b.gun && NEW_GUNS[b.gun] && NEW_GUNS[b.gun].knock || 1); e.x += Math.cos(ang) * kk; e.y += Math.sin(ang) * kk; }  // leve empurrão do impacto (escopeta nível 6: bem mais)
+  if (!e.homeRel) { const kk = 6 * kM(e) * (b.sgMax ? 2.4 : 1) * (b.gun && NEW_GUNS[b.gun] && NEW_GUNS[b.gun].knock || 1); e.x += Math.cos(ang) * kk; e.y += Math.sin(ang) * kk; }  // leve empurrão do impacto (escopeta nível 6: bem mais)
   cam.trauma = Math.min(1, cam.trauma + (e.T.boss ? 0.05 : 0.015));
   for (let i = 0; i < 4; i++) { // respingo vermelho na direção do tiro
     const a = ang + rand(-0.7, 0.7), sp = rand(120, 320);
@@ -5507,6 +5566,7 @@ function killEnemy(e) {
   sfx.kill(e.T.id);
   e.respawn = ENEMY_RESPAWN;
   if (mode === 'rogue' || mode === 'test') run.kills++;
+  if (mode === 'rogue' && e.born != null) { run.ttkSum = (run.ttkSum || 0) + run.time - e.born; run.ttkN = (run.ttkN || 0) + 1; }
   rollDrop(e.x, e.y + e.T.h * e.T.sc / 2 - 10);
   dropTeeth(e);
   if (e.T.boss) {                                  // chefão derrotado: some na explosão final (só fica o sangue)
@@ -5689,6 +5749,13 @@ function spawnEdgeEnemy(cfg, type = 'basic', raw = false) {
   if (mode === 'rogue' && run.wave > ENDLESS.from && !T.boss) {                  // depois da wave 50: mais vida e mais rápidos a cada wave, sem limite
     const n = run.wave - ENDLESS.from; e.hp = e.maxHp = Math.round(e.hp * (1 + ENDLESS.hp * n)); e.speed *= 1 + ENDLESS.speed * n;
   }
+  if (mode === 'rogue' && !T.boss && isLate()) {                                  // fim de jogo: vida composta + AMEAÇA
+    const tl = threatLv();
+    e.hp = e.maxHp = Math.round(e.hp * (run.lateK || 1) * (1 + THREAT.hp * tl)); e.speed *= 1 + THREAT.speed * tl;
+    e.biteDmg = (e.biteDmg || T.bite || BITE_DAMAGE) * (1 + THREAT.bite * tl);
+    rollAffix(e);
+  }
+  e.born = run.time;
   if (T.ranged) e.weapon = T.weapon || rollRangeWeapon();
   if (T.armor) { const g = mode === 'rogue' ? waveGrow().hp : 1; e.aHelm = T.armor.helm * g; e.aVest = T.armor.vest * g; }
   if (T.log) e.log = T.log;
@@ -6308,7 +6375,7 @@ function startMode(m) {
   const startWaveParam = (typeof dev !== 'undefined' && dev.startWave) || parseInt(new URLSearchParams(location.search).get('wave')) || 1;   // teste: ?wave=10 ou o seletor do dev
   if (typeof dev !== 'undefined') dev.startWave = 0;
   Object.assign(run, { time: 0, kills: 0, spawnTimer: 0, wave: Math.max(0, startWaveParam - 1), phase: 'break', phaseT: ROGUE.firstBreak,
-    toSpawn: 0, cfg: null, banner: null });
+    toSpawn: 0, cfg: null, banner: null, threat: 0, threatPop: 0, ttkSum: 0, ttkN: 0, lateK: 1 });
   bullets.length = 0; particles.length = 0; shards.length = 0; decals.length = 0; houseAlert.k = 0; houseAlert.lastHp = null; restoreScenery(); supply.on = false; supply.cool = 0; puddles.length = 0; booms.length = 0; hatBuffT = 0; whirlT = 0; run.arch = null; run.gun = null; run.melee = 'faca'; run.buff = null; load.on = false; run.rerolls = 0; qte.on = false; enemies.length = 0; pickups.length = 0; enemyBullets.length = 0;
   ammoPop.fill(0); mouse.down = false;
   if (m === 'test') {
@@ -7074,8 +7141,15 @@ function menuAction(id) {
 // =====================================================================
 // PATCH NOTES: versão atual e o que entrou em cada uma (abre por cima do menu)
 // =====================================================================
-const GAME_VERSION = '0.38';
+const GAME_VERSION = '0.39';
 const PATCH_NOTES = [
+  { v: '0.39', title: 'Fim de jogo mais difícil', items: [
+    'Da Queimada em diante, a vida dos jacarés cresce a cada wave e acumula de um cenário para o outro.',
+    'Hordas maiores e mais elites nos cenários finais.',
+    'AMEAÇA: se você limpa as waves rápido sem a casa sofrer, ela sobe (mais vida, mais jacarés, mais modificadores). Se a casa apanha, ela cai.',
+    'Modificadores: BLINDADO, VELOZ, REGENERA, INABALÁVEL e ESCUDO.',
+    'Resistência a empurrão, atordoamento, congelamento, lentidão, fogo e veneno nos cenários finais (elites resistem mais).',
+  ] },
   { v: '0.38', title: 'Tags, balanço e menu novo', items: [
     'Tags refeitas: bônus com 2, 4, 7 e 11 pontos e 10 fontes por tag.',
     '9 cartas, 3 supers, 3 evoluções e 6 relíquias novas.',
@@ -8053,6 +8127,8 @@ function startWave() {
   if (mode === 'rogue' && run.pendingBiome == null && biomeOfWave(run.wave) !== biomeI && !(biome().theme && biomeOfWave(run.wave) === 0)) setBiome(biomeOfWave(run.wave), true);   // segurança (ex.: painel dev); o normal é trocar dentro de casa depois do Açu
   run.sides = mode === 'rogue' && !isBossWave(run.wave) ? rollSides(run.wave) : null; sidesWarn.t = run.sides ? 5 : 0;
   run.cfg = waveConfig(run.wave);
+  run.lateK = lateHpK(run.wave); run.ttkSum = 0; run.ttkN = 0;
+  if (lateCountK() > 1) { const k = lateCountK(); run.cfg = Object.assign({}, run.cfg, { count: Math.round(run.cfg.count * k), tanks: Math.round(run.cfg.tanks * k) }); }   // hordas maiores
   run.relief = isReliefWave(run.wave);
   run.node = mode === 'rogue' && !isBossWave(run.wave) && run.pact || null; run.pact = null;   // o que foi escolhido na noite na cabana
   if (run.node === 'hunt' || run.node === 'event') run.relief = false;
@@ -8079,6 +8155,7 @@ function startWave() {
   run.event = run.node === 'event' && EVENTS[run.pactEv] ? run.pactEv : run.relief || run.node && run.node !== 'curse' ? null : eventRoll();
   if (run.node === 'event' && run.event) { run.evSeen = [...(run.evSeen || []), run.event].slice(-2); eventFx.cool = EVENT.cooldown; }   // evento escolhido na cabana
   run.elitesLeft = eliteCount(run.wave);
+  if (run.elitesLeft && isLate()) run.elitesLeft = Math.min(ELITE.max + 2, run.elitesLeft + LATE.elites[lateB()] + Math.floor(threatLv() / 4));   // fim de jogo: mais elites
   if (run.node === 'hunt') run.elitesLeft = Math.max(run.elitesLeft, run.wave > BOSS.every ? 2 : 1);   // A CAÇADA: elites garantidos
   if (run.elitesLeft) run.eliteWave = run.wave;
   const faster = dispWave(run.wave) > 1 && (dispWave(run.wave) - 1) % 5 === 0 && dispWave(run.wave) <= 26 && !isBossWave(run.wave) ? 'JACARÉS MAIS RÁPIDOS' : '';
@@ -8096,7 +8173,7 @@ function startWave() {
     sfx.threat();
   } else if (run.event) {                                     // evento: só o tipo dele, quantidade ajustada
     const EV = EVENTS[run.event];
-    run.toSpawn = Math.max(4, Math.round(waveConfig(run.wave).count * EV.count * (run.node === 'event' ? PACT.evCount : 1) * (1 + EVENT_SKILL.count * Math.max(0, run.adapt || 0))));   // jogando bem: evento mais cheio (jogando mal: não alivia, o evento já foi nerfado)
+    run.toSpawn = Math.max(4, Math.round(waveConfig(run.wave).count * lateCountK() * EV.count * (run.node === 'event' ? PACT.evCount : 1) * (1 + EVENT_SKILL.count * Math.max(0, run.adapt || 0))));   // jogando bem: evento mais cheio (jogando mal: não alivia, o evento já foi nerfado)
     run.tanksLeft = run.rangesLeft = run.rushersLeft = run.healersLeft = 0;
     banner(EV.name, short(EV.sub, rainNow && 'COMEÇOU A CHOVER'), EV.color, 4.2, true);
     if (EV.show) { run.banner.threat = ENEMY_TYPES[swapType(EV.show)]; run.banner.threatMsg = EV.gang; }   // retrato grande, como na apresentação
@@ -8126,7 +8203,8 @@ function adaptUpdate() {
   run.adapt = sgn ? Math.max(-1, Math.min(1, (run.adapt || 0) + (sgn > 0 ? ADAPT.up : ADAPT.down) * sgn)) : (run.adapt || 0) * ADAPT.decay;
 }
 function finishWave() {
-  if (mode === 'rogue' && !isBossWave(run.wave) && run.wave >= ADAPT.from) adaptUpdate();   // antes da recarga das waves 5/10/15
+  if (mode === 'rogue' && !isBossWave(run.wave) && run.wave >= ADAPT.from) adaptUpdate();
+  if (mode === 'rogue' && !isBossWave(run.wave)) threatUpdate();   // antes da recarga das waves 5/10/15
   run.event = null;                    // o evento dura só 1 wave
   if (mode === 'rogue' && lv.gInterest && run.teeth > 0) {   // Agiota: rende 5% dos dentes (até 10 por carta)
     const add = Math.min(10 * lv.gInterest, Math.floor(run.teeth * 0.05 * lv.gInterest)); if (add > 0) { run.teeth += add; toothPop = 1; showText(player.x, player.y - 120, `+${add} DENTES (AGIOTA)`, '#ffe08a'); }
@@ -9779,7 +9857,7 @@ function blastEnemies(x, y, r, dmg, knock) {
     const dealt = shieldAbsorb(e, dmg * k * enemyRes(e));   // healer: explosão dobrada
     e.hp -= dealt; e.flash = 0.12; e.jiggle = 1; e.hpShow = 2; e.hitAt = e.blastAt = clock;
     if (shop.lv.rlFuse && !e.T.boss) e.stunT = Math.max(e.stunT || 0, 0.6);   // Estopim
-    if (!e.homeRel) { e.x += Math.cos(ang) * knock * k * e.T.knockMul; e.y += Math.sin(ang) * knock * k * e.T.knockMul; }
+    if (!e.homeRel) { e.x += Math.cos(ang) * knock * k * kM(e); e.y += Math.sin(ang) * knock * k * kM(e); }
     particles.push({ x: e.x + rand(-10, 10), y: e.y - 40, vx: rand(-20, 20), vy: -80, life: 0.7, age: 0, size: 0, color: 'text', text: `${Math.round(dealt)}`, tint: '#ff9f1c', drag: 3 });
     if (e.hp <= 0) killEnemy(e);
   }
@@ -11443,7 +11521,7 @@ function meleeStrike(mul = 1) {
     if (dist < reach && (Math.abs(diff) < meleeArc() / 2 || dist < e.T.hitbox.w * e.T.sc)) {
       hits++;
       const ang = Math.atan2(dy, dx);
-      const kb = meleeKnock() * Math.min(1, e.T.knockMul * 2);   // a faca empurra pesados o dobro que o tiro (tank: 60%)
+      const kb = meleeKnock() * Math.min(1, e.T.knockMul * 2) * (1 - ccRes(e));   // a faca empurra pesados o dobro que o tiro (tank: 60%)
       if (!e.homeRel) { e.x += Math.cos(ang) * kb; e.y += Math.sin(ang) * kb; }
       const hb = e.T.hitbox.w * e.T.sc / 2, hx = e.T.boss ? Math.max(e.x - hb, Math.min(e.x + hb, h.x + Math.cos(a) * meleeRange() * 0.5)) : e.x - Math.cos(ang) * 20;
       if (syn('lamina', 1)) shotEffects(e);                    // Lâmina 2: o golpe aplica os status
@@ -11746,10 +11824,11 @@ function update(dt) {
       if (e.burnT > (e.prevBurn || 0) + 1e-6) { e.slowT = 0; e.frozenT = 0; } else e.burnT = 0;
     }
     e.prevBurn = e.burnT;
+    if (e.aff === 'regen' && e.hp < e.maxHp && !(e.burnT > 0) && !(e.poisonT > 0) && clock - (e.hitAt ?? -99) > AFFIX.list.regen.delay) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * AFFIX.list.regen.rate * dt);   // REGENERA
     if (e.burnT > 0) {                        // pegando fogo (pimenta): dano contínuo
       e.burnT -= dt;
       if ((e.burnTick = (e.burnTick || 0) - dt) <= 0) {
-        e.burnTick = 0.25; const fd = fireDps() * 0.25 * (e.T.boss ? BOSS.statusRes : 1) * enemyRes(e); e.hp -= fd; e.hpShow = 2; showDot(e, fd, 'fire');
+        e.burnTick = 0.25; const fd = fireDps() * 0.25 * (e.T.boss ? BOSS.statusRes : 1) * enemyRes(e) * dotRes(e); e.hp -= fd; e.hpShow = 2; showDot(e, fd, 'fire');
         particles.push({ x: e.x + rand(-14, 14), y: e.y + rand(-20, 10), vx: rand(-15, 15), vy: rand(-90, -50), life: rand(0.3, 0.5), age: 0,
           size: rand(3, 5), color: Math.random() < 0.5 ? '#ff9f1c' : '#ffd166', drag: 2 });
         if (e.hp <= 0) { killEnemy(e); continue; }
@@ -11758,14 +11837,14 @@ function update(dt) {
     if (e.poisonT > 0) {                      // envenenado (Olhar Tóxico): dano a cada meio segundo
       e.poisonT -= dt;
       if ((e.poisonTick = (e.poisonTick || 0) - dt) <= 0) {
-        e.poisonTick = POISON.tick; const d = e.poisonDps * POISON.tick * enemyRes(e); e.hp -= d; e.hpShow = 2;
+        e.poisonTick = POISON.tick; const d = e.poisonDps * POISON.tick * enemyRes(e) * dotRes(e); e.hp -= d; e.hpShow = 2;
         showDot(e, d, 'poison');
         for (let j = 0; j < 1; j++) particles.push({ x: e.x + rand(-14, 14), y: e.y + rand(-20, 10), vx: rand(-15, 15), vy: rand(-70, -30), life: rand(0.3, 0.5), age: 0, size: rand(3, 5), color: Math.random() < 0.5 ? '#c77dff' : '#6a2fb0', drag: 2 });
         if (e.hp <= 0) { killEnemy(e); continue; }
       }
     }
     if (e.slowT > 0) {                        // lento (gelo): flocos caindo em volta
-      e.slowT -= dt;
+      e.slowT -= dt * ccDecay(e);
       if (Math.random() < dt * 14) particles.push({ x: e.x + rand(-22, 22), y: e.y + rand(-40, -10), vx: rand(-15, 15), vy: rand(20, 60), life: rand(0.4, 0.7), age: 0, size: rand(3, 5), color: Math.random() < 0.5 ? '#bfefff' : '#ffffff', drag: 1 });
     }
     if (e.poisonT > 0 && Math.random() < dt * 4) particles.push({ x: e.x + rand(-18, 18), y: e.y + rand(-30, 6), vx: rand(-10, 10), vy: rand(-80, -40), life: rand(0.4, 0.7), age: 0, size: rand(3, 6), color: Math.random() < 0.5 ? '#c77dff' : '#7a2fbf', drag: 1 });   // bolhas de veneno
@@ -11777,8 +11856,8 @@ function update(dt) {
     if (e.T.cuca) { if (!gameOver) updateCuca(e, dt); continue; }
     if (e.T.nilo) { if (!gameOver) updateNilo(e, dt); continue; }
     if (e.T.boss) { if (!gameOver) { const w0 = e.walk; updateBoss(e, dt); bossRumble(e, w0); } continue; }   // Açu: IA própria (o relógio não para ele)   // Jacaré Açu: IA própria
-    if (e.frozenT > 0) { e.frozenT -= dt; e.attacking = false; continue; }   // congelado: não anda, não morde, não atira
-    if (e.stunT > 0) { e.stunT -= dt; e.attacking = false; continue; }       // flashbang: atordoado
+    if (e.frozenT > 0) { e.frozenT -= dt * ccDecay(e); e.attacking = false; continue; }   // congelado: não anda, não morde, não atira
+    if (e.stunT > 0) { e.stunT -= dt * ccDecay(e); e.attacking = false; continue; }       // flashbang: atordoado
     if (clockT > 0) { e.attacking = false; continue; }                           // relógio: tempo parado
     if (e.T.qAI && !gameOver && QAI[e.T.qAI](e, dt * slowK(e))) continue;   // Queimada: hopper, roller e commander
     if (e.T.healer) { if (!gameOver) updateHealer(e, dt * slowK(e)); continue; }
@@ -12737,6 +12816,15 @@ function drawEnemyStatus(e) {
     const iw = Math.round(Math.max(16 * S, w * 0.9)), ih = Math.round(iw);
     ctx.drawImage(ICE_FX, Math.round(e.x - iw / 2), Math.round(e.y + h / 2 - ih * 0.75), iw, ih);
   }
+  if (e.aff && !T.boss) {                           // modificador: anel colorido nos pés e o nome em cima
+    const A = AFFIX.list[e.aff], pul = 0.55 + 0.25 * Math.sin(clock * 5 + e.x * 0.02);
+    ctx.globalAlpha = 0.35 + 0.6 * pul; ctx.strokeStyle = A.col; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + h / 2 - 2, w * 0.45, w * 0.14, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.95; ctx.font = `bold 13px ${PF}`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#140804';
+    const ty = Math.round(e.y + h / 2 + w * 0.14 + 14);   // embaixo dos pés: não briga com a barra de vida
+    ctx.strokeText(A.name, e.x, ty); ctx.fillStyle = A.col; ctx.fillText(A.name, e.x, ty);
+    ctx.globalAlpha = 1;
+  }
   if (e.poisonT > 0) {                              // envenenado: caveira roxa flutuando em cima da cabeça
     const f = POISON_FX[Math.floor(clock * 8) % POISON_FX.length];
     if (f && f.complete) {
@@ -12897,6 +12985,12 @@ function drawRunHud() {
   const w = Math.round(ctx.measureText(t).width + 36 * u);
   hudPanel(cx - w / 2, y, w, h);
   hudText(t, cx, y + h / 2 + Math.round(6 * u), Math.round(18 * u), run.phase === 'fight' ? '#f4f1de' : '#e9c46a', 'center');
+  if (isLate() || mode === 'rogue' && run.phase !== 'fight' && biomeOfWave(run.wave + 1) >= LATE.from) {   // AMEAÇA ao lado do painel da wave
+    const tl = run.threat || 0, pop = run.threatPop || 0, fs = Math.round(14 * u * (1 + 0.35 * pop));
+    const col = tl >= 7 ? '#ff3b3b' : tl >= 4 ? '#ff6b35' : tl >= 1 ? '#ffb347' : '#c9b79c';
+    hudText(`AMEAÇA ${tl}`, cx + w / 2 + Math.round(12 * u), y + h / 2 + Math.round(5 * u), fs, col, 'left');
+    if (pop > 0) run.threatPop = Math.max(0, pop - 1 / 60 * 1.5);
+  }
   if (run.node && run.phase === 'fight') { const PO = pactOpt(run.node); if (PO) hudText(PO.banner.t, cx, y + h + Math.round(16 * u), Math.round(12 * u), PO.col, 'center'); }   // a escolha da noite vale para esta wave
   drawBanner();
 }

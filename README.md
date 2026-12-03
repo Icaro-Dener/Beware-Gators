@@ -1273,3 +1273,25 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
   - O hover agora é um toque de madeira bem baixinho (antes era um bip quadrado agudo) e não repete tão rápido.
   - O clique virou um "toc" macio (antes eram dois bips fortes).
   - Os dois continuam variando o tom a cada vez.
+
+## Fim de jogo mais difícil (v0.39)
+
+Até a Cheia o jogo continua igual. Da Queimada em diante (`LATE`), uma build fechada passa a encontrar resistência:
+
+- Vida composta (`lateHpK`): a cada wave a vida dos jacarés cresce 2,5% na Queimada, 3% no Místico e 3,5% no Assombrado, e o crescimento acumula de um cenário para o outro. No fim da Queimada eles têm ~1,6x a vida, e no fim do Místico ~3x. Isso soma com o crescimento antigo (+2% por wave).
+- Hordas maiores: 25%, 45% e 65% mais jacarés (e tanks) por wave, mais 1 ou 2 elites extras nas waves que têm elite.
+- AMEAÇA (`THREAT`, aparece ao lado da wave):
+  - Sobe 1 nível quando a casa perde no máximo 3% da vida na wave. Sobe 2 quando sai intacta e os jacarés morrem em menos de 6 s, em média.
+  - Cai 1 nível se a casa perder 20%, e 2 se perder 40%.
+  - Vai de 0 a 10. Cada nível dá +10% de vida, +5% de jacarés, +2% de velocidade, +4% de mordida e +1,5% de chance de modificador. A cada 4 níveis vem mais 1 elite.
+- Modificadores (`AFFIX`): 10%, 16% e 22% dos jacarés nascem com um afixo (elites têm o dobro da chance). Eles têm um anel colorido nos pés e o nome embaixo:
+  - BLINDADO: leva 40% menos dano.
+  - VELOZ: 45% mais rápido.
+  - REGENERA: recupera 5% da vida por segundo depois de 1,5 s sem apanhar. Fogo e veneno cortam a cura.
+  - INABALÁVEL: não é empurrado, atordoado, congelado nem fica lento.
+  - ESCUDO: escudo de 40% da vida.
+- Resistência a controle (`ccRes`):
+  - Empurrão reduzido em 30%, 45% e 60%, e elites resistem mais 20% (até 85%).
+  - Atordoamento, congelamento e lentidão passam na mesma proporção mais rápido (`ccDecay`).
+- Resistência a fogo e veneno (`dotRes`): 15%, 25% e 35% a menos de dano contínuo.
+- Chefões não mudam.
