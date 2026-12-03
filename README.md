@@ -1020,3 +1020,18 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
 - **Braços do Commander:** cada sprite de braços tem os dois braços lado a lado; agora o de trás é desenhado atrás do corpo e o da frente no peito (`CMD_ARMS` / `cmdBody`), sem nada saindo pelas costas.
 - **Golpe da Blade:** o sprite do golpe foi desenhado virado para trás; agora os quadros do ataque são espelhados em volta da mão (`BLADE.hand`) e o corte vai para o lado em que ela olha.
 - **Morte do Roller:** ao morrer, ele incha (quadros `puff`) por ~0,6 s e estoura (só efeito, não machuca nada). Explodir pelo pavio continua igual.
+
+## Crocodilo do Nilo: presos por personagem, engolido e couro grosso
+
+- **Cada personagem preso no seu sprite:** antes, o agarrão sempre mostrava o Billy na boca, tanto no mundo quanto no retrato do painel do QTE. Agora o Ricky e o Tony têm sprites próprios de 2 quadros (`sprites/boss/nilo/presos-personagens.gif`, recortados em `preso-<char>-N.png` e `boca-<char>-N.png`). O Billy continua com os 4 quadros dele.
+- **Engolido não ataca:** depois de ser engolido, o jogador não atira, não golpeia e, se estiver transformado, a besta não ataca. Na boca do crocodilo também não dá para atirar (o golpe da fuga continua valendo).
+- **Silêncio menor:** a cena de engolir dura 1,2 s em vez de 2,2 s antes da tela de fim de jogo.
+- **Couro grosso:** o crocodilo mede o dano que levou nos últimos ~4 s. Se o ritmo passar de 1,3× o de uma luta de 55 s, ele fica levemente mais resistente, até 20% a menos de dano. A resistência sobe e desce devagar e volta ao normal quando o ritmo cai. Na primeira vez aparece "COURO GROSSO!". Ajustes em `NILO.adapt`.
+
+### Jacarés por descobrir (rodada "jacarepedia descoberta")
+- Todo jacaré (e chefão) começa **por descobrir** na Jacarepédia: selo com a sombra do bicho e um "?", ficha com "???" no lugar de nome, números, habitat e fraqueza.
+- Ele é **descoberto quando aparece na tela numa partida** (fora o TREINAMENTO). Conferido a cada 0,25 s em `jpSpot`.
+- Descoberta nova ganha o selo **NOVO!** piscando (o mesmo da loja do Bill) no botão JACAREPÉDIA do menu principal, na fita da aba e no selo do jacaré. O NOVO! some quando a ficha dele é aberta; ao abrir a Jacarepédia, ela já vai para o primeiro NOVO.
+- Rodapé: "X de N descobertos".
+- **Banco:** as descobertas ficam no navegador (`gs_jp_seen`, `gs_jp_new`, `gs_jp_push`) e sobem para a tabela `discoveries` do Supabase, pelo mesmo token do ranking (não precisa de apelido). Ao abrir o jogo, `get_discoveries` traz o que o banco já tem; o que não subiu (sem conexão) tenta de novo depois.
+- Para ligar no banco: rode `supabase/jacarepedia.sql` no SQL Editor do projeto (tabela trancada com RLS; o jogo só usa as funções `discover` e `get_discoveries`, que validam o token e os ids e limitam 200 jacarés por jogador). Enquanto não rodar, tudo funciona só no navegador.

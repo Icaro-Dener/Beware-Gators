@@ -419,7 +419,8 @@ function updateBeast(dt) {
     if (B.atk !== 'stomp') { cam.trauma = Math.min(1, cam.trauma + 0.07); sfx.beastStep(); }
   }
   for (const t of trees.slice()) if (Math.hypot(t.x - player.x, t.baseY - beastFeet()) < BEAST.treeR) breakTree(t, player.x, player.y, 520);   // passa por cima: arranca
-  // ataques
+  // ataques (na boca do crocodilo ou engolido: nada)
+  if (player.held || player.swallowed || gameOver) { mouse.pressed = mouse.rightPressed = false; mouse.down = mouse.rightDown = false; B.queued = false; }
   if (!B.atk && (mouse.rightPressed || mouse.rightDown) && B.stompCd <= 0) { B.atk = 'stomp'; B.atkT = 0; B.hit = false; B.stompCd = BEAST.stomp.cd; sfx.threat && sfx.threat(); }
   if (mouse.pressed && B.atk === 'claw' && B.combo < 2) B.queued = true;   // clicou no meio do golpe: emenda o próximo
   mouse.pressed = false; B.comboT = Math.max(0, (B.comboT || 0) - dt);
@@ -1482,13 +1483,17 @@ const NI = {
   preso: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAZCAYAAADE6YVjAAABoUlEQVR4nGNkIAIICwv/Rxd7+/YtIwORgIkYRTAD3TfZMCi0WhBrNn5L7O1LMFwOAjcv/2GgCgBZkDz7/39sFgkLC/+HYVLMZKFmfAjjUIsSXCDXq8R0g9kHDnSD+chx8ObNG3CcIPsIGeOKO5w+SZkDodV1WRgeQMVERETABjC0WoDF0cFOvyP/scUdhsoflx8xcOjKgWlcQB3NgiOrGBlswiAhBfZN9QmUYMMIW+QIl267zUAK2Ol3BGt8YSThgwd7GK9cmc/wJfI6VoNuXv7DsJT5GlYaF8CZSsBhj2b4GYNbDAzKRjgNE9HYg9UnOCMeZChy2J8J5mFgYDACG0QqwGkJsgXgoGA+B2a/2SrEIOL9jqSyi2ifoAbTHur7BAzuQnxCDhj1CQNFwQXKI9wxtgzquv/xxokwUolLKKWxoGuElJ6/4VLgTAjKI3cZwEkXZihCLQMDqKzCZxELsqtgml5fZ2V4UH0YrkikGrdr1ZFKaVwA1UVQC74uOYxhKHrwkFKZYVWMTQOyYx5UnyAtx5OiGASICR50QLQFlLS9ABPc4jVNS9U5AAAAAElFTkSuQmCC'), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAZCAYAAADE6YVjAAABq0lEQVR4nGNkIBIICwv/Rxd7+/YtIzF6mXBJ2NuX/MdmoPsmGwaFVgti3YbbEpAFKjHdGBaBwM3LfxhIBSykKH4L8k31if8UWwLzBQgcONDN4ODA8P/KlfnYLSQy7nDGCQikzIHQyHHw5s0bMB9kGDaMLe6wBtePy48YOHTlwDQIqOuyMDyAyomIiIANYGi1AIujg51+R/6jxx2GqoMHexjtGRj+M1yE8KXbbmP1pTqaBUdWMTLYhP3HGnc40znI6wo4XIsP7PQ7ghFfeOMEF7h5+Q/DUuZrWGlsAK9PwGGPZvgZg1sMDMpGOB0gorEHwyd4wwJkKHJwnQnmYWBgMAIbRArAawmyBeCgYD4HZr/ZKsQg4v2O6LKLJJ8woATTHur7BAzuQnxCKhj1CQPFcQLKI9wxtgzquv/xxokwUomLL6Wx4CpOGBh+w6XBmTCYh4HhLgM46cIMRahlYACVVbgsYkF3FUzT6+usDA+qD8MVilTjdi1yKY0NgDWhuAhqwdclhzEMFUYLHmIbF3BLsLkAmyUKUMc8qD5BWo4nVjEMEAoedECS4eS2vQBund2fGGdHKwAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAZCAYAAADE6YVjAAABoUlEQVR4nGNkIAIICwv/Rxd7+/YtIwORgIkYRTAD3TfZMCi0WhBrNn5L7O1LMFwOAjcv/2GgCgBZkDz7/39sFgkLC/+HYVLMZKFmfAjjUIsSXCDXq8R0g9kHDnSD+chx8ObNG3CcIPsIGeOKO5w+SZkDodV1WRgeQMVERETABjC0WoDF0cFOvyP/scUdhsoflx8xcOjKgWlcQB3NgiOrGBlswiAhBfZN9QmUYMMIW+QIl267zUAK2Ol3BGt8YSThgwd7GK9cmc/wJfI6VoNuXv7DsJT5GlYaF8CZSsBhj2b4GYNbDAzKRjgNE9HYg9UnOCMeZChy2J8J5mFgYDACG0QqwGkJsgXgoGA+B2a/2SrEIOL9jqSyi2ifoAbTHur7BAzuQnxCDhj1CQNFwQXKI9wxtgzquv/xxokwUolLKKWxoGuElJ6/4VLgTAjKI3cZwEkXZihCLQMDqKzCZxELsqtgml5fZ2V4UH0YrkikGrdr1ZFKaVwA1UVQC74uOYxhKHrwkFKZYVWMTQOyYx5UnyAtx5OiGASICR50QLQFlLS9ABPc4jVNS9U5AAAAAElFTkSuQmCC'), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAZCAYAAADE6YVjAAABq0lEQVR4nGNkIBIICwv/Rxd7+/YtIzF6mXBJ2NuX/MdmoPsmGwaFVgti3YbbEpAFKjHdGBaBwM3LfxhIBSykKH4L8k31if8UWwLzBQgcONDN4ODA8P/KlfnYLSQy7nDGCQikzIHQyHHw5s0bMB9kGDaMLe6wBtePy48YOHTlwDQIqOuyMDyAyomIiIANYGi1AIujg51+R/6jxx2GqoMHexjtGRj+M1yE8KXbbmP1pTqaBUdWMTLYhP3HGnc40znI6wo4XIsP7PQ7ghFfeOMEF7h5+Q/DUuZrWGlsAK9PwGGPZvgZg1sMDMpGOB0gorEHwyd4wwJkKHJwnQnmYWBgMAIbRArAawmyBeCgYD4HZr/ZKsQg4v2O6LKLJJ8woATTHur7BAzuQnxCKhj1CQPFcQLKI9wxtgzquv/xxokwUomLL6Wx4CpOGBh+w6XBmTCYh4HhLgM46cIMRahlYACVVbgsYkF3FUzT6+usDA+qD8MVilTjdi1yKY0NgDWhuAhqwdclhzEMFUYLHmIbF3BLsLkAmyUKUMc8qD5BWo4nVjEMEAoedECS4eS2vQBund2fGGdHKwAAAABJRU5ErkJggg==')],
   boca: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC8AAAAjCAYAAAAE5VPXAAAE60lEQVR4nM1ZTYgcRRR+temAusaEzIhL9LAwblY0C0YzMIdIAh4MSRTBkxCIB08qGw96CuSwkFzixYAHwYOB5OJpcTc/Qg4J7mEgQYVVQtwMLB50wO0lUaOBTSz5qvvrfV1dPTs7sxvzQVM1NdXT3/fqvVeveoz0DxsYM/IAMNAnaUf88AtPZINpP/tuPWF6uKdAuDb8mLTm/85aYLH9j0zFS/08Z0VE0iPxl199Um617rjBLbVBqaUTIAA4/dMf8nploxbwv5MXEAfBxuiAyOgmN9a88a8TQDFEvVERacYQYNfD+lE3kyqVSua/020RaS/Jvv0JaQBC2AfoOh7WXMBAN5PiOHYPfe3r3TJ8vOHGLp7/01kalyYeAtwnANvh6p38nj0fBX/gxuy9rH/sXNtdPmB1+Pup8VrmOri8LGQpipf+3K0IEyL+7KGTcvPMx3LlyiemzH3iOM7GJw4M5X4DovygvtqMZevQo4WMVEdcKFfDGKGz1X0ZshuknbVd+bwmrIi7m6219trN+3Lhw2fc+KfN5GGVSsXFxvTZW3JhYqtzMRAnyVoqAMR1fDBTsUWwA5NxxsG1FBCFrA5cvnxS9u4V+9fb12X+aNONLSwsyK7PD4ocbbofqVarvihHHLEBF+N9PlpKgG5JnJmLq/JmkrFcn1bvaPl3v0ja0bFI5tMxkAUxOd5w4z6+eWOmEBuwOvD+e0/lPpPovv2b5OJ5cS3A4IcAYvJc0m6QtrN62jeFgL07+0uuDcEnPvOVybkULE6rM6hBGhdIbqkNZi33CHyH/raZzbkL+Gw8EcJdHSLgQsGAZf/pE3OyGsDyII9YMMbk4qI+EhUC27ew3uSe/22bjI3slNm5793nX3ffzgW/lG0aCNLhEteAS1x78WfZ9cP2QgtrM5gJLSSU/iZSQRDhdm3PtSACxLU4xAiyUil559sB0lJ7ScpQfe5SgbwvhKtgrRW9InoFtAiKYixoAV1b/uz2RzKCnbASee1OJluQ4l6hVwLEKUC7VleWz6yeonpgsSPJHmBDIkKroQWUpkoQzvl8zl0u9c/W5lZB0EVJMX6qFYwH3+odyReCtfXdmpElrs7ds/WRyGjrsiaCCKZZLYLzEA+lVaXeaDLL8+oRIMuiyxjjgpV9LQCgCIAiWMUyG62b5X1La4KH1RGSQCUK1wi5DcGygeXEmvl8B7cokP7yx9vyzo7NOeIAiJcFLOAyjiRHTqxGFMo0g4dekdEx29HyXnlsPB/OuQICUpMFPphcpNsUCMO6OlWWIQrld5Gl7CuXJt96XKSVpEhWlyjSeKpClanIYhEyN6G1NdnT6Xd+IGbB2Eo3o/SMTATzPK1IMr9f3yh3znybu1HldTcXpS83MtQ0B4eW3xLALbh7apSR1dDnYv0Z8FOlWba25Ij7m5B2ExCdbhfPpfp0RWiX0HU7gMrSJ+f7uSbMggyYipeMIy8BeOQtLQ2gACuztF+n+NYCgXp6yNDgPf58FmE4iTGw6THRard5Hk5CPhwirB/Ot2hTavNB1kDrl7t6vkPS5h7ULXFneR9HGsFXGjniTtyyxfQzrT8fwe3N7cixa/L0XX1c0xbWy05rqlcjZc+xATFmrd8SG/2Ohi+ceJQjaS0mnW9WIGO8/qpc2PTzhlhnjgBpeWhfcWsRJT790MM+iD8RyvAfmWQlYTm7dCUAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC8AAAAjCAYAAAAE5VPXAAAE60lEQVR4nM1ZTYgcRRR+temAusaEzIhL9LAwblY0C0YzMIdIAh4MSRTBkxCIB08qGw96CuSwkFzixYAHwYOB5OJpcTc/Qg4J7mEgQYVVQtwMLB50wO0lUaOBTSz5qvvrfV1dPTs7sxvzQVM1NdXT3/fqvVeveoz0DxsYM/IAMNAnaUf88AtPZINpP/tuPWF6uKdAuDb8mLTm/85aYLH9j0zFS/08Z0VE0iPxl199Um617rjBLbVBqaUTIAA4/dMf8nploxbwv5MXEAfBxuiAyOgmN9a88a8TQDFEvVERacYQYNfD+lE3kyqVSua/020RaS/Jvv0JaQBC2AfoOh7WXMBAN5PiOHYPfe3r3TJ8vOHGLp7/01kalyYeAtwnANvh6p38nj0fBX/gxuy9rH/sXNtdPmB1+Pup8VrmOri8LGQpipf+3K0IEyL+7KGTcvPMx3LlyiemzH3iOM7GJw4M5X4DovygvtqMZevQo4WMVEdcKFfDGKGz1X0ZshuknbVd+bwmrIi7m6219trN+3Lhw2fc+KfN5GGVSsXFxvTZW3JhYqtzMRAnyVoqAMR1fDBTsUWwA5NxxsG1FBCFrA5cvnxS9u4V+9fb12X+aNONLSwsyK7PD4ocbbofqVarvihHHLEBF+N9PlpKgG5JnJmLq/JmkrFcn1bvaPl3v0ja0bFI5tMxkAUxOd5w4z6+eWOmEBuwOvD+e0/lPpPovv2b5OJ5cS3A4IcAYvJc0m6QtrN62jeFgL07+0uuDcEnPvOVybkULE6rM6hBGhdIbqkNZi33CHyH/raZzbkL+Gw8EcJdHSLgQsGAZf/pE3OyGsDyII9YMMbk4qI+EhUC27ew3uSe/22bjI3slNm5793nX3ffzgW/lG0aCNLhEteAS1x78WfZ9cP2QgtrM5gJLSSU/iZSQRDhdm3PtSACxLU4xAiyUil559sB0lJ7ScpQfe5SgbwvhKtgrRW9InoFtAiKYixoAV1b/uz2RzKCnbASee1OJluQ4l6hVwLEKUC7VleWz6yeonpgsSPJHmBDIkKroQWUpkoQzvl8zl0u9c/W5lZB0EVJMX6qFYwH3+odyReCtfXdmpElrs7ds/WRyGjrsiaCCKZZLYLzEA+lVaXeaDLL8+oRIMuiyxjjgpV9LQCgCIAiWMUyG62b5X1La4KH1RGSQCUK1wi5DcGygeXEmvl8B7cokP7yx9vyzo7NOeIAiJcFLOAyjiRHTqxGFMo0g4dekdEx29HyXnlsPB/OuQICUpMFPphcpNsUCMO6OlWWIQrld5Gl7CuXJt96XKSVpEhWlyjSeKpClanIYhEyN6G1NdnT6Xd+IGbB2Eo3o/SMTATzPK1IMr9f3yh3znybu1HldTcXpS83MtQ0B4eW3xLALbh7apSR1dDnYv0Z8FOlWba25Ij7m5B2ExCdbhfPpfp0RWiX0HU7gMrSJ+f7uSbMggyYipeMIy8BeOQtLQ2gACuztF+n+NYCgXp6yNDgPf58FmE4iTGw6THRard5Hk5CPhwirB/Ot2hTavNB1kDrl7t6vkPS5h7ULXFneR9HGsFXGjniTtyyxfQzrT8fwe3N7cixa/L0XX1c0xbWy05rqlcjZc+xATFmrd8SG/2Ohi+ceJQjaS0mnW9WIGO8/qpc2PTzhlhnjgBpeWhfcWsRJT790MM+iD8RyvAfmWQlYTm7dCUAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC8AAAAjCAYAAAAE5VPXAAAE60lEQVR4nM1ZTYgcRRR+temAusaEzIhL9LAwblY0C0YzMIdIAh4MSRTBkxCIB08qGw96CuSwkFzixYAHwYOB5OJpcTc/Qg4J7mEgQYVVQtwMLB50wO0lUaOBTSz5qvvrfV1dPTs7sxvzQVM1NdXT3/fqvVeveoz0DxsYM/IAMNAnaUf88AtPZINpP/tuPWF6uKdAuDb8mLTm/85aYLH9j0zFS/08Z0VE0iPxl199Um617rjBLbVBqaUTIAA4/dMf8nploxbwv5MXEAfBxuiAyOgmN9a88a8TQDFEvVERacYQYNfD+lE3kyqVSua/020RaS/Jvv0JaQBC2AfoOh7WXMBAN5PiOHYPfe3r3TJ8vOHGLp7/01kalyYeAtwnANvh6p38nj0fBX/gxuy9rH/sXNtdPmB1+Pup8VrmOri8LGQpipf+3K0IEyL+7KGTcvPMx3LlyiemzH3iOM7GJw4M5X4DovygvtqMZevQo4WMVEdcKFfDGKGz1X0ZshuknbVd+bwmrIi7m6219trN+3Lhw2fc+KfN5GGVSsXFxvTZW3JhYqtzMRAnyVoqAMR1fDBTsUWwA5NxxsG1FBCFrA5cvnxS9u4V+9fb12X+aNONLSwsyK7PD4ocbbofqVarvihHHLEBF+N9PlpKgG5JnJmLq/JmkrFcn1bvaPl3v0ja0bFI5tMxkAUxOd5w4z6+eWOmEBuwOvD+e0/lPpPovv2b5OJ5cS3A4IcAYvJc0m6QtrN62jeFgL07+0uuDcEnPvOVybkULE6rM6hBGhdIbqkNZi33CHyH/raZzbkL+Gw8EcJdHSLgQsGAZf/pE3OyGsDyII9YMMbk4qI+EhUC27ew3uSe/22bjI3slNm5793nX3ffzgW/lG0aCNLhEteAS1x78WfZ9cP2QgtrM5gJLSSU/iZSQRDhdm3PtSACxLU4xAiyUil559sB0lJ7ScpQfe5SgbwvhKtgrRW9InoFtAiKYixoAV1b/uz2RzKCnbASee1OJluQ4l6hVwLEKUC7VleWz6yeonpgsSPJHmBDIkKroQWUpkoQzvl8zl0u9c/W5lZB0EVJMX6qFYwH3+odyReCtfXdmpElrs7ds/WRyGjrsiaCCKZZLYLzEA+lVaXeaDLL8+oRIMuiyxjjgpV9LQCgCIAiWMUyG62b5X1La4KH1RGSQCUK1wi5DcGygeXEmvl8B7cokP7yx9vyzo7NOeIAiJcFLOAyjiRHTqxGFMo0g4dekdEx29HyXnlsPB/OuQICUpMFPphcpNsUCMO6OlWWIQrld5Gl7CuXJt96XKSVpEhWlyjSeKpClanIYhEyN6G1NdnT6Xd+IGbB2Eo3o/SMTATzPK1IMr9f3yh3znybu1HldTcXpS83MtQ0B4eW3xLALbh7apSR1dDnYv0Z8FOlWba25Ij7m5B2ExCdbhfPpfp0RWiX0HU7gMrSJ+f7uSbMggyYipeMIy8BeOQtLQ2gACuztF+n+NYCgXp6yNDgPf58FmE4iTGw6THRard5Hk5CPhwirB/Ot2hTavNB1kDrl7t6vkPS5h7ULXFneR9HGsFXGjniTtyyxfQzrT8fwe3N7cixa/L0XX1c0xbWy05rqlcjZc+xATFmrd8SG/2Ohi+ceJQjaS0mnW9WIGO8/qpc2PTzhlhnjgBpeWhfcWsRJT790MM+iD8RyvAfmWQlYTm7dCUAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC8AAAAjCAYAAAAE5VPXAAAE60lEQVR4nM1ZTYgcRRR+temAusaEzIhL9LAwblY0C0YzMIdIAh4MSRTBkxCIB08qGw96CuSwkFzixYAHwYOB5OJpcTc/Qg4J7mEgQYVVQtwMLB50wO0lUaOBTSz5qvvrfV1dPTs7sxvzQVM1NdXT3/fqvVeveoz0DxsYM/IAMNAnaUf88AtPZINpP/tuPWF6uKdAuDb8mLTm/85aYLH9j0zFS/08Z0VE0iPxl199Um617rjBLbVBqaUTIAA4/dMf8nploxbwv5MXEAfBxuiAyOgmN9a88a8TQDFEvVERacYQYNfD+lE3kyqVSua/020RaS/Jvv0JaQBC2AfoOh7WXMBAN5PiOHYPfe3r3TJ8vOHGLp7/01kalyYeAtwnANvh6p38nj0fBX/gxuy9rH/sXNtdPmB1+Pup8VrmOri8LGQpipf+3K0IEyL+7KGTcvPMx3LlyiemzH3iOM7GJw4M5X4DovygvtqMZevQo4WMVEdcKFfDGKGz1X0ZshuknbVd+bwmrIi7m6219trN+3Lhw2fc+KfN5GGVSsXFxvTZW3JhYqtzMRAnyVoqAMR1fDBTsUWwA5NxxsG1FBCFrA5cvnxS9u4V+9fb12X+aNONLSwsyK7PD4ocbbofqVarvihHHLEBF+N9PlpKgG5JnJmLq/JmkrFcn1bvaPl3v0ja0bFI5tMxkAUxOd5w4z6+eWOmEBuwOvD+e0/lPpPovv2b5OJ5cS3A4IcAYvJc0m6QtrN62jeFgL07+0uuDcEnPvOVybkULE6rM6hBGhdIbqkNZi33CHyH/raZzbkL+Gw8EcJdHSLgQsGAZf/pE3OyGsDyII9YMMbk4qI+EhUC27ew3uSe/22bjI3slNm5793nX3ffzgW/lG0aCNLhEteAS1x78WfZ9cP2QgtrM5gJLSSU/iZSQRDhdm3PtSACxLU4xAiyUil559sB0lJ7ScpQfe5SgbwvhKtgrRW9InoFtAiKYixoAV1b/uz2RzKCnbASee1OJluQ4l6hVwLEKUC7VleWz6yeonpgsSPJHmBDIkKroQWUpkoQzvl8zl0u9c/W5lZB0EVJMX6qFYwH3+odyReCtfXdmpElrs7ds/WRyGjrsiaCCKZZLYLzEA+lVaXeaDLL8+oRIMuiyxjjgpV9LQCgCIAiWMUyG62b5X1La4KH1RGSQCUK1wi5DcGygeXEmvl8B7cokP7yx9vyzo7NOeIAiJcFLOAyjiRHTqxGFMo0g4dekdEx29HyXnlsPB/OuQICUpMFPphcpNsUCMO6OlWWIQrld5Gl7CuXJt96XKSVpEhWlyjSeKpClanIYhEyN6G1NdnT6Xd+IGbB2Eo3o/SMTATzPK1IMr9f3yh3znybu1HldTcXpS83MtQ0B4eW3xLALbh7apSR1dDnYv0Z8FOlWba25Ij7m5B2ExCdbhfPpfp0RWiX0HU7gMrSJ+f7uSbMggyYipeMIy8BeOQtLQ2gACuztF+n+NYCgXp6yNDgPf58FmE4iTGw6THRard5Hk5CPhwirB/Ot2hTavNB1kDrl7t6vkPS5h7ULXFneR9HGsFXGjniTtyyxfQzrT8fwe3N7cixa/L0XX1c0xbWy05rqlcjZc+xATFmrd8SG/2Ohi+ceJQjaS0mnW9WIGO8/qpc2PTzhlhnjgBpeWhfcWsRJT790MM+iD8RyvAfmWQlYTm7dCUAAAAASUVORK5CYII=')]
 };
+// preso na boca, por personagem (sprites/boss/nilo/presos-personagens.gif); o Billy usa NI.preso (4 quadros)
+NI.presoChar = { ricky: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAZCAYAAAArK+5dAAABlUlEQVR4nM1VLU8DQRCdbSvqjwQBQSFLSFC4Ik/iiyEgMCUISPgJJEhME0gw4CsrK1EkpCcxNBgS1p8hR97SvU7n9u52T/GSSfb2483M2505RQ0QRVEm57TWyrW3JSf6/cvC4TKyw5tvigevVIWWJN8+uvVyAqSzOdWh00QSrbWCTZ73Mh/5DBD1yX1mDLBZRH8HjAGD84/MRYI5a+Cw+wp3AJw+LA/FTGOlFHV3tozunBCG+4BJ6VYkwgII7AYQ4VsCc5aM4/3pysyPr9eWQUmZ7DhJHgsk6WxOF8MNKsNo2qazgx+K99fzl+Z8u1ya7iIDkH++3RnHLkxevvJxrQPrxCUD0ncVFb94vl6ZAY+eS8MjrENwBlVZeBeafJ6pyGBM/vh/GcQB+gPOSl70mcIbH03bFAqvDAAUUKj+pRkAKCo+RvSh8gDOgun1jmlzd5iTJ6J6Q52skKPNwtCXbKeU66U9v+wO7AGrO5dHi2hd3bUKSl4olwTk1jkflzl3Qv44JEnUQBaOjk8UobJw1JI3koXhF+DrECIc22KeAAAAAElFTkSuQmCC'), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAZCAYAAAArK+5dAAABn0lEQVR4nM1VLU8DQRDdLRX4JUFAUMgSEhSuyJP4YggITAkCEn4CyeEwTSDBgK+svDoUCWklhqaG5NafIdfMXecyNzf3sad4yaTbud03M293drVqAWNMzH3WWi3N7bQJYNdkpw+h8gaflXMLAfr920J2ZYhmC1WHLiffP/NhGE+nj7pMEqgAbPJ+VEiGz62VyBgTW2uBVIVhKgmSYCAw8KGfStcRsldB4Cf/YQHVWGutNg/2siDUgBSMS5eTCHH5kv4CERBygA/JKL7f7hL/+H5LDgCRYTFmgOQXz6ms4L86+SuVc6T85PuYnDRddoJ2D4e5INFsoZZfT2o+fxXJJx+/2dg73pYDUKCuHFC+1FT09NDvYgDcXJr9zXBHzLAOzhVUVSFBPEX8eEasAtjEpvh/FXgO+pdeFet7JucbBRuJuaJRBQBsMBf9Ky87aCo6huxd5QGIDdPrnWedvBS61zVIjnxw/ZMY3qaGdCh+l57Myj3ABag7lceybKXbtQqabyiVBB8SPi4LLoI/HJzEtJCFotskC1dZKGrJW8lCsAI6+gvg2u6fvQAAAABJRU5ErkJggg==')], tony: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAbCAYAAABiFp9rAAACKElEQVR4nJ1WPUsDQRCdS1IKiqeiaAiaQpCEqIiFhSm0FQQLy2g6bTWFv0EMVtoYP/6B2FvYKKSIikFIkSJqQJBIBMHKO5k1e8xtdvc2eXC3d7d783bezOyuBV3Atm1X/NZoNCzdPyFd5y8Mu7QVjV4nJmG/r8doclqiIJTe6sZjpe5SD8Lwbgnv3jjbto2l03YKcE/jMZgdG/W8yVZrxra79ug0HmMtJ6aYvrltsy2NERrHi3uCt6f0BLs4stVaG8lZ+VnpXgQ6xEN6Qdm3mZjqLutQJpSIekLlKb3Vpa0sJIEeyWLA0xrl+92ZgfDBva8dOn9xO806V5QquTIAoegge3ZeP9iz2FrrBZb6WNA4qVzzWysdS2cRnIQ+i62soAOlw8FcPsyqfPHH67u4/FTWEhZwrpWxRkQUqb5egJGo957ZikIGUnBx/MgJfaGgq4UREXqVWe2H5EqqTSKnWDKapGWSCMm5HwjNz/o6nVbgPUPrBa09oxiltpeZYRFO61t49yrIjHmMxIxySCqbLM4R0/rReWSCiIoEJXtsfrFMw4DTGInxMQEtWJeScGANYb2IJHcnN8ay0UHepsZJ0Jv8xjhbv1SwyQ4btMv6pPOR7C225GFEKgMuHk74yrFUrrgqsghd05AAcXi0xuJi/aetJR6vqDHZ6q71CCsfoJ8Wn88T1cyXyhWfQZyUzCv80LZ3iFLhz7jkc6DxoFOP1qAKspMpohOyPztoDclWHDKDAAAAAElFTkSuQmCC'), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAbCAYAAABiFp9rAAACHklEQVR4nJ1WPUsDMRh+r+0oWDwVRYtoBxdLq4iDgx3qKggOHStuuqqDv0EUJ12sH/9A3B26KHSoFovg0KFaQZBKBaFT7+SNzZGkyd3bPkOTXnLPk/fzYkEfsG3bVZ81Gg3L751QP0Kc9G5uFg6jA6R3fIXaMOaKo4pS/YN8OKO5nDwMn5Ywl/bYtk12ne+iAvciPgULkxOeNVvVGpm7b4su4lNs5MIiUoX7Lm5jjFCAW4I/z+kZeEove+tb1VqXyGXlhWaeAa4oQEGqF4u4CHeRjqxU/9COOgMiQafTxYCnNbqvvTsP4aNHaRy9enN7dV2X2xJrwxCKjbC58/7F5upoZfMs9bGg8VD7zV9f12ndxkXEuTrqCjrQdbiZuw+z6rjY8taub76NtYQFvN/JWJKQiGR0EGA85v3PbccgB0m4PitzQSkUYrcgCaFVufUhSKwlu1zkFEukQ1qUREgstiC0tCAtOp3Ae0TZvC8fKUbJnVVGrMLpPAvv3QbR0GOkZpQjpDKlw0So9eNnEQURkwi6rNz8YZmGARdjpMaHArFgXVGEA2sI60UVeTgvkN0mbvI+alwErTnenGb9ywRb+MIGfWUl10kiBysd9zAhE4GLlxPeOTKVV9ckFhF7GgogTk43WFys/7S11OuVSKbr7r4WYeUDDInFJ1liOnmm8ioR4qF0VuED3VVK2ogvY8vnQPKgW48voQm6mymiF7E/llYNz4B9MAgAAAAASUVORK5CYII=')] };
+NI.bocaChar = { ricky: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAjCAYAAADSQImyAAAE6klEQVR4nNVZXWgcVRQ+N9mARvpDJuLSihS2IWBSxEpgH4QG+hJahb63UC19kNqmPigUChX3SYgviQg+iLXQvAdidF+EFHxY+ktp+lDaBSliV5oJqWIVYrzluzvn5szNvTPZbBLqB8PM3Nnd+b5zvnPunVlFGwPtGVO0BejYAOKG/PGB7XYwObbXNhNqnd9bRbq0p5vqvzy1e2Ch8TdNx0vt3isTBWqD/FsHX6bF+l9mcGfpJSolH4AI4NLdP+jdqEuKeC4EEMiDZLm/g6h/mxmr3fvPiGBBjKFyRFSLIUJvRhYK6/nS940uosYSjdcW7NiPlR4jgsE2crDhIjpCFw4c+DhYgGfLXWZ/5PN5Gjl60xxL8j7ASh7ojG39GQD5vcfGzA2uXPnCjZi6MNPQURTRP3ceen8U0Yf/J0ZLxlLGRkTU0xzXIWHT8ZI9Tyxn7teyABdRFKVuOj8/T9cfLNNI+RU7xt4fr6Fgu/Ad+mxykT49utNeQ1fi+pGdakgI5LGQkGUq6k5qKN4XMqJPs7NjNDxssmDOtdZ07OxD6u3tpTiOzQ9qrbUrBtZCdqqT+835yKFtVP3hT+opvmjOZbsdKkepeuEOxns0ABayTMUUV4jInMhOfpM+V0rRC/teM75HVrBBDMiDNDYgZC0JKaLkkMYeHQ2AQGzIyJEopk5qmHFE35sBJgCiISK4xmQlHlz+xIxPneu1Yzd+ekyL9SaxD081s4RsMEp7upMMNTMlGwKLMEKI6PxM87iTGjYbKq8DsZ1Y2EdndlMIX8920gfDTTtxnQz1NWNUObySfhAFyXJ/R6p7oVZAetfPO1K/+9vbT+x1iDgx8JS+vdttsuEVAGtwe0S0mfyvt7+kubmLXvLV2u8rBBMBCp4TdQIxUghDRlpOhK8/2kX7+t6kO/dvWSF8/VpSG8EWBRE+m8AeXMDu5/nYvQ4BLMbX4yuJKAgxs7tjMwiRWQBQO+hWmRmQ0ZfWQYR9ItYCmQ2ttbUZRMhMSCEsjO0mRbScgawsrFWAtJayiUnXiZsRWTPSZluegSxt5BHiy4oUseUZyMvGxGiJRifq3voA3NVuyxlo1/+imGU9KBZw9as+6/UsIcgG6sM7E4MgLwNkj8fWLq7d/9euOJVSPE+kaoGtgmwwLsw0bAawcZcq5M0DDExQwFQbEZck5eMoAytYRN8XeQY/NPESJGihwcH37SyMJQKO87yfYZFVxL+be0LvDe5Ikc8rYkB2ImSlECL/6htnUrPv3LmL9jpEuGSlReBp1xbo+ZIwcHpqwbvU4CjLNhpCIWQduWzgqPP16uR+Lcja7zvBt+ccdUn4UnKt4hQnR7laTzpO8szNcOeBglwGSPIM1zLcmfL8nAg0hGGPPMIS/IJA9n2GJI/fUm7BupFncfKY8U5x5XUJe1p6Wd6IIdf/cmXKYOtISNK8iAOm4yW1ipQbdWEbs8JkH7tFiPPQusadfECCHyMlQpMVL9zwRCcCZDgW1jIpsW1c4j5PMyQJSYDf1k0nfb1yuGi6CfbuUll+3qC5T90ol7yboTheSaFvbe+Cn3cdawWX1scHtvtsGOTZypJAM2H56CcjLS3AUeUZNONe2iNIbcbbabwPsieYykEUYiRxKSj5vMohpJzjltZZqt0307KjeIjTc/16XQoJePx/Ab0Vf2SE8AztgFsH5lI1SQAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAjCAYAAADSQImyAAAE5ElEQVR4nNVZXWgUVxQ+d7MBtSQGN8XFShG2IVAjohLYh4KFvoRGwXcDVupDaWvsgwWhUGFBEOKLKYJQIQr1PZBa90VIwIel/lFMHkQXREq7YiYkFn8gjVe+u3Nuzty9M5Nkk6AfDHNnZnfm++75zrlndhWtDrTnnKJ1QGYViBvyR3a225Ph2F5bS6gVfq+BdGHHJqo+fmn3wEztFY0F880+KxFZaoL8vi8+pNnqC3Oyo/ABFcIPQARwZeo5Hcy1ShHvhAACeZAsdmeIutvMucqDN0YEC2L0FnNElQAi9FpEIbuSL/1eayWqzdP5yow9d720xYhgsI0crLqIzEq+dKLYavaHzk5T3+G7ZizJ+wAreaATtuYE7N9/Mu4m6udrNTN4ff+J9wOYffh/eLBgbYTNqU7m/hDGmzxeqhAVR/6TgSF69NuPNDFxTuVyuciNpqen6fajBeorbm2IyvlKNGFPH+6weXGrEtCW/MaGStWLPBG2wzmGW8UWKK9bqKZ4n5oDIB8EgRlrrWngxBPq7OykIAjMDbXW2hUDayE65at7zXHfl21U/uM/Q56JsojeYi6SL1zBeI8CEArRC5SPcIOITNzsA+PjQ9TTc9ReU0rRhl0fG99DGDaIAXmQxpZkLQkpouCQxh4VTdoPtjqUC6iF6vbF7KdG4Ngl/3mIYLISsBzOj57qtOfu3HhGs9U6se++rUcJ0WAUdmwKI1SPlCwILMIIIaKfrtXHLVSz0fAKwAyCJM/k17/WUwDH33y+ECv4Ig2Z66MiT3q7skRTz6nUn7fEQRQki90Zs+c1BNex33Zzc+S+/3w2Z86f6X9hRJhiMGWExCcxj9lOIP/3X7/Q5OSIl3y58tSOYSkIUPCcyBOIgRAXHWKm5UL46b/baFfXHrr/8J4VIgsCJS0q8LfPJrAHJ7D7eR671yGAxfhKYykUBSFmdXdsBiEgLwUid1CtvAJABokKG/Hs/3D8o8gM+0QsBTIaWmtrM4iQkZBCWBjnhhSx7AgkRWGpAqS1lA3MYiQYMiIyZ6TN1j0CSdrII8QXFSli3SOQFo3hwQINDle9+QG43e6yI9Cs/0Uyy3xQLODPC13W60lCEA3kh7eZA0FuAxgXx1vM1ixuPfzfNnNKqfo6EY5dq3AzCHADiQhg4yqVTYqABC9gWKRWOuOSpHwdZaCDxez7Zp7BL03cgsRaCD0QL2JoETBO836CRRqIX56co696NkfIpyUxICsRopKNI7999/HI6jt5akR2p+xZ5bMIPO3aAjVfEga+H52x4lzSICjLaByycdaRbQPPOl8vX92rBVn7fWfy7THPuiR8JbxWcpKTZ7lcDStO+M7NcNeBrGwDJHmGaxmuTGl+DgUawrBHGmEJbu5k3WdI8riXchPWnXkWJ8eMA/nFty/2tPSyfBBD9v+yM2WwdSQkaW7igLFgXjWQcmdd2MZ0mOxjNwlxHNfXuIsPSPBrpETcYsWNG97oxAQZjtmlLEpsG5e4z9MMSUIS4F/rxsK6XurPm2qCvdsqy88b1PeRB6WSdyPE78f88DTw+65jrdjW+sjOdp8NY3kupyXQTFi++smZlhbgWeUVNOFZ2iNIrcUPW/b3IABLOYhCjCQuBYWfVymElDNeVp+lmv1lWlYUD3F6p39el0JiPP5eQK/HHxlxeAvwM1MVPLDYDgAAAABJRU5ErkJggg==')], tony: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADMAAAAjCAYAAAA5dzKxAAAFQUlEQVR4nNVZzWtcVRQ/bzJZ2Fg7ZFIZquLHIwTahNhqSyhiF92IEhBcdJm2O1HqQl2I4MKtKFJQN7Z2/oNg2lIQFwWpoZHG0kQo6YBf1QF5YdLaFkmTJ7+be27PPe/dmTc4LfEHw73vvjtvzu+d7zsR9R5pzlpEDwClHpMwRKZ2PeIW7dzdu5+IevCMDIH4qS3U+Pm2G4Hl5h2aSVZ7+bsZlKlHRJ47uJ1ajVtmsRIPUGw3gBBQX7xBk9V+SWhzkKlWq57JnG4SvTFSIhrZaq5nr64bQkyOsXeiSjSbgFB6P7RTandzjWqpHBlJkhhBvh0doY8qD7t1kMBnAsQE2NQU0k1lZpd+v+7m587edPNZGmj7vYC5tSMXFZEnd5PURB81I3Xt9lWrVTdPksSMH75SMyYGwMygFfjL8WOxZ3a8rkkyZpJVd100cHRjt+nJ+Ena8/hjTitHG78EN4MU44MzzUyQmJtNaLD2UCbiGb8i8tYkQSk3XjK/bIzlrjTT+If6GhfMFMQkOYlnz1/wiEhiL7281ZgkiLDQTAhEpH/FNhLyiOBhSaVrVMvI3FYzljFGunLgmYygPx7Y7+3/auEnOjK609sDjbA5wdQQHEBGBwWdm2ImYEO9NNG5e6QwOA5dkykCkEnTlH64tkZ7h8seMRYSGtKBg9fPnb3p7iM6aoDY+2c25ixfRzLaT7TAuAe/0SOem6ZpGkWReT7mkpg2Ow7nUvBW45bRyI7vtnm/+8cLKx6ho7tu08nFLYZURzLalLTzr729m/o+nvfGR0/9mvkO5yZJTJJicCQEpGnt/HMHjQ3vpitL846UDCZA12TGJoeo9MR2M1//7S8z12N06IQJ20iqIP5u62+PDGssL7cwwUo84JKvNEWQktoB4GOIeqVOJqbBRORcj3lJlSGIGL+aW7rrzRH9dEUBU2QfAhEmyVqEHyI6RkXIsM8gWn1y+Gm3oT693C7XRLKGY814P6D8SvAkbYJSU9LHpCl2RQZveur18czG+heXneNTb5DmkZL+JIkxoUK1mSHx6iCNTY5nzGn94qXeSO9riTBFXjp2vJHrT1orHTXDzj/2/B0q7dvj3WRndw86dKLT84LCqyjHYZ0ufjbswnWIFMCJuFREKyAC4eWHCeFjiXSNuaW73E4b4W0e8nyHzQlaYnCQgGbw4WhXuAXQkUqG4SIa0ZqQAsuWm1FfvGG0kqcRXeZw+VMuml9YG53WQsKzJnR5A5xaWKHDo/cyfd3WciASCgCAiWi00aJDW+UQEZjX5dYKjVe2GSeXPqP9JU9wIXykTQcOLoUH3pxezi13Kvbty9AcQlmHQybCQFiuT1+nI/t8It9/eZ72f3MNS0ZY/daVb7tr1oYUvm7vacd2zt2w2d6eMTBCecYVlEwEWkGCRL0Vguw0udvMs3+Yka6g2wkvwdFM5hWGDs3e0z0i771oTWk+5OBGkzjQ4KR6cOEqEa06H2Db5zevTYgdl4XiCprB5gXwel5fA8wkq6bTdJkeJIBPP3/N+En0zteZsoQ1ANMZGhrKbQ/YjOq2Mg5VwiACgbhVlgVlJR7IPa7iohK1mG6jnWaQ4YkGZQJ0m/I1QJk5cLrZ74VdTUAKw6ecMzZvgDi32S1V3sv9G2/U7zL5ouNBNzSDcl4S4NMYRl5vosGtsjqVCbYDU6LlDslW6IaENjPGWxP9XnsrNSCPm/hti/I+9LvypDPtRsbCFUBe+b7xYzXP1tmBucyQsEQ6CSbvR0VkC335P/8DIE9UuiSxuf7SkKQCPvG/Q/og/lQK4V8fsnhk4kV0IAAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADMAAAAjCAYAAAA5dzKxAAAFPklEQVR4nNVZzWtcVRQ/bzpZ2Fg7ZFIZquLHIwTahNhqSyhiF92IEhBcdJm2u6LUhboQwYVbUaSgbmzt/AfBtKUgLgqioZHG0kQo6YBftQPywqS17SJNnvxu7rk997x3Z97Uaag/GO6d++68d37vfN+JqPdIc9Yi2gCUekzCEJnc+ZhbtHN37UEi6sE9MgTiZzZT49fbbgSWmndoOlnp5XMzKFOPiLxwYBu1GrfMYiXup9huACGgvnCDJqp9ktDDQaZarXomc7pJ9OZwiWh4i/k+c2XNEGJyjD3jVaKZBITSB6Gd0v38KEkSI8h3I8P0ceVRtw4S+IyDmACbmkK6oZpZpVq6iZoRj/r6xT+vufm5szfdfIb62z40YG7tyEVtb9hpEwhgZDJ27u2pVqtuniSJGT96rWZMDICZQSvwl+PHYs/seF2TZEwnK+570cDRjd2mJ+OnafeTTzitHGn8FtwMUowPzzQzQWJ2JqGB2iOZiGf8ishbkwSl3Npyyl1pBsJbAiAmyUk8f/4Hj4gk9sqrW4xJgggLzYRARPpXbCMhjwgellS6SrWMvG01YxljpMv7n8sI+vP+fd7+r+d/ocMjO7w90AibE0wNwQFkdFDQuSlmAjbUSxOdvUcKQ9SNmaVa6E4AmTRN6aerq7RnqOwRYyGhIR04eP3c2ZvuOqKjBoh9cGZ9zi+7CBnPT7TAuAa/0SPum6ZpGkWRuT/mkpg2Ow7nUvBW45bRyPbvt3rP/eulZY/QkZ236eTCZkMquh+tSOdffWcXbfpkzhsfP/V7MDdJYpIUgyMhIE1rx/XtNDq0iy4vzjlSMpgAXZMZnRik0lPbzHztj7/NXI/RwRMmbCOpgvh7rX88MqyxvNzCBCtxv0u+0hRBSmoHgI8h6pU6mZgGE5FzPeYlVYYgYvxqdvGuN0f00xUFTJF9CESYJGsRfojoGBUhwz6DaPXpoWfdhvrUUrtcE8kajjXjPUD5leBJ2gSlpqSPSVPsigze9OTRsczG+peXnONTb5DmkZL+JIkxoUJVsyHx+gCNToxlzGntwsXeSO9riTBFXjp2vJHrT1orHTXDzj/64h0q7d3tXWRndzc6eKLT/YLCqyjHYZ0ufD7kwnWIFMCJuFREKyAC4eWHCeFjiXSN2cW73E4b4W0e8nyHzQlaYnCQgGbw4WhXuDnTkUqG4SIa0ZqQAsuWm1FfuGG0kqcRXeZw+VMuml9YG53WQsKzJnR5A5yaX6ZDI/cyfd3WciASCgCAiWi03qJDW+UQEZjXpdYyjVW2GieXPqP9JU9wIXykTQcOLoUH3ppayi13Kvbty9AcQlmHQybCQFiuT12jw3t9Ij9+dZ72fXsVS0ZY/daVb7vvrA0pfN1e047tnLths709Y2CE8owrKJkItIIEiXorBNlpcreZZ/8wI11BtxNegqOZzCsMHZq9u3tE3n/ZmtJcyMGNJnGgwUn1wPwVIlpxPsC2z29emxA7LgvFFTSDzQvg9by+BphOVkyn6TI9SACfffGG8ZPo3W8yZQlrAKYzODiY2x6wGdVtZRyqhEEEAnGrLAvKStyfe1zFRSVqMd1GO80gwxMNyAToNuVrgDJz4HSzzwu7moAUhk85p23eAHFus1uqvJf719+o32Xyl44H3dAMynlJgE9jGHm9iQa3yupUJtgOTIqWOyRboQsS2swYb4/3ee2t1IA8buK3Lcr70HPlSWfajYyFK4C88n39YTXP1tmBucyQsEQ6CSavR0VkC/34P/8DIE9UuiTxcP2lIUkFfOJ/h3Qj/lQK4V9B63c/b8yS0AAAAABJRU5ErkJggg==')] };   // retrato do QTE
 const NILO = { sc: 5, hp: 7000, tierHp: 0.5, speed: 150, rageSpeed: 205, reach: 140, chase: 560,
   biteDur: 0.55, biteAt: 0.22, biteCd: [0.8, 1.4], houseBite: 28,
   move: { orbitRx: 1.45, orbitRy: 0.95, orbitDy: 78, orbitK: 1.75, orbit: [2.5, 4.5], chase: [1.8, 3], house: [3, 5], fleeR: 240, flee: [0.7, 1.2], fleeK: 1.75, fleeCd: [2.5, 4.5],
           dashCd: [2, 3.6], dashDur: 0.24, dashGap: 0.16, dashK: 3.3 },   // ronda a casa, foge rápido, persegue; avanços em 2 ou 3 arrancadas
   roll: { cd: [6, 9], rageCd: [4, 6], windup: 0.6, max: 0.85, speed: 720, houseDmg: 55, fence: 9999, stunR: 180, stun: 1.4, push: 650 },
   qte: { keys: ['q', 'e', 'f'], start: 0.45, per: 0.11, drain: 0.4, ramp: 0.1, melee: 1.1, dmg: 300 },   // ramp: a barra desce mais rápido quanto mais o jogador demora
-  swallow: 2.2, stun: 2.6, stunMul: 1.5, recover: 0.6, teeth: 90 };
+  swallow: 1.2, stun: 2.6, stunMul: 1.5, recover: 0.6, teeth: 90,
+  adapt: { win: 4, fight: 55, over: 1.3, per: 0.12, min: 0.8, rate: 0.25 } };   // dano dos últimos ~4 s acima de 1,3× o ritmo de uma luta de 55 s: resiste até 20%
 // pé de cada quadro (px do sprite entre o fim das pernas e o fim do quadro): encaixa o corpo na sombra
 const NI_FOOT = { andar: [3, 6, 6, 6], deitado: [0, 0, 0, 0], morder: [6, 3, 7, 6], tonto: [0, 0, 0, 0], agarrar: [6, 6, 6, 6], investida: [6, 6, 6, 6], giro: [9, 3, 15, 5], engolir: [5, 5, 5, 5] };
 ENEMY_TYPES.nilo = { id: 'nilo', name: 'CROCODILO DO NILO', boss: true, nilo: true, sc: NILO.sc, w: 100, h: 40, hitbox: { w: 90, h: 26 },
@@ -1548,7 +1553,16 @@ function niloRoute(e, tx, ty) {
   for (const [cx, cy] of cs) { if (blocked(e.x, e.y, cx, cy)) continue; const d = Math.hypot(cx - e.x, cy - e.y) + Math.hypot(tx - cx, ty - cy); if (d < bd) { bd = d; best = { x: cx, y: cy }; } }
   return best || { x: tx, y: ty };
 }
+function niloAdapt(e, dt) {                                     // mede o dano recebido e ajusta a resistência devagar
+  const A = NILO.adapt, got = Math.max(0, (e.hpPrev ?? e.hp) - e.hp); e.hpPrev = e.hp;
+  e.dmgWin = (e.dmgWin || 0) * Math.exp(-dt / A.win) + got;
+  const dps = e.dmgWin / A.win, ref = e.maxHp / A.fight, over = dps / ref;
+  const want = over > A.over ? Math.max(A.min, 1 - A.per * (over - A.over)) : 1, k0 = e.adaptK || 1;
+  e.adaptK = k0 + Math.sign(want - k0) * Math.min(Math.abs(want - k0), A.rate * dt);
+  if (e.adaptK < 0.9 && !e.toughSaid) { e.toughSaid = true; showText(e.x, e.y - 120, 'COURO GROSSO!', '#d4a050'); }
+}
 function updateNilo(e, dt) {
+  if (e.st !== 'enter' && e.st !== 'dying') niloAdapt(e, dt);
   e.stT += dt; e.biteCd -= dt; e.rollCd -= dt;
   if (!e.rage && e.hp < e.maxHp / 2 && e.st !== 'dying') { e.rage = true; showText(e.x, e.y - 120, 'FURIOSO!', '#ff6b5b'); sfx.roar(); }
   if (e.st === 'dying') { updateBossDeath(e, dt); return; }
@@ -1648,7 +1662,7 @@ function updateNilo(e, dt) {
     if (nqte.phase === 'mash') {
       nqte.t += dt; nqte.v -= NILO.qte.drain * (1 + NILO.qte.ramp * nqte.t) * dt;   // quanto mais demora, mais rápido desce
       if (nqte.v <= 0) {                                          // barra zerou: engolido
-        nqte.on = false; player.held = false; player.niloHeld = false; player.swallowed = true; sfx.slap(); sfx.bite();
+        nqte.on = false; player.held = false; player.niloHeld = false; player.swallowed = true; mouse.down = mouse.rightDown = false; player.meleeT = -1; sfx.slap(); sfx.bite();
         niloSwallow.on = true; niloSwallow.t = 0; niloSwallow.e = e; cam.trauma = 0.9; e.jiggle = 1;
         set('swallow'); return;
       }
@@ -1711,8 +1725,9 @@ function drawNilo(e, ghost) {
   else ctx.drawImage(e.flash > 0 ? tintOf(im, '#ffffff') : im, -w / 2, -h, w, h);
   ctx.restore();
   if (e.st === 'pgrab') {                                         // o jogador se debatendo na boca
-    const p2 = NI.preso[Math.floor(clock * 10) % 4], M = niloMouth(e);
-    if (p2.complete) { ctx.save(); ctx.translate(Math.round(M.x), Math.round(M.y + 10)); if (e.facing > 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false; ctx.drawImage(p2, -p2.width * 2.5, -p2.height * 5 + 20, p2.width * 5, p2.height * 5); ctx.restore(); }
+    const pc = NI.presoChar[curChar().id], fr = Math.floor(clock * 10), p2 = pc ? pc[Math.floor(clock * 6) % 2] : NI.preso[fr % 4], M = niloMouth(e);
+    const wx = pc ? (fr % 2 ? 3 : -3) : 0, wy = 0;   // 2 quadros: treme um pouco para se debater
+    if (p2.complete) { ctx.save(); ctx.translate(Math.round(M.x + wx), Math.round(M.y + 10 + wy)); if (e.facing > 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false; ctx.drawImage(p2, -p2.width * 2.5, -p2.height * 5 + 20, p2.width * 5, p2.height * 5); ctx.restore(); }
   }
   if (e.st === 'stun') drawStunFx(e.x - e.facing * 140, e.y - h * 0.5, 5);
   e.lunge = Math.max(0, (e.lunge || 0) - 0.08); e.jiggle = Math.max(0, (e.jiggle || 0) - 0.1);
@@ -1728,7 +1743,7 @@ function drawNiloQte() {                                        // QTE do agarr�
   const pw = 440, ph = 190, px = cx - pw / 2, py = cy - ph / 2, sh = (1 - nqte.v) * 3 * Math.sin(clock * 50);
   ctx.translate(sh, 0);
   ctx.fillStyle = 'rgba(14,8,4,.88)'; ctx.fillRect(px, py, pw, ph); ctx.strokeStyle = nqte.phase === 'melee' ? '#ffd166' : '#e63946'; ctx.lineWidth = 4; ctx.strokeRect(px + 2, py + 2, pw - 4, ph - 4);
-  const bc = NI.boca[Math.floor(clock * 8) % 4];
+  const bcc = NI.bocaChar[curChar().id], bc = bcc ? bcc[Math.floor(clock * 6) % 2] : NI.boca[Math.floor(clock * 8) % 4];   // retrato com o personagem certo
   if (bc.complete) ctx.drawImage(bc, px + 16, py + 22, bc.width * 3, bc.height * 3);
   const kx = px + pw - 110, ky = py + 70, bs = 104, pulse = 1 + Math.sin(clock * 24) * 0.06 + nqte.flash * 0.22;
   ctx.save(); ctx.translate(kx, ky); ctx.scale(pulse, pulse);
@@ -4815,6 +4830,7 @@ const enemyRes = e => {
   let k = 1;
   if (mode === 'rogue' && !e.T.boss) k = 1 - Math.min(RES.max, RES.step * Math.max(0, Math.floor((dispWave(run.wave) - RES.from) / RES.every) + 1));
   if (e.T.cuca && e.strongRes) k *= 0.85;
+  if (e.T.nilo && e.adaptK) k *= e.adaptK;   // couro grosso (niloAdapt)
   return k;
 };
 const revCrit = () => critChance() + 0.08 * lv.revEye + (syn('precisao', 1) ? 0.1 : 0) + (syn('precisao', 3) ? 0.15 : 0);   // revólveres: Olho de Águia e Precisão
@@ -6065,9 +6081,52 @@ const JPEDIA = {
   ],
 };
 const jp = { open: false, tab: 0, sel: [0, 0], t: 0, swap: 0, fakes: {}, hab: {}, shot: false };
+// DESCOBERTAS: todo jacaré começa "por descobrir" e só entra na Jacarepédia quando aparece na tela numa partida.
+// Fica salvo no navegador (gs_jp_seen) e no banco (tabela discoveries, pelo mesmo token do ranking).
+// gs_jp_new = descobertos e ainda não abertos na Jacarepédia (selo NOVO!); gs_jp_push = ainda não enviados ao banco.
+const JPD_KEY = { seen: 'gs_jp_seen', fresh: 'gs_jp_new', push: 'gs_jp_push' };
+const jpdLoad = k => { try { return new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch (e) { return new Set(); } };   // (lsGet é declarado mais abaixo)
+const jpd = { seen: jpdLoad(JPD_KEY.seen), fresh: jpdLoad(JPD_KEY.fresh), push: jpdLoad(JPD_KEY.push), t: 0, sendT: 0, busy: false };
+const JPD_IDS = new Set(Object.values(JPEDIA).flat().map(q => q.t));
+const jpdSave = () => { try { for (const k in JPD_KEY) localStorage.setItem(JPD_KEY[k], JSON.stringify([...jpd[k]])); } catch (e) {} };
+const jpFound = t => jpd.seen.has(t);
+const jpNew = t => jpd.fresh.has(t);
+const jpAnyNew = () => jpd.fresh.size > 0;
+function jpDiscover(t) {
+  if (!JPD_IDS.has(t) || jpd.seen.has(t)) return;
+  jpd.seen.add(t); jpd.fresh.add(t); jpd.push.add(t); jpdSave();
+  jpd.sendT = 2;                                     // junta as descobertas de uns segundos num envio só
+}
+function jpSeen(t) { if (jpd.fresh.delete(t)) jpdSave(); }   // abriu a ficha: tira o NOVO!
+async function jpdSend() {
+  if (jpd.busy || !jpd.push.size) return;
+  jpd.busy = true; const ids = [...jpd.push];
+  try { await sbRpc('discover', { p_token: lbToken(), p_enemies: ids }); ids.forEach(t => jpd.push.delete(t)); jpdSave(); }
+  catch (e) { jpd.sendT = 30; }                       // sem conexão (ou banco sem a tabela ainda): tenta de novo depois
+  jpd.busy = false;
+}
+// ao abrir o jogo: o que o banco já tem entra como descoberto (sem NOVO!) e o que ficou pendente sobe
+async function jpdSync() {
+  try {
+    const rows = await sbRpc('get_discoveries', { p_token: lbToken() });
+    let ch = false;
+    for (const r of rows || []) if (JPD_IDS.has(r.enemy) && !jpd.seen.has(r.enemy)) { jpd.seen.add(r.enemy); ch = true; }
+    if (ch) jpdSave();
+  } catch (e) {}
+  jpdSend();
+}
+// numa partida: o inimigo que aparece na tela é descoberto
+function jpSpot(dt) {
+  if (jpd.sendT > 0 && (jpd.sendT -= dt) <= 0) jpdSend();
+  if (mode === 'test' || (jpd.t -= dt) > 0) return;
+  jpd.t = 0.25;
+  const x0 = cam.x, y0 = cam.y, x1 = x0 + viewW(), y1 = y0 + viewH();
+  for (const e of enemies) if (e.alive && !jpd.seen.has(e.T.id) && e.x > x0 && e.x < x1 && e.y > y0 && e.y < y1) jpDiscover(e.T.id);
+}
 const jpList = () => JPEDIA[JPEDIA_TABS[jp.tab].id];
 const jpCur = () => jpList()[jp.sel[jp.tab]];
-function openJpedia() { jpHabitats(); Object.assign(jp, { open: true, t: 0, swap: 1 }); mouse.pressed = false; sfx.select(); }
+function openJpedia() { jpHabitats(); Object.assign(jp, { open: true, t: 0, swap: 1 }); mouse.pressed = false; sfx.select();
+  const i = jpList().findIndex(q => jpNew(q.t)); if (i >= 0) jp.sel[jp.tab] = i; }   // abre já no primeiro NOVO da aba
 function closeJpedia() { jp.open = false; mouse.pressed = false; sfx.select(); }
 function jpPick(i) { if (i < 0 || i >= jpList().length) return; if (i !== jp.sel[jp.tab]) { jp.sel[jp.tab] = i; jp.swap = 1; sfx.hover(); } }
 function jpTab(i) { if (i !== jp.tab) { jp.tab = i; jp.swap = 1; sfx.select(); } }
@@ -6134,6 +6193,7 @@ function jpLayout() {
 }
 function updateJpedia(dt) {
   jp.t += dt; jp.swap = Math.max(0, jp.swap - dt * 3);
+  if (jp.t > 0.35 && jp.swap < 0.5) { const q = jpCur(); if (q) jpSeen(q.t); }   // ficha aberta: deixa de ser NOVO
   const L = jpLayout(), all = [...L.tabs, ...L.cards, L.close];
   hoverSfx(all, 'jp' + jp.tab + ':');
   if (mouse.pressed) {
@@ -6193,6 +6253,21 @@ function drawJpEnemy(t, box, anim, fill = 0.8, maxK = 2.4, kFix = 0) {
   biomeI = bi;
   ctx.restore();
 }
+// ainda não descoberto: só a sombra do bicho
+const jpSilC = document.createElement('canvas');
+function drawJpSil(t, box, fill, maxK, kFix = 0) {
+  const c = jpSilC; c.width = Math.ceil(box.w); c.height = Math.ceil(box.h);
+  const g = c.getContext('2d'), old = ctx; ctx = g;
+  try { drawJpEnemy(t, { x: 0, y: 0, w: box.w, h: box.h }, false, fill, maxK, kFix); } finally { ctx = old; }
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#0d0905'; g.fillRect(0, 0, c.width, c.height);
+  ctx.globalAlpha = 0.92; ctx.drawImage(c, box.x, box.y); ctx.globalAlpha = 1;
+}
+function jpNovo(x, y, sz = 16, rot = 0.12) {         // selo "NOVO!" piscando (igual ao da loja do Bill)
+  const p = 1 + Math.sin(clock * 8) * 0.1;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(p, p);
+  ctx.font = `bold ${sz}px monospace`; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#3a0808'; ctx.lineJoin = 'round'; ctx.strokeText('NOVO!', 0, 0);
+  ctx.fillStyle = Math.floor(clock * 4) % 2 ? '#ff4d4d' : '#ffe08a'; ctx.fillText('NOVO!', 0, 0); ctx.restore(); ctx.textAlign = 'left';
+}
 function jpInk(text, x, y, col, lw = 0) { if (lw) { ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = '#f6ecd2'; ctx.strokeText(text, x, y); } ctx.fillStyle = col; ctx.fillText(text, x, y); }
 // selo postal: borda picotada (bolinhas recortadas) em volta da figura
 function jpStamp(b, q, on, hov, boss) {
@@ -6206,12 +6281,15 @@ function jpStamp(b, q, on, hov, boss) {
     for (const [cx, cy] of [[px, y], [px, y + h], [x, py], [x + w, py]]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); }
   }
   const inner = { x: x + r + 4, y: y + r + 4, w: w - (r + 4) * 2, h: h - (r + 4) * 2 - Math.round(h * 0.13) };
-  jpHabDraw(q.hab, inner, 0.5, (q.t.length * 37) % 200 - 100, 0.2);
-  drawJpEnemy(q.t, inner, on || hov, 0.82, 1.3);
+  const found = jpFound(q.t);
+  jpHabDraw(q.hab, inner, 0.5, (q.t.length * 37) % 200 - 100, found ? 0.2 : 0.08);
+  if (found) drawJpEnemy(q.t, inner, on || hov, 0.82, 1.3); else drawJpSil(q.t, inner, 0.82, 1.3);
   ctx.strokeStyle = 'rgba(40,30,20,.55)'; ctx.lineWidth = 1; ctx.strokeRect(inner.x + 0.5, inner.y + 0.5, inner.w - 1, inner.h - 1);
   ctx.textAlign = 'center'; ctx.font = `bold ${Math.max(9, Math.round(w * 0.1))}px monospace`; ctx.fillStyle = boss ? '#7a2a1a' : '#4a3a28';
   ctx.fillText(`Nº ${String(b.i + 1).padStart(2, '0')}`, x + w / 2, y + h - r - 3);
   if (on) { ctx.strokeStyle = '#d4552b'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.strokeRect(x - 5, y - 5, w + 10, h + 10); ctx.setLineDash([]); }
+  if (!found) { ctx.textAlign = 'center'; ctx.font = `bold ${Math.round(w * 0.3)}px monospace`; ctx.fillStyle = 'rgba(255,240,200,.55)'; ctx.fillText('?', x + w / 2, inner.y + inner.h * 0.62); }
+  if (jpNew(q.t)) jpNovo(x + w - 18, y + 8, Math.max(12, Math.round(w * 0.15)));
 }
 function jpEmpty(b) {                                                     // lugar reservado para os que ainda vão chegar
   ctx.strokeStyle = 'rgba(90,70,45,.35)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.strokeRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6); ctx.setLineDash([]);
@@ -6219,7 +6297,10 @@ function jpEmpty(b) {                                                     // lug
 }
 function jpTape(cx, cy, w, a) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.fillStyle = 'rgba(236,226,170,.82)'; ctx.fillRect(-w / 2, -11, w, 22); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(-w / 2, -11, w, 4); ctx.restore(); }
 function drawJpedia() {
-  const L = jpLayout(), { W, H, book: B, left: Lp, right: R } = L, d = jpCur(), T = ENEMY_TYPES[d.t], boss = jp.tab === 1, tab = JPEDIA_TABS[jp.tab];
+  const L = jpLayout(), { W, H, book: B, left: Lp, right: R } = L, d0 = jpCur(), T = ENEMY_TYPES[d0.t], boss = jp.tab === 1, tab = JPEDIA_TABS[jp.tab];
+  const found = jpFound(d0.t);
+  const d = found ? d0 : { ...d0, nome: '???', vida: '?', vel: '?', dano: '?', fraq: '???',
+    lore: boss ? 'Ninguém que viu esse chefão de perto voltou para contar. Chegue até ele numa partida para registrar.' : 'Ainda não encontrado. Quando esse jacaré aparecer numa partida, a ficha dele é preenchida aqui.' };
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = 'rgba(4,8,4,.78)'; ctx.fillRect(0, 0, W, H);
   // fitas marcadoras: saem de trás da capa, no alto do livro
@@ -6230,6 +6311,7 @@ function drawJpedia() {
     ctx.fillStyle = on ? col : JPEDIA_TABS[b.i].ink + 'aa'; ctx.fillRect(b.x, b.y + hy, b.w, b.h);
     ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(b.x + 6, b.y + hy, 3, b.h); ctx.fillRect(b.x + b.w - 9, b.y + hy, 3, b.h);   // costura
     ctx.textAlign = 'center'; ctx.font = 'bold 17px monospace'; ctx.fillStyle = on ? '#fff6dc' : 'rgba(255,246,220,.7)'; ctx.fillText(b.label, b.x + b.w / 2, b.y + 21 + hy);
+    if (!on && JPEDIA[JPEDIA_TABS[b.i].id].some(q => jpNew(q.t))) jpNovo(b.x + b.w - 20, b.y + 2 + hy, 14);
   }
   // capa de couro com costura
   ctx.fillStyle = '#1a0f08'; ctx.fillRect(B.x + 6, B.y + 8, B.w, B.h);
@@ -6259,15 +6341,15 @@ function drawJpedia() {
   L.cards.forEach(b => { if (b.i !== jp.sel[jp.tab]) jpStamp(b, jpList()[b.i], false, ch === b, boss); });
   const sb = L.cards[jp.sel[jp.tab]]; if (sb) jpStamp(sb, d, true, false, boss);        // o escolhido por cima
   ctx.textAlign = 'left'; ctx.font = '12px monospace'; ctx.fillStyle = '#7a6040';
-  ctx.fillText(`${jpList().length} de ${L.slots.length} registrados  ·  setas escolhem  ·  Q / E trocam a fita`, Lp.x + 26, Lp.y + Lp.h - 18);
+  ctx.fillText(`${jpList().filter(q => jpFound(q.t)).length} de ${jpList().length} descobertos  ·  setas escolhem  ·  Q / E trocam a fita`, Lp.x + 26, Lp.y + Lp.h - 18);
   // página da direita: polaroid presa com fita
   const P = L.pol, F = L.photo, tilt = (boss ? 0.025 : -0.02) * (1 - jp.swap * 0.6);
   ctx.save(); ctx.translate(P.x + P.w / 2, P.y + P.h / 2); ctx.rotate(tilt); ctx.translate(-(P.x + P.w / 2), -(P.y + P.h / 2));
   ctx.fillStyle = 'rgba(40,25,10,.35)'; ctx.fillRect(P.x + 5, P.y + 7, P.w, P.h);
   ctx.fillStyle = '#fbf8ef'; ctx.fillRect(P.x, P.y, P.w, P.h);
   const kp = jpPhotoK(F);
-  jpHabDraw(d.hab, F, kp, -F.w * 0.1, 0.3);
-  drawJpEnemy(d.t, F, true, 0, 0, kp);
+  jpHabDraw(d.hab, F, kp, -F.w * 0.1, found ? 0.3 : 0.1);
+  if (found) drawJpEnemy(d.t, F, true, 0, 0, kp); else drawJpSil(d.t, F, 0, 0, kp);
   const dev = Math.max(0, jp.swap);                                                           // revelando: a foto clareia
   if (dev > 0) { ctx.fillStyle = `rgba(255,250,235,${dev * 0.85})`; ctx.fillRect(F.x, F.y, F.w, F.h); }
   ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; ctx.strokeRect(F.x + 0.5, F.y + 0.5, F.w - 1, F.h - 1);
@@ -6280,7 +6362,7 @@ function drawJpedia() {
   let y = I.y + fs;
   ctx.textAlign = 'left'; ctx.font = `${fs}px monospace`; ctx.fillStyle = '#7a6040';
   const lab = `Nº ${String(jp.sel[jp.tab] + 1).padStart(3, '0')}  ·  encontrado em: `, lw2 = ctx.measureText(lab).width;
-  ctx.fillText(lab, I.x, y); ctx.font = `bold ${fs}px monospace`; ctx.fillStyle = '#26354f'; ctx.fillText(JP_HAB[d.hab], I.x + lw2, y);
+  ctx.fillText(lab, I.x, y); ctx.font = `bold ${fs}px monospace`; ctx.fillStyle = '#26354f'; ctx.fillText(found ? JP_HAB[d.hab] : '???', I.x + lw2, y);
   y += 12;
   const stats = [['VIDA', d.vida, '#b23a2a'], ['VELOCIDADE', d.vel, '#2a6a8a'], ['DANO', d.dano, '#8a5a1a']], bw = Math.floor((I.w - 20) / 3);
   stats.forEach(([k, v, c], i) => {
@@ -6596,6 +6678,7 @@ function nickImproprio(n) {
     return L.has.some(w => joined.includes(w)) || L.start.some(w => joined.startsWith(w) || toks.some(t => t.startsWith(w))) || L.tok.some(w => joined === w || toks.includes(w));
   });
 }
+setTimeout(jpdSync, 1500);                          // jacarepédia: busca as descobertas no banco
 function lbGameOver() {
   if (mode !== 'rogue' || (run.wave || 0) < 1) return;
   if (lbNick()) {                                      // já registrado: envia sozinho e mostra a posição
@@ -10445,7 +10528,7 @@ function update(dt) {
   if (hatBuffT > 0) { hatBuffT -= dt; if (Math.random() < dt * 14) particles.push({ x: player.x + rand(-22, 22), y: player.y + rand(-30, 20), vx: rand(-20, 20), vy: rand(-110, -60), life: rand(0.3, 0.6), age: 0, size: rand(2, 4), color: Math.random() < 0.5 ? '#ffd166' : '#fff3b0', drag: 2 }); }
   if (player.niloHeld && !enemies.some(o => o.alive && o.T.nilo && o.st === 'pgrab')) { player.niloHeld = false; nqte.on = false; }
   if (player.held && !enemies.some(o => o.alive && o.T.boss && o.st === 'pgrab')) { player.held = false; player.stunT = Math.min(player.stunT, 1); }   // o Açu largou (morreu etc.)
-  const locked = cut.on || bossCut.on || trip.on || player.stunT > 0 || player.roarT > 0 || player.dodgeT > 0 || beastCut.on || beastOut.on;   // rugindo: parado; esquivando: sem atirar   // cutscene (Bill ou chegada do Açu) / entrando em casa / atordoado: sem controle
+  const locked = cut.on || bossCut.on || trip.on || player.swallowed || player.stunT > 0 || player.roarT > 0 || player.dodgeT > 0 || beastCut.on || beastOut.on;   // rugindo: parado; esquivando: sem atirar   // cutscene (Bill ou chegada do Açu) / entrando em casa / atordoado: sem controle
   if (locked && mouse.pressed) { if (cut.on) cutAdvance(); mouse.pressed = false; }
   if (locked) mouse.down = false;
   if (keys.has('a')) dx -= 1;
@@ -10523,7 +10606,7 @@ function update(dt) {
   // tiro
   player.cooldown -= dt;
   updateMelee(dt);
-  if (mouse.down && !build.on && player.cooldown <= 0 && !gameOver && player.meleeT < 0 && !(player.zapT > 0) && !player.beast && !beastCut.on) {
+  if (mouse.down && !build.on && player.cooldown <= 0 && !gameOver && !player.held && !player.swallowed && player.meleeT < 0 && !(player.zapT > 0) && !player.beast && !beastCut.on) {
     if (player.weapon !== 'shotgun') fireAlt();
     else if (player.reloading) {    // escopeta: só atira com a recarga completa
       if (mouse.pressed) { player.reloadDeny = 0.35; sfx.dry(); }
@@ -10544,6 +10627,7 @@ function update(dt) {
   autoReload();
   updateReload(dt);
   updatePickups(dt);
+  jpSpot(dt);                                      // jacarepédia: descobre quem aparece na tela
   updateTeeth(dt);
   updateHats(dt); updateEventFx(dt); rodFx.flash = Math.max(0, rodFx.flash - dt * 2.5); player.hatPop = (player.hatPop || 0) * Math.exp(-5 * dt);
   updateBill(dt);
@@ -12423,6 +12507,7 @@ function drawMenu() {
     for (const b of bs) { const t = b === hv ? 1 : 0; menuHov.k[b.id] = (menuHov.k[b.id] || 0) + (t - (menuHov.k[b.id] || 0)) * 0.3; }
     const moved = bs.map(b => ({ ...b, x: b.x - 14 * menuHov.k[b.id] }));
     drawButtons(moved, moved.find(b => b.id === (hv && hv.id)));
+    const jb = moved.find(b => b.id === 'jpedia'); if (jb && jpAnyNew()) jpNovo(jb.x + jb.w - 34, jb.y + 6, 18);   // jacaré novo descoberto
     for (const b of moved) { const k = menuHov.k[b.id]; if (k < 0.05) continue;
       ctx.globalAlpha = k; ctx.fillStyle = '#c0392b'; const ax = b.x + 18 + Math.sin(clock * 8) * 2, ay = b.y + b.h / 2;
       ctx.beginPath(); ctx.moveTo(ax, ay - 8); ctx.lineTo(ax + 10, ay); ctx.lineTo(ax, ay + 8); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
