@@ -1035,3 +1035,7 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
 - Rodapé: "X de N descobertos".
 - **Banco:** as descobertas ficam no navegador (`gs_jp_seen`, `gs_jp_new`, `gs_jp_push`) e sobem para a tabela `discoveries` do Supabase, pelo mesmo token do ranking (não precisa de apelido). Ao abrir o jogo, `get_discoveries` traz o que o banco já tem; o que não subiu (sem conexão) tenta de novo depois.
 - Para ligar no banco: rode `supabase/jacarepedia.sql` no SQL Editor do projeto (tabela trancada com RLS; o jogo só usa as funções `discover` e `get_discoveries`, que validam o token e os ids e limitam 200 jacarés por jogador). Enquanto não rodar, tudo funciona só no navegador.
+
+### Efeitos dos buffs do Commander (rodada "buffs")
+- Jacaré buffado pelo Commander mostra dois ícones em cima da cabeça (`commander effect.png`, recortados em `sprites/inimigos/queimada/commander-buff-*.png`): **+** = mais dano e **seta para cima** = ataque mais rápido. Piscam amarelo/vermelho e balançam de leve (`CMD_BUFF`, desenhados em `drawEnemyStatus`).
+- Sobem acima da caveira do veneno quando as duas aparecem e acompanham o pulo do Hopper. Saíram as partículas vermelhas que marcavam o buff antes.

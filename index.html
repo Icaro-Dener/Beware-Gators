@@ -2637,6 +2637,9 @@ Object.assign(ENEMY_FX, {
   commander: { death: QM['commander-death'] },
 });
 const isIced = e => e.frozenT > 0 || e.slowT > 0;
+// buffs do commander em cima da cabeça (commander effect.png): + = mais dano, seta = ataque mais rápido; piscam amarelo/vermelho
+const CMD_BUFF = { dmg: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAAXElEQVR4nGNkgAI+dun/MPann08ZQTQTTAAE3hf+ReYysCDrYNIVYGBg+Aw3hRHE+DiPl+GPFh9Cx7VPDPxJnyGSMEGQIpAgXBHMcpCif5c/MDAwMMMdBCZwuRYAH+Yi7+566jkAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAAWUlEQVR4nGNkgAI+dun/MPann08ZQTQTTAAEGiRYkLkMLMg65ISFGRhevISbwghizNMWZ9BVNYTruHz7PEPS1ZcQSZggSBFIEG4szHKQokdv36I4CEzgci0AXT8iCfa8dqgAAAAASUVORK5CYII=')],
+  atk: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAVklEQVR4nGNgQAJ87NL/kflMyBIf5/GiKABLwiT+aPExoCgAMf4v1fgPon+fNwPTMD4jsjEgXfxJn5GtRdgJ04nhIBBgufYJRQOKJDpgxObHTz+fgsUBxQsop1IWqXYAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAAUklEQVR4nGNgQAJ87NL/kflMyBLztMVRFIAlYRK6qoYMyAqYYBJJV1+CVYNomAJGZGOQFaEAkKKb4cn/MeyEgcu3z6NoQJFEB4zY/Pjp51OwOACAMSEVEoDTlgAAAABJRU5ErkJggg==')], S: 3, fps: 6, gap: 4 };
 // comandante: mais dano e ataques mais rápidos em quem está perto dele
 const biteCd = e => (e.T.biteEvery || BITE_EVERY) / (e.buffT > 0 ? COMMANDER.atk : 1);
 const qClampW = (v, m, M) => Math.max(m, Math.min(M, v));
@@ -10709,7 +10712,7 @@ function update(dt) {
     }
     if (e.poisonT > 0 && Math.random() < dt * 4) particles.push({ x: e.x + rand(-18, 18), y: e.y + rand(-30, 6), vx: rand(-10, 10), vy: rand(-80, -40), life: rand(0.4, 0.7), age: 0, size: rand(3, 6), color: Math.random() < 0.5 ? '#c77dff' : '#7a2fbf', drag: 1 });   // bolhas de veneno
     if (e.burnT > 0 && Math.random() < dt * 16) particles.push({ x: e.x + rand(-18, 18), y: e.y + rand(-34, 4), vx: rand(-20, 20), vy: rand(-140, -70), life: rand(0.25, 0.5), age: 0, size: rand(3, 6), color: ['#ff9f1c', '#ffd166', '#e63946'][Math.floor(Math.random() * 3)], drag: 2 });   // brasas
-    if (e.buffT > 0) { e.buffT -= dt; if (Math.random() < dt * 5) particles.push({ x: e.x + rand(-14, 14), y: e.y - rand(20, 40), vx: 0, vy: -60, life: 0.4, age: 0, size: 4, color: '#ff4d4d', drag: 1 }); }   // comandante por perto
+    if (e.buffT > 0) e.buffT -= dt;
     if (e.scare) { updateScare(e, dt); continue; }
     if (e.T.cuca) { if (!gameOver) updateCuca(e, dt); continue; }
     if (e.T.nilo) { if (!gameOver) updateNilo(e, dt); continue; }
@@ -11658,7 +11661,17 @@ function drawEnemyStatus(e) {
     ctx.globalAlpha = 1;
   }
   if (e.stunT > 0) { ctx.globalAlpha = Math.min(1, e.stunT * 3); drawStunFx(e.x, e.y - h / 2 + 6, 3); ctx.globalAlpha = 1; }   // atordoado: estrelinhas
-  if (e.frozenT > 0 && ICE_FX.complete) {          // congelado: cristal de gelo nos pés
+  if (e.buffT > 0) {                                // commander por perto: + (dano) e seta (ataque) em cima da cabeça
+    const B = CMD_BUFF, f = Math.floor(clock * B.fps + e.x * 0.01) % 2, d = B.dmg[f], a = B.atk[f];
+    if (d.complete && a.complete) {
+      ctx.globalAlpha = Math.min(1, e.buffT * 6);
+      const tw = (d.width + a.width) * B.S + B.gap * B.S, x0 = Math.round(e.x - tw / 2), top = e.y - h / 2 - (T.top || 0) * T.sc - 8 - (e.poisonT > 0 ? 16 * S : 0) - (e.hopZ || 0);
+      const bob = Math.sin(clock * 5 + e.x) * 2;
+      ctx.drawImage(d, x0, Math.round(top - d.height * B.S + bob), d.width * B.S, d.height * B.S);
+      ctx.drawImage(a, x0 + (d.width + B.gap) * B.S, Math.round(top - a.height * B.S - bob), a.width * B.S, a.height * B.S);
+      ctx.globalAlpha = 1;
+    }
+  }  if (e.frozenT > 0 && ICE_FX.complete) {          // congelado: cristal de gelo nos pés
     ctx.globalAlpha = Math.min(1, e.frozenT * 3);
     const iw = Math.round(Math.max(16 * S, w * 0.9)), ih = Math.round(iw);
     ctx.drawImage(ICE_FX, Math.round(e.x - iw / 2), Math.round(e.y + h / 2 - ih * 0.75), iw, ih);
