@@ -1340,3 +1340,67 @@ Até a Cheia o jogo continua igual. Da Queimada em diante (`LATE`), uma build fe
   - Ranking no canto superior direito e jacaré no canto inferior direito.
   - PATCH NOTES e OPÇÕES deixaram de ser meia tábua.
 - Logo nova: `sprites/interface/logo-v2.png` (128x64), embutida em `titleImg`. Vale também na tela de abertura.
+
+## Cheia mais dura, chefões mais fortes e menos dentes (v0.41)
+
+- Dentes:
+  - Bônus de dentes empilhados rendem só 35% do que passa de 1,8x (`TEETH_SOFT`, `teethMul` sobre `teethMulRaw`).
+  - Ganância: +15% / troca grátis / +25% / +40% (era +20% / troca / +50% / dobro).
+  - Caçador de Recompensa +30% (era +50%), Agiota 3% até 6 por carta (era 5% até 10), Boca de Ouro +15% (era +25%), Sorte Grande 1,5% (era 4%).
+  - Dentes de prata até 5% (era 8%) e de ouro até 1,5% (era 3%) por queda.
+- Uzi: metade do buff da v0.40 desfeito. Dano 11 + 2 por nível, recarga 0,6 s, estilhaço 36 px a 40%, 28 balas por wave.
+- A coluna da direita (`drawOwnedSpecials`) mostra só evoluções e supers. As épicas saíram.
+- Cheia (`CHEIA`):
+  - Os tipos novos estreiam nas waves 2, 4, 6 e 8 do cenário (era 5, 10, 16 e 21) e os crushers a partir da 6ª.
+  - Tipos novos vêm 60% mais numerosos. A horda tem +12% de jacarés, +15% de vida e +10% de mordida.
+  - A Queimada continua no ritmo antigo (`QUEIMA_WAVES`).
+- Crocodilo do Nilo:
+  - 11.000 de vida (era 7.000) e resistência de 32% (era 25%).
+  - Mais rápido. Morde com mais frequência e tira 38 da casa (era 28).
+  - O giro sai mais vezes e tira 75 da casa (era 55).
+- Anaconda:
+  - Gomos com o dobro de vida (18.400 no total) e resistência de 45% (era 35%).
+  - Mais rápida. Esmaga a casa a cada 0,65 s com mais força.
+  - O bote vem mais longe, mais rápido e com mais frequência. Ela solta a casa por menos tempo.
+
+### Cabana, Ricky e chapéu (ainda v0.41)
+
+- Maldições sem prêmio: casa, dentes e munição só cobram o preço. Sem relíquia, sem cartas épicas e sem os +50 dentes. Na munição, o Bill ainda joga uma caixa se zerar.
+- APOSTA DO BILL saiu dos encontros únicos.
+- CABEÇA A PRÊMIO (`TROPHY`):
+  - Wave com 8 ou mais elites (+4 sobre o normal) e +35% de jacarés, com 2 tanks a mais.
+  - Os jacarés têm +45% de vida, +10% de velocidade e +30% de mordida.
+  - O prêmio continua sendo duas relíquias e cartas épicas.
+- Ricky, Esquiva Eficaz (`DODGE`):
+  - A esquiva corta todo jacaré que atravessa com 60% do dano do golpe e o atordoa por 0,7 s. O Rolamento Cortante soma +75% e alarga o corte.
+  - A esquiva também tira o Ricky do atordoamento.
+  - Raspando num jacaré, além de cortar a recarga pela metade, dá FOCO (+25% de dano em tudo por 2,5 s) e devolve balas como o golpe da Lâmina.
+- O aviso do botão direito e o contorno do chapéu no chão só aparecem para o Frank, o único que usa chapéu.
+
+### Loja de fim de jogo (ainda v0.41)
+
+- Preços por cenário (`SHOP_LATE`): tudo na loja, menos os itens da cauda, custa 1x no Pântano, 1,35x na Cheia, 1,8x na Queimada, 2,3x no Místico e 2,9x no Assombrado. O aumento entra por cima dos preços de sempre.
+- Itens novos da Cheia em diante (`late: true`, ícones em `LATE_PIX`):
+  - ARMAS:
+    - BALA DE PRATA: 10 níveis, +8% de dano das armas por nível.
+    - AÇO DE FORJA: 10 níveis, +10% de dano do golpe por nível.
+    - PONTA PERFURANTE: 5 níveis, ignora 12% da resistência dos jacarés por nível (a do cenário e a do blindado).
+  - DEFESA:
+    - PAREDE DUPLA: 10 níveis, +8% de vida máxima da casa por nível.
+    - CARPINTEIRO: 3 níveis, cura 6% da casa por nível no começo de cada wave.
+  - Na DEFESA esses itens aparecem no fim da lista, sem esperar a ordem de liberação.
+- Relíquias novas que só entram no sorteio da Queimada em diante (inclusive as grátis da caçada):
+  - COROA DO AÇU (200): +15% de dano em tudo.
+  - OSSO DE ELITE (170, Lâmina): +30% de dano em elites e jacarés com modificador.
+  - AMPULHETA (160, Gelo): os jacarés resistem só metade ao atordoamento, gelo, lentidão e empurrão.
+  - ÂNCORA VELHA (180, Fortaleza): +20% de vida máxima da casa.
+
+### Patch notes com nome em cada versão (ainda v0.41)
+
+- Cada versão em `PATCH_NOTES` ganhou um `name`, que aparece em destaque. O `title` antigo virou o resumo embaixo dele.
+  - 0.41: A Cheia Transborda
+  - 0.40: Lâmina Afiada
+  - 0.39: O Pântano Revida
+  - 0.38: Madeira Nova
+  - 0.37: A Noite na Cabana
+  - 0.36: A Serpente
