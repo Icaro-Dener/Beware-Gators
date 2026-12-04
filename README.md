@@ -1404,3 +1404,48 @@ Até a Cheia o jogo continua igual. Da Queimada em diante (`LATE`), uma build fe
   - 0.38: Madeira Nova
   - 0.37: A Noite na Cabana
   - 0.36: A Serpente
+
+### Correção: crushers invisíveis mordendo a casa (ainda v0.41)
+
+- Na separação entre jacarés, o empurrão é dividido pelo `knockMul` dos dois. O crusher tem `knockMul: 0`, então dois crushers encostados davam 0/0 e a posição deles virava NaN. Eles sumiam da tela, mas a mordida na casa continuava valendo.
+- Agora, quando nenhum dos dois recua, cada um anda metade. Testado na NOITE DOS ESMAGADORES: nenhum NaN, e todos aparecem na casa.
+
+### Menu com grama (ainda v0.41)
+
+- O fundo do menu é sempre a Cheia (`pickMenuBiome` devolve 1).
+- Grama na parte de baixo (`MENU_GRASS`, `drawMenuGrass`):
+  - Sprite em `sprites/interface/grama-menu.png` (250x57), embutido no código.
+  - Repete na largura em escala inteira e fica na frente do jacaré e atrás dos botões.
+  - Balança de leve (`GRASS_SWAY`): as pontas mexem até 1,6 px do sprite e a base fica parada, em 10 colunas com fases diferentes.
+- Botões do menu mais claros (tábua sem escurecer, com um leve clareado) e mais juntos.
+- Proporções da imagem de referência (`MENU_LAYOUT`, frações da tela):
+  - Logo com até 38% da largura e 32% da altura, em escala de meio em meio, no canto superior esquerdo.
+  - Tábuas a 10% da esquerda, com 27% da largura e 8% da altura cada (JOGAR 1,2x), com espaço de 0,8% e começando em 42% da altura.
+- A grama ficou mais sutil (`GRASS_SWAY`): 13% da altura, escurecida em 45% (versão pronta guardada em `drawMenuGrass.dark`) e balançando só até 0,8 px.
+
+### Menu: logo, contraste e ícones (ainda v0.41)
+
+- Logo maior e centralizada em cima da coluna de botões (`MENU_LAYOUT.logoW 0.44`, `logoK 1.5` = até 1,5x a largura das tábuas, `logoH 0.37`). Em 1280x720 fica com 512x256.
+- Tábuas mais escuras para o texto e os ícones claros se destacarem (JOGAR continua com a borda dourada).
+- Ícones novos em pixel art 11x11 de dois tons (`MENU_ICON` + `drawMenuIcon`): play, alvo, livro aberto, cabeça de jacaré, pergaminho e engrenagem, com sombra.
+- Ícone com cerca de 60% da altura da tábua e mais espaço até o texto.
+
+## Magia no Pântano: inimigos do Pântano Místico (v0.42)
+
+- Os inimigos do Místico saíram da 0.41 e viraram uma versão própria nas patch notes: v0.42 "Magia no Pântano" (`GAME_VERSION` 0.42).
+
+- O 4º cenário tem inimigos próprios (`MIST_SWAP`), no lugar dos da Queimada. Eles estreiam um a cada 2 waves, em ordem sorteada (`MIST_WAVES`), e o elite entra na 8ª wave do cenário.
+- Sprites em `sprites/inimigos/mistico/`, com os quadros já montados (corpo, pés, braço e cajado) e embutidos no código em `MI`.
+
+| Inimigo | Lugar de | Vida | O que faz |
+|---|---|---|---|
+| Caiman | básico | 230 | anda rápido (105) até a casa e morde forte (25) |
+| Big Caiman | tank | 700 | mesma base do crusher (escala 5): corpo, braço da frente e de trás balançando ao andar, braço levantado atrás da cabeça e golpe na casa. Não toma empurrão e por isso não tem quadro de dano; ao morrer cai com o olho em X (os quadros dele, não os do caiman); fraqueza: explosão |
+| Ice Caster | rusher | 190 | ronda de longe e atira a cada 2,2-3 s, com a lasca de gelo bem rápida (720 px/s); a lasca de gelo congela o jogador por 1,1 s e depois deixa ele 45% mais lento por 2,2 s. Se o jogador estiver longe, congela a defesa mais próxima por 5 s: besta do telhado, minas, armadilhas, fogueiras e cercas (cerca congelada leva 1,5x de dano) |
+| Wizard (verde) | range | 240 | ronda de longe e joga esferas brancas na casa (12), que as cercas seguram; não toma empurrão |
+| Transform Caster (marrom) | healer | 200 | não ataca; lança um sol que persegue um wizard (vira Super Lizard, no máximo 2 vivos) ou um caiman (vira Big Caiman). O alvo para por 1,6 s dentro de uma coluna de luz, cresce tremendo e pisca até explodir na forma nova. A porcentagem de vida se mantém |
+| Super Lizard (elite) | elite | 1500 | flutua meditando sobre um círculo mágico, com runas girando; lança uma esfera direto na casa (34) que ignora e quebra as cercas em volta; solta presente |
+
+- Montagem dos quadros conferida com o print de referência: pés embaixo do corpo, braço dos magos para a frente na altura da boca e cajado em pé atrás da cabeça.
+- Conjuradores vêm em menor número que os tipos que substituem: até 3 ice casters, 4 wizards e 2 transform casters por wave.
+- Cada um tem entrada na Jacarepédia (habitat "Místico") e botão no painel dev.

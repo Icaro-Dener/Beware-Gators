@@ -521,7 +521,7 @@ function beastClaw(B) {
     const dx = ox - cx, dy = oy - cy, d = Math.hypot(dx, dy); let df = Math.atan2(dy, dx) - a; df = Math.atan2(Math.sin(df), Math.cos(df));
     if (d < C.range + (headIn ? 60 : e.T.hitbox.w * e.T.sc / 2) && Math.abs(df) < C.arc / 2) {
       hits++; const ang = Math.atan2(dy, dx);
-      if (!e.homeRel && !e.T.boss) { const kb = C.knock * Math.min(1, e.T.knockMul * 2 + 0.3) * (1 - ccRes(e)); e.x += Math.cos(ang) * kb; e.y += Math.sin(ang) * kb; e.jiggle = 1; if (C.stun) { e.stunT = Math.max(e.stunT || 0, C.stun); e.attacking = false; } }
+      if (!e.homeRel && !e.T.boss) { const kb = C.knock * (e.T.knockMul ? Math.min(1, e.T.knockMul * 2 + 0.3) : 0) * (1 - ccRes(e)); e.x += Math.cos(ang) * kb; e.y += Math.sin(ang) * kb; e.jiggle = 1; if (C.stun) { e.stunT = Math.max(e.stunT || 0, C.stun); e.attacking = false; } }
       const hx = headIn ? AH.x : e.x - Math.cos(ang) * 20, hy = headIn ? AH.y : e.y - Math.sin(ang) * 20;   // garra na cabeça do Açu: conta como cabeça (solta a mordida na casa)
       hitEnemy(e, { x: hx, y: hy, melee: true }, ang, dmg);
       const n = fin ? 22 : 12;
@@ -942,8 +942,8 @@ const enemySpeedMul = () => mode === 'rogue' ? 1 + 0.08 * Math.min(5, Math.floor
 const waveGrow = () => { const n = mode === 'rogue' ? Math.max(0, run.wave - 2) : 0; return { hp: 1 + 0.02 * n, bite: 1 + 0.0125 * n }; };
 // cenário novo (CHEIA em diante): as estreias recomeçam. localWave = wave dentro do cenário (1 = primeira depois do Açu)
 const localWave = n => { const b = mode === 'rogue' ? biomeOfWave(n) : 0; return b >= 1 ? n - BOSS.every * 2 * b : n; };
-const introTab = n => mode === 'rogue' && biomeOfWave(n) >= 2 ? QUEIMA_INTRO : mode === 'rogue' && biomeOfWave(n) >= 1 ? CHEIA_INTRO : ENEMY_INTRO;
-const debutAt = n => mode === 'rogue' && biomeOfWave(n) >= 2 ? QUEIMA_AT[localWave(n)] : mode === 'rogue' && biomeOfWave(n) >= 1 ? CHEIA_AT[localWave(n)] : NEW_ENEMY_AT[n];
+const introTab = n => mode === 'rogue' && biomeOfWave(n) >= 3 ? MIST_INTRO : mode === 'rogue' && biomeOfWave(n) >= 2 ? QUEIMA_INTRO : mode === 'rogue' && biomeOfWave(n) >= 1 ? CHEIA_INTRO : ENEMY_INTRO;
+const debutAt = n => mode === 'rogue' && biomeOfWave(n) >= 3 ? MIST_AT[localWave(n)] : mode === 'rogue' && biomeOfWave(n) >= 2 ? QUEIMA_AT[localWave(n)] : mode === 'rogue' && biomeOfWave(n) >= 1 ? CHEIA_AT[localWave(n)] : NEW_ENEMY_AT[n];
 const dk = (n, t) => localWave(n) - introTab(n)[t];   // waves desde a estreia do tipo (negativo: ainda não chegou)
 function waveConfig(n) {
   const c = {
@@ -959,6 +959,10 @@ function waveConfig(n) {
   if (mode === 'rogue' && biomeOfWave(n) === 1) {   // CHEIA: mais dos novos e horda maior
     c.count = Math.round(c.count * CHEIA.count);
     for (const k of ['tanks', 'ranges', 'rushers', 'healers']) if (c[k] > 0) c[k] = Math.ceil(c[k] * CHEIA.spec);
+  }
+  if (mode === 'rogue' && biomeOfWave(n) === 3) {   // MÍSTICO: conjuradores em menor número (ice casters no lugar dos rushers, wizards, transformadores)
+    if (c.rushers > 0) c.rushers = Math.min(3, 1 + Math.floor(dk(n, 'rusher') / 3));
+    c.ranges = Math.min(4, c.ranges); c.healers = Math.min(2, c.healers);
   }
   return c;
 }
@@ -1172,7 +1176,7 @@ const ELITE_AXE = { frames: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA
 const ELITE = { from: 10, chance: 0.3, two: 16, adapt: 0.15, perWave: 0.012, maxChance: 0.8, max: 6 };   // sem intervalo: podem vir em waves seguidas
 // quantos elites numa wave: chance cresce com a wave (+1,2%/wave, até 80%); waves altas e jogo fácil demais (adaptativa) trazem mais
 function eliteCount(n) {
-  if (mode !== 'rogue' || run.relief || run.event || isBossWave(n) || localWave(n) < (biomeOfWave(n) === 1 ? CHEIA_INTRO.elite : ELITE.from)) return 0;   // Cheia: elites (crusher) a partir da 6ª wave
+  if (mode !== 'rogue' || run.relief || run.event || isBossWave(n) || localWave(n) < (biomeOfWave(n) === 1 ? CHEIA_INTRO.elite : biomeOfWave(n) === 3 ? MIST_INTRO.elite : ELITE.from)) return 0;   // Cheia: elites (crusher) a partir da 6ª wave
   const ad = run.adapt || 0, ch = Math.min(ELITE.maxChance, ELITE.chance + ELITE.perWave * (n - ELITE.from) + ELITE.adapt * Math.max(0, ad));
   if (Math.random() >= ch) return 0;
   let c = 1;
@@ -1273,7 +1277,7 @@ Object.assign(ENEMY_TYPES, {
 const CHEIA_SWAP = { basic: 'croc', tank: 'armoured', range: 'shielded', rusher: 'dasher', healer: 'bomber', elite: 'crusher' };
 // QUEIMADA (3º cenário): toasted, roller, burner, blade, commander e hopper no lugar de cada um
 const QUEIMA_SWAP = { basic: 'toasted', tank: 'roller', range: 'burner', rusher: 'blade', healer: 'hopper', elite: 'commander' };
-const swapType = t => mode === 'rogue' && (biomeI >= 2 && QUEIMA_SWAP[t] || biomeI >= 1 && CHEIA_SWAP[t]) || t;
+const swapType = t => mode === 'rogue' && (biomeI >= 3 && MIST_SWAP[t] || biomeI >= 2 && QUEIMA_SWAP[t] || biomeI >= 1 && CHEIA_SWAP[t]) || t;
 const DASHER = { chance: 0.6, cd: 0.9, react: 650, dash: 680, dashT: 0.22, pose: 0.28, flee: [0.9, 1.4], zig: 0.8 };   // dash ao ver o tiro, morde uma vez e foge
 const NEW_ENEMY_AT = { 5: 'tank', 10: 'range', 15: 'rusher', 20: 'healer' };   // sorteado de novo a cada partida (rollDebuts)
 const DEBUT_WAVES = [5, 10, 16, 21];             // = waves 5, 10, 15 e 20 que o jogador vê (o Açu fica no meio)
@@ -1294,6 +1298,9 @@ function rollDebuts() {                             // ordem de estreia variáve
   const o3 = ['tank', 'range', 'rusher', 'healer']; for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o3[i], o3[j]] = [o3[j], o3[i]]; }
   for (const k in QUEIMA_AT) delete QUEIMA_AT[k];
   o3.forEach((t, i) => { QUEIMA_AT[QUEIMA_WAVES[i]] = t; QUEIMA_INTRO[t] = QUEIMA_WAVES[i]; });
+  const o4 = ['tank', 'range', 'rusher', 'healer']; for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o4[i], o4[j]] = [o4[j], o4[i]]; }
+  for (const k in MIST_AT) delete MIST_AT[k];
+  o4.forEach((t, i) => { MIST_AT[MIST_WAVES[i]] = t; MIST_INTRO[t] = MIST_WAVES[i]; });   // PÂNTANO MÍSTICO: um novo a cada 2 waves
 }
 
 // ---------- JACARÉ AÇU: chefão da wave 11 (chega pela manhã depois da noite da wave 10) ----------
@@ -2969,6 +2976,294 @@ Object.assign(ENEMY_FX, {
   hopper: { hit: [QM['hopper-hit-1'], QM['hopper-hit-2']], death: QM['hopper-death'] },
   commander: { death: QM['commander-death'] },
 });
+// =====================================================================
+// PÂNTANO MÍSTICO (4º cenário): caiman, big caiman, ice caster, wizard, transform caster e super lizard
+// sprites/inimigos/mistico/ (quadros já montados: corpo + pés + braço + cajado)
+// =====================================================================
+const MI = {
+  'caiman-walk-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAUCAYAAACJfM0wAAABmElEQVR4nGNkIAz+o/EZidCDV9F/EGG0aBmY81tJg4H13g2Gc3FRRBnOgsNVDJJplQySNrpgA0HgobMvA8yic3FR/wkZDjL4v+6Rc2DXwAyBgd9I7I8/njDwc8iA1RBjOBOIABl68MpEMH1sUyYKDQN6R88zyO/dzEAsANn4/+s8D7yKbFniMHxz2cYIph93GHMn7cBp6P8ABoaDau8ZrJSmw8WQfYLPYGy2/gcRIJ98g4YXyLDnRy6DJUXiQokyGKuhkmmVDFyb2sECX9TMGRh0GEh2MQaQTKsE09/8IGGvdsKQgQHqWhBAD2+cqQIX4Nq0g+HfjfcY4mS7GASez2pn+DbPA2LzCQaUsEVO37gAzohjgCZFUKoAhbG9Tj48CIjJ2thczIjMAYUzengRE8aECpP/YIJMVxMD/qNjybTK/0aLlsH4JLuYAWoIPEJBBRYsSyOLI5n1n2ByYyAAnr1qZ7glsA9mAdj1sPKbWAD2Okyz7pFzKMHyucwcLA/DIDGc6RjNUDgHFhRQAPY+b9fJ/wwMJ1HEAZCFrmG0Tz07AAAAAElFTkSuQmCC'),
+  'caiman-walk-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAUCAYAAACJfM0wAAABl0lEQVR4nGNkIAz+o/EZidCDV9F/EGG0aBmY81tJg4H13g2Gc3FRRBnOgsNVDJJplQySNrpgA0HgobMvA8yic3FR/wkZDjL4v+6Rc2DXwAyBgd9I7I8/njDwc8iA1RBjOBOIABl68MpEMH1sUyYKDQN6R88zyO/dzEAsANn4/+s8D7yKbFniMHxz2cYIph93GHMn7cBp6P8ABoaDau8ZrJSmw8WQfYLPYGy2/gcRIJ98g4YXyLDnRy6DJUXiQokyGKuhkmmVDFyb2sECX9TMGRh0GEh2MQaQTKsE09/8IGGvdsKQgQHqWhBAD2+cqQIX4Nq0g+HfjfcY4mS7GASez2pn+DbPA2LzCQaUsEVO37gAzohjgCZFUKoAhbG9Tj48CIjJ2thczIjMAYUzengRE8aECpP/YIJMVxMD/qNjybTK/0aLlsH4pBsomVYJxkgGgAotMIbJoxkO5uNNbgxEgFsC+2DpHmwgrPwmZDAjKNmhi0ELIDDg7ToJNxyEYdkeZzqGApBXMcRA5TeyRbxdJ/8zMJxEEQMARamq9Lr6bgIAAAAASUVORK5CYII='),
+  'caiman-hit-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAAUCAYAAABmvqYOAAABlUlEQVR4nGNkIAz+o/EZidBDUOF/EGG0aBmY81tJg4H13g2Gc3FRRFvAiMN1DJJplQySNrpgQ5EBKRaAFPzXPXIOrAndIBi4bGMEZ8PUEmMBE4gAKT54ZSKYPrYpE4WGGQjDpACwy7/O88CryJYlDsNXUN/gdTkLiOBO2oFTwf8ABoaDau8ZrJSmw8VgPiLG5RhAWFj4P1twGk5NInGhDM/8XRnevn1L2OUgwxhIAKxEuhxsOAigu/TX2lkMj7pNsYb7byIdwYJsGDrg2gSJiy9q5gwMOmS6HFvYCQsL///m54FIr0gAV35AByj6YGEvDKXlSk+DXf/vxnsUTcS6HMVwULjDUgosDkCuZ9IQxHD527dvSTMcZsEvpPCHuR6Wg2EAWqDhTWUoYQ0LDqmNu8HpGESDAIiNzRGggg1fGYNVUPfIORQXoWcYkCNAwQIqOUHg+ax2ZLNgerFnMGFh4f/IGIev//8PYPj/ucz8v2RaJUgNGBstWgZjE1+r4LIARHwuM2dQ++AEF4T5hFLDUSxBAmBzAQfFqtOQbx14AAAAAElFTkSuQmCC'),
+  'caiman-hit-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAAUCAYAAABmvqYOAAABkUlEQVR4nGNkIA78R+MzEqOJkRhDjRYtA3N+K2kwsN67wXAuLoooCxjxuI5BMq2SQdJGF2woMiDWApjkf90j58Ca0A2Cgcs2RnA2TC0hC5iQXXPwykQwfWxTJgoNMxCGiQVwl3+d54FXoS1LHIavoL7B6XIWGIM7aQdOg/8HMDAcVHvPYKU0HS4G8xExLscAwsLC/9mC03BqFIkLZXjm78rw9u1bwi4HGcZAAmAlwuVww0EA3aW/1s5ieNRtijXcfxPhABZ0w9AB1yZIXHxRM2dg0CHT5djCTlhY+P83Pw/UNAsFuPIDMkDXAw97YSgtV3oa7Pp/N96jqCPG5RiGg8IdllJgcQByPZOGIIbL3759S5rhMAuQwx/melgOhgFogYYzlWENZwYGBgapjbvB6RhEgwCIjc0RoIINVxmDMwPoHjmH4iL0DANyBChYQCUnCDyf1Y5sHv48Iyws/B8Z41D2/38Aw//PZeb/JdMqQWrA2GjRMjBNVI1CAIAt/lxmzqD2wQkuCPIJNQxHsQQJMAIAW3qq0bZgHZ4AAAAASUVORK5CYII='),
+  'caiman-death': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAPCAYAAAD6Ud/mAAABdklEQVR4nGNkoC74j8ZnhDGYqGwRw9d5HgxGi5Yx6B45h2Ix1S0CgYNXJjKw3rvBgAxoYpG9Tj7DbyUN2lt08MpEDDEWSgwUFhaGx8Hbt28ZkX2EDpgosYQtOI0BhpEthflIMq0SRP0n2SKQYTD8qNsULv7sVTsDMh/mI0kbXfJ9BDLwje1bMPuWwD6GOxbn4XL/AyA0LCGAaFBSB0nhjCOQq0HhjhwkIAu+MTAwfFEzZ1A7YQgRPMHAcEvtPdjFIHF7ljiGh86+cHNUZneDaXAEwgxDjlDJtMr/v9bOAoc/CIDYD5JV4MHy/MhluGGwIEJO0iDL5PduBrMv2xgxgF0MMgxkELoP0IF8/2QUw94sWo0iLxIXimIJiAb56FxcFCKOkFMOiC21cTdYHETD2OiZkAGXg6A+gVkCCjkWsC/WzvoPcu1zhjRwMMCCBWYBOgAVLyBLQWpBNIyPTIMAzBI4AQL4ggzmS1Dw4gNv30JSIxKAmw8A78ugddCDWawAAAAASUVORK5CYII='),
+  'icecaster-walk-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAbCAYAAACTHcTmAAABc0lEQVR4nLVV0U3DMBA9m6j8BHUH6DcqqvjoAkzBBnQAJkAMkBGYAhZAqpBQvqPs0JIfkMqhS3zp2YkTxypPcmPZzvN7z+cUIBLZAdE3p2MI052fMJo0lHyy9ZMShkDBdOAYTxJBCiicK9XVlcSQvn+W8B9AgicKYKV4yjNQRJjuEKriB7LlzJp80E1m2QHhsQKo5qp9h8YIm7N2zC7+5xQ6hO4h0JpQaPpZ5WWthJ8MUsOKXJALHxIStL65anJfXsKXmbjYd9XVMc3VaP7aPBVZle2tLOH35dVaLDeJKStk0B2nu87NVEo73lc5iY+VlTzlBcD9Xd2XeQ8dnJbqROsFE1G2IUD4+LbsSbj2h6xb9tPFrNf+Ni9AG/sEKjEq+M3ADdMwgtvrhZWl6KvJ9sGJgC2PWR8iPY47jUjNX8koMTqL6k3q5mwiD8xx1r1RcGzBoHypvMz3IajO+pS2anme45DR+ZTRC01vdS7Xud/RXvwBeRspjIXrG7gAAAAASUVORK5CYII='),
+  'icecaster-walk-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAbCAYAAACTHcTmAAABfElEQVR4nM1VQU7DMBBcm6hcgvhD1DOqVCHxAV4DD+AFiDvhA4gHcIYH0EtFxRnyh6BcitQuWmM7a8dx3LQHRtpEre3x7OzaAfhPKDeIfWNyH+K8DhPLQ5LtjbxGjFlwcIgRa3CIJxujBFnWQnR1ZWNIF6sqOi7M5ol8dj6p1SpFSCnmNULz+QPlbOIMXsm/9MoNwk0D0JwKTKmDpMddDh1C3y+aw/GwVacqmKWkx/yjUkrM24AW6YU7QXCPOE6+u+q0BWaBUnt91PVVtpkK4PFaVbB9enFI/U12BRqY42hCe4hv71/8d9qFslhVKm6fW7Xc78ui6FUkuToWQfD0Y1ZklnC5Vm2ljYeLWWHfVBAO6usYpJ04nQTTv390i8VbLFT5pEv6/GzqeGnaqo+Qg9J3qss7gHcBu5wHTwV6pO3/XhCp/pwMEmPPJLWZCgCnVz3FGDxR0EYS6FYjf6kT+i6WeBZaqVFr1S3X1g5u3ZAy1b8K82PbTqzyQXW/+7QRPV9krysAAAAASUVORK5CYII='),
+  'icecaster-hit-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAASCAYAAACw50UTAAABQ0lEQVR4nJ1UQU4DMQy02woui3rIDyrOCKnqE+AVPGEfwJUbD1h+wCvgARxQhdRz2wcg9tBqL0Vqjbwbp066u00YybKVOGN7dhOEIwjigJCYSNmGoFr+QnF74SU8Vo1/zpq4GmN0AUde7E8bz4dHDtm3a1HkIwmmizXcTSbwvm48d9pWMAW6AyLyya62jRwaKdIMdCFEBG08xeH1zTsQFovtPATJJOEEsbpzQruw893JEv9JKbKMWomml50HeIIc4tDdOdS6uPjl8D9ZOrk/vlZ18LlYwuDh3tvMh5j0t4AxhsQbY9z67Oba3VSGjRMvwXzHpMReYo1sQ3yTnU8roEjBejuNZ0zOptbOQ8iKPTkvcZDqiqgJqFfzsiyRjeOn75++PuocfkVZf35R7Tt0fgqZQMnShVo+kSn8DtEPf2+BduAfBODItB7hLu8AAAAASUVORK5CYII='),
+  'icecaster-hit-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAASCAYAAACw50UTAAABQklEQVR4nJ1UQW7CMBBcBwSXVD34B6hnhIT6hPYVPCEP4NpbH0B/0FfAAzigqBJnygMQOYBySSWy1SZZYztx4jCStWt7M7s7sS3ABFpzF0TfIAwvCOnhD1azkRG0TEv7GZZ++iy8Ehjkq1u98GhwD+H9aq2TfKhP5vsjvE0msDmWliptSugLOzsimmRP11IOHb7SBHYyIQTog7rIv9dGkJ3Mt3JwdWJ34KM7bzYLG2e1JTpJvrIMnUTzsfMj6iCCbrRXDoUuyv/KH5PFyb39+S2c3f4AweLd2IwGotdpASklspVSqvXX6Yu6qYTK73kJ4oxIkSz7OsIL0k1Wtl+C+E7KturGGEROQ1vrBpNRVWzZt0JVEq0DbNU8SRJBg/yP07mtjiKGXlHSn17U6h3q7oI70GRxoZCPZdL/g9ej74HG5P/iN8izd3kMrQAAAABJRU5ErkJggg=='),
+  'icecaster-death': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAANCAYAAACtpZ5jAAABJ0lEQVR4nK1SS2oCQRCtHsSBMNHFhGziag4gIa5ygHgKDyLZhGyCB5jTmAMYCH7IWmclLqR7oQzCCFqhaqxOj4OQhHlQvFfVzetHdyuoDuho5VVlOpouID4gBBv2xyqMERHhKYq4Sed75qoSw3uSMMf39X8bo1MWklhQ+4NZjnF2EgDQ8e18EEABv048mi64bO8t6XJ5dr0t7y8lDsMQjTGKWGZaa/iY5XeID3WrCZ9fcxi0I3i+apUTk4kYmeEqNx+uWLsgEzXZw+OxxZqSer0ur73tlgVmExhnbHypCMEGMT4g73WLZlQN/85y4R+bU7rXtbYsmpLJ48h3OockPa5zVpI6SzT40Y01E7zclmeEfvpzGOm0yVYCZTv3sc5hjLm0VDBzm2/Kg6jVxYGa7AAAAABJRU5ErkJggg=='),
+  'wizard-walk-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAAdCAYAAABBsffGAAAB2ElEQVR4nGNgoBD8////Py45JkoMPn37D06DKTacWEvIDpLTtDCYGMDIQD74T8g8FgoMZ7CUV4Szjz+8T5sIpcTr/9EwinysjgY2cZRg+Y8WZv9BxMxn8QxWYvJwxcdePWRIl1r4n9i4Ain6f/lPHUwjWPDynzoURbosTXBxJHVwvUhqsEcoyIXohsIALIdf+VuP4hNCAByhyucUwS5Cp2EAZCgIYwNdBqsY8BrOLGPAkMBQgEGrvQpEsQQGQHGBKxLRg4WRXcoQp8Jvp+YzMDxhYLhrhJmOQeDO55/4XQ6NCGyYAeQLEEb2AXK4Jxy3I2g4TvD3yQUw9t3GBbcAl0WEDMfIMFxmiWCMDGAGQsMeJ8AoW7BpAKVrYa80Biux9Rgux8bHaTgub77dNovhmNc3sDyWXMuALdeiC+BMNT+fnWe4heRyWG7GYQ5uQSTwH5wUGRgYPlw6xbAZ6nJCLia5yBXQM2MgFRBTuv0HBQkMLGCYAHY9LBLxuZ7Yau4/ukDOPg8GXQ1xhss3XjJMcdqB1SyiXD4TmjxBrkQuOUHFLLIcupkkV3O60LIdBkAuB2GQJegFGjGGM6InO2QLoEGCYgnMAmJqf3iwwPholQrjFKcd2PLHfwDlkOR/GQtBTQAAAABJRU5ErkJggg=='),
+  'wizard-walk-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAAdCAYAAABBsffGAAAB0UlEQVR4nGNgGMzg/////3HJMVHDgtO3//ynuuGncRhKNXD69h9QyNDWEmyAkYF88J+QeSwUGM5gKa8IZx9/eB9DnoVS1+EDjGiGoPBnPotnsBKThys+9uohQ7rUQhR1sToaDIuv3EAWQ3H5/8t/6mAawYZe/lOHokiXpYkBJg6yEKqOoA/g6RzkQpBmdIPBzvv/H4xh6pBB2YUwmJ7/WA1XPqcIdjk6DQNX/taDMakA5LX/P5+dx6lgAcMEDNcihT0DKMxBrocGHUZSZGSXMsSZw76dms/A8ISB4a4RZlIjNswZcWAGZhkDMEYOJmSf3Pn8k6DhOMHfJxfA2HcbF9wCZIsSjtsRbfh/NMzAZZYIxsgA2eXo8YE3h4LSMToARZ6wVxqDldh6FJdjU4vXcFwuebttFsMxr29geWyphyjDYbkRHWBzOY4iAQ4IZeH/4KTIwMDw4dIphs1Ql2NxBCNF1ZyAnhkKHym8cTqQmOLzP3IOhuVYWNDgChJiDQcBjBycs8+DQVdDnOHyjZcMU5x2kFWr/Z/5LB6MkSwAFdFwDFODnDcoaVowoqcokOtBcQCNB7gFhAxnhJV+xFgAswRmAcE6FEcuBNdeMAANcww1AN6y6a7avfW/AAAAAElFTkSuQmCC'),
+  'wizard-death': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAPCAYAAAD+pA/bAAABbklEQVR4nGNkoB74j8ZnhBPUMPzns/MMf59cYLhrdB8soMvSBDafiYGKYLHMATB97NVDuBhVLYh94gCm06UWwkOHJj5ABjTxweU/dfBIZ8IS+/jAfywYrw8YkRThS1H/QUTOPg8MiSlOO8A0KBXdElsPFwdFNCguwEE081k83BBshn87NZ8BhJFBF084GIMMBsktYJiAIm8lJg+mWUDE5RsvwZakSy38LywszPD27VtGYWFhsIXPLu8Bp28Q6NVoB7OZZQzgYsgGWnPPhfOPfk1GWIAMIlebMiwPPf0fRCODD5dOMbR9WQnh3FjJUHVPEczcLHOAwcpIHm4oyBKY4fA4gIWtroY4Q5XuFhSDn13eA/c+yKfoIN3ODM6GGQ6iu++7gOMAFrFgS0AWgLzqID6V4cDLbHhkWUHDEwRmHjqF0wIYgEUwyAPIKQdsCTYNyBpBlmGjwZZBDEUOHYykCY5kZPD27VucFmIBGEkdACOroRlQlkmZAAAAAElFTkSuQmCC'),
+  'wizard-ball-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAANCAYAAACpUE5eAAAArElEQVR4nKWTwQ3CMAxF8wNIDNETYoTOwJlROTMDI6CeGAIJVUZGuDK/NiL0X6raycv/TotCEhHhGgCUH4UIdjrfp9rxsG0Cw8MU1O02s0W34fEBnkEA6H59IoL1+9W0+HIdU2jkuFrMCObfvfOXkyR+9TNjGEP9bC0Za10WKIxc/pA6SQ+Rd9OGH8X+1gO5rFbQW/SbGWZ9vhAhLfoOoxk2/SkZJAV6aAvE6wn0q4J75E36RwAAAABJRU5ErkJggg=='),
+  'wizard-ball-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAANCAYAAACpUE5eAAAArklEQVR4nKWTwQ2DMAxF8wNIHYITYgRm4MyonDsDI6CeOkSlChkF1ZFxDCXi3/D/PCV2DKdERKRrAOAuChZsfH5ibegfWXBIWADVTZWE3q9vAj6Cw4J1bRED07zsoAyxWhPk2bBg8pv9kJcwKHnZMw3TUNlbBjilDZirs8GU7obMJ0a/Ijffurb2zk7o2QxTlD9rGPt8sqMpQ4Zy32GEANtNkyn925QrK5gE7u7yCkxycpP+h3NEAAAAAElFTkSuQmCC'),
+  'transformer-walk-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAAdCAYAAABBsffGAAAB2ElEQVR4nLVVP0sDMRR/KX4BwcNB8Q9ycoUO6lRBcVARR0HodEN1tJOb/QDtF9BVQScnR5HqIBbspItg4RSx6CAdnXSJJG1iLsnzYo/+IL1e8vJ7/98BpARt+BQ7y6QiPh5CiVOTuyrpOSS0H8QuINA7aBLfQApymB+flP9vX1/6k9A0rlNtxc7DXGDbj4WFajGj7Ke4tAH+2IgUjlrvcHR9Rl1zxYRoJSyJi3yzEpZiQns7F0DyEWhy8i5D+WRfNS5mObdQJxVgxAKqJ0nICMuYRfpTgCnFFD/eXwIG7hptF1CBrc1vw1o1hGEugOzsChoWQrxTtIVpwweAB6gerFnPnz6/IIvcFXVOkAUwNceXGibVk2BiBvU6uYme7/g63L6RCjBFSeRGw5B8FKsWlZD1wV8wZovtAk/e+jL4Nc+w3PaOkqNunl9B1Frk55auBVvX6ht41bQLUN31jFJEeKwxN6qFNvxOOXLLO+4zy5XwoXPGfeRODzqLJmpVEOtg0bHCCyze6KYFRi5WgwUYHfbg7aMNtWbdKaFW4mI3vsxKdYCxeaKe6Zz//syVOwNKglnOFlPSVSS9dCEnetmpCrohiSkRCly+/jIs4l2b7aTWrP/mpPkr9wMyiNs5FawofAAAAABJRU5ErkJggg=='),
+  'transformer-walk-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAAdCAYAAABBsffGAAAB1UlEQVR4nM1VPUsDQRCdlfwBIcFC8QM5iWCRCIKCEsSIWAYEqxTR0vwB8wPiH4itQlJZWYoEC1EwlVWKQBQxaCEprbQZmc3Nsbt3e3eSCD5Ykr2de+/t3MwuwH8Gthy0rY2NRKCexJGTo4V0ZMB6EsNS82cQQ7yLUXyJIchhbWbO+//w+uJbTwzrLgzCINHmpVwBnOlJL7jbe4fz20strriUhka7oz7TnGO1WOYXJWm1WNaCjo+uQax25XMSdOMid+ClhRyapAwiZqg7ISxm81DN5qHSqPkEx9gZOTd/GSRqEw4DKSH2960BB3vfPrdK7oFyTu4rjRrzaWkRInVh7TBsOQDQhpPTnV8757NFWAbA/LIcaprUnTx9fkWS2/H8KMfZ4Z0noAqlZzOxydEYslLUajGdm98jtEOpjk3Ij7e7BU4zpTkPig0ltzq5uoFub0OuB1VPLHK3pPwIcG45EqzkZgAOSjHYOde67SiIf80tjGtTJd/WMybO8YlqB3PHcmpsKYlLTvB18HZ6HaYmUvD20Ydm5z6QKyotWMoVaPBcEtAhtrmSkTsgYnfd64245BAAYVYUuScBRSQWuVAqIlKARVgg8g61dKG8vRhuzgeQN94g5gd2es27P681DwAAAABJRU5ErkJggg=='),
+  'transformer-death': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAPCAYAAAD+pA/bAAABZklEQVR4nGNkoB74j8ZnhBPUMPz/63AGhrvnGNqnuoMFqhZPAZvPxEBFkFSuA6ZvP3oKF6OqBfM6r4Dp+QfXw0OHJj5ABjTxQVtsDjzSmbDEPj7wHwvG6wMWJI34UtR/EOGqYYMhsfvGEbglqnLScPFE+0BQXPxngnHw+OT//xOqDCCMDHYteAnGoOQJkksK+YUiD7MM7IMnL1/DbRQWFmZ4+/Yto7CwMNjCNzdcwOkbbOhhaQhb2YiB4e5LDAM7VoFTDxhUhAWiBBEcGIlqMpxjuP4fRKOAW+8Z3BJA6VucgYHhKcOuqvdg4aTyXwyqcu5wQ0GWwAxngIb7f1jYyoiLMmy6cgjF3Dc3XODeB/kUHTiaGsDZMMNBdLCFGTg/wCIWbAnIApBXe7ctZyj2ioTnSlWkyNt/+gJOC2AApAeW2ZBTDtgSbBqQNYIsw0aDANRQ5NDBSJrgSEYGb9++xWkhFoCR1AGvQZfSOUWLngAAAABJRU5ErkJggg=='),
+  'transformer-ball-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAANCAYAAACpUE5eAAAArUlEQVR4nKWTMQ7DIAxFbStHyJaxN+iStWfKQXKmrl1yg4zdegaoiAQ1vx+pNF9CCAse9jeogEJ8RoyZTio/ShlMH7cSi/O9C6wedoAu1+9d+1aBUaaTpvNpVgaL4/q58bU0oSxjK54RWLV2mSdQq3zzniEMod7bXFmAMcgJ0ZLlD7GnVQGz2aUBoBz3TcklCshK2vtGob7LrCEBPDz1DpmHXT+lBWkCPbQH4vUG5aeBPdIBkssAAAAASUVORK5CYII='),
+  'transformer-ball-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAANCAYAAACpUE5eAAAApElEQVR4nGNkQAP//j/9jy7GxCjNyEAkYMRmGONJB7jYf/MDJBnOiGwY2CBlI0xVd89hGIzLcEZshv0X6UMoeFOEYijMEGxBAwKMcG9CNSIbBgP45JjQXMmEHGbYNCCLI4ctyCBsXmZiIAPgixgWBgoAtnBkJCcM8bmQCS559xyKZnTDYPIwl+GMZQYkRaSmQ7irGKXBPgXRJOUUYrIghgJK8zIAioZnfvXpt9wAAAAASUVORK5CYII='),
+  'transformer-hit-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAVCAYAAABc6S4mAAABoklEQVR4nGNkIAz+YxFjJEIfhsL/aGJgfqJ9IIOqnDRc0e1HTxnmH1xPtCVww9pic5A1M4D4uAAplrAgc0AuxWZw1eIpcDZIHtlHRPvg/wlVhqRyHYZ5nVdQaFUchkEtZSTegtfhOBUlhfzCsIjYYIIFESOj6EpsqQUMQL5jYLjC0D7VnYFUwITEZsSBGRiUjcAY5GoYIDYeUCIZC/jvqmHD4GaLMPjJy9cMjqYGKJYRawHOIMIGyPIByLXoYPeNIwzICaC9SBRMk+MDsGFYwd1zEPrWe4bbj2zBrifHB7iS239wJIOAMgOD6m7SfICcinCDu+cgePteuMEgH4DKKUJxh9UCYWHh/zBaWFgYIaEmSJR7CFpgJKoJNhxEg7CI9zt4Xpi3hg0leAj5Amu4u2rYgDWce30dbAGIBoG3b9+iq2OQERcF5w1oAmEkygJYEBV7RTL0blsOpkEAxH779i1KHQKzBARgRT2yuVhzMpIh/2GG4wCMu28c+e/KAMk/0OACWQRyINgMvCUhzCdYLEYHYJ/AAMhHsJKW6LqVCIA1ogH5aaZsQilYqwAAAABJRU5ErkJggg=='),
+  'transformer-hit-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAVCAYAAABc6S4mAAABp0lEQVR4nGNkwA/+YxFjJKAHq+L/2PiJ9oEMqnLScMW3Hz1lmH9wPUmWgBT+b4vNQdbMAOLjArdJtIQFxgC5FJvBVYunwNkgeWQfEe2D/ydUGZLKdRjmdV5BoXEZBrWUkXgLXofjVJAU8gvDIlKCCRREjIyiK7GlFjD4f0KVgYHhCkP7VHcGcgATlGbEgRkYlI3AGORqGCAlHuCRjM3xrho2DG62CIOfvHzN4GhqgGIZsRbgDCJsgCwfgFyLDnbfOMKAnADai0TBNDk+ABuGFdw9B6FvvWe4/cgW7HpyfIAruf0HRzIIKDMwqO4m3QewVIQb3D0Hwdv3wg0G+QBUThETdxgWCAsL/4fRwsLCCAk1QaJdjdcCI1FNsOEgGoRFvN/B88K8NWwowUOMLzDC3lXDBqzh3OvrYAvOvb4OFn/79i26OgYZcVFw3oAmEKzxyIgriIq9Ihl6ty0H0yAAYr99+5YRPSOCLAEBWFGPbiZGTkYy5D/McFy+333jyH9XBkj+gQYXyCKQA+GW4CwNYT7BYjE6APsEBkA+Qi5pSapf8QBcEc0IAJJ/pm2W26JaAAAAAElFTkSuQmCC'),
+  'superlizard-meda1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB0AAAAcCAYAAACdz7SqAAACPklEQVR4nOVWPUtcQRS9T+YHCEtME1kkYLcoaRaCoF0IiDGNRVJobxuQtbAMBGwt9CfYBEIgbGcgWlhJXhcIi2SJ7MIDf4BBOaNnuDvOzBs3pQceM2/mzjv3+43IY0GR2mw0Gtf+WlVVRUo2tq8xIRHwIx/LZTkabMqrLwsj6yFANrVPRLXGB15ONe37yfDcjt97l9Jd+ZG0FsqlZCR2kNj/u24forzauU5Zgj3I18mZkIXvT1ZlcWbSWXpwseEsrUOOzATJtEvhnu3WVyeENTyd9pzkAnkQs9YlEghBtPR0z841EFOsM7YpwEN1MNotJNNzENFqug4WxBIFMnXEJqQh57COKD+tSdV+Iovl5Ijrx4HhJPWhP9925fLnqbUasb0LRdTaLNJKHdbBRzLMDt/erj+bF5vDQ5FZJNegCU+4LsQafVBMG4pMx/N5/0ymX3+4dxAyTL5QlqaSzpUMRmjKdgfAlXCrVoQjaxjv+gwBZWLuN5oQ9Ql0pR46yQh7PsPFhoQQ7Aw2R1xDazSwdhSQ06WVstK5V7c8gHNYQ4tI4DcKyoYUjMFAI6R/aJPxIzFqtdU6dAk0LorYBmJNN7JsNH5NfXYK6UTK+a0ZEqSE/vXPRt5/v+g5QhI9BIW2inHyXWfdunUY/YguIyhSZ2lBUox+VmoFGEc9hhIPyCINtT/CV8BvDn7N5vRj4wuDPFT4VIQu9DFu878HKPDu+I29VfgP7kI5Nz8JIOvey46lf9B1XWdsUp9c43/ceQMvzXP1wT7UmgAAAABJRU5ErkJggg=='),
+  'superlizard-meda2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB0AAAAcCAYAAACdz7SqAAACPklEQVR4nM1WPUtcQRS9b5kfsLBEm8gShO2WiM1CEEwXAiEmjUUskt42IFpYBgK2FvoTbAQJhO0UjEUq8XWBIBIx7MIDf4BBOZOc4e44M292G3PgMfNm7rxzv9+IPACK1Gar1br116qqKlKysX2NhkTAj3wqX8nhYFVeHCyMrIcA2dQ+EdUaH3g21bbvJ8MLOx6dX0v/9XHSWiiXkpHYQWLn6r19iPJm8zZlCfYgXydnQhaunLyRxSdNZ+nu7w/O0jrkyDRIpl0K92x0vzghrOFZ7z2VXCAPYta6RAIhiJ5Pb9u5BmKKdcY2BXioDka7hWR6DiJaTdfBgliiQKaO2IQ05BzWEeXnZal6j2SxbI64fhIYTlIf+vV1S67PvlurEdt/oYham0VaqcM6+EiGzvDt3/XHc2JzeCjSQXIN2vCE60Ks0bFi2lJkOp6zl6cy8/LjvYOQYfKFsjSVdK5kMEJTtjsAroRbtSIcWcN412cIKBNzv9GEqE+gL/XQSUbY8xkuNiSE4PpgdcQ1tEYDa4cBOV1aKSude3XLAziHNbSIBH6joGxIwRgMNEL6hzYZPxKjVrvdPZdAk6KIbSDWdCPLRuPH1L5TSCdSzm/NkCAl9OfydOT95/y5IyTROCi0VYyT7zrr1rW96Ed0GUGROksLkmL0s1IrwDjqMZR4QBZpqP0RvgJ+c/BrNqcfG18Y5KHCpyJ0oY9Jm/89QIF335bsrcJ/cBfKuflNfO9lx9I/6Lquk0LWoXEu3f8t7gAxbHP1zdSZ3QAAAABJRU5ErkJggg=='),
+  'superlizard-medb1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB0AAAAcCAYAAACdz7SqAAACaUlEQVR4nOVWPUscURS9G6eyEh4mjSL5AQN2ggjaBZcoqWxSxMombUC0SGkQ0lq4P2FLIxsWUiQQFrRKMj9ARFESGLCyUkbOwzPeufvmY5N0HnjMm7fv3XPvfefeWZHHgtb/MOKcy/R7mqatfyK1BkNGsWcneenn2/FhLfGTJoQw+PX3W3lxsDDkCOffTq5k/umM31uHqIoQBmAIGPw5lcXnEyIHC9Jf/V7Yq/eB/K/gnMuI/Ys3fhDJzfvMRorBfXwfKVJG+HrwykfGCDqX68FIcHc4g30fjn7ma41I9f3BAATRF/F3CZAcz74U00vASZwpg7vnKAgJhCBberY3JAjcKdbxLEPVfTql8Mge4g96DiKWAg3DCFNbF6lzLoPyYQNnCqRenWaO6Ihkd03SuUlZTCa8ARKylEKROucyXBEcp0MFUkYTwtnnj3L169gfZj1yPx0si3RwnykKLL9TLHDoyECGYaEbgU29jbJxRwKha2/I2NRsPvC+0hvP9zTtQBaF9Nqivj3/IdPL74acYYo19N3XIbKEFEW82hWRbl6nLJU47spOOxxdXVMgIkvGvmrTpiNDitP1Yik1JcwjBSEVuKUuHkZ1KssawyiEOanusRpQo/2i6NKpgu5AFhG83I4PS78K7DoXyZcHg1OzstLryKf2dS3hICC6qGl6oGQLGrOqh/ioZpBjrjmCn7YQKerUO9jr5Gv8lFkR1pVPq6pXhloj6jTeRDmFwbQiCyS3mQyS4mnrUzug+y7n+i8LsWTSWppeCode6t5ZpkbuadqVotAivdPkIRJAp1GfrcLIf7bLhDZKg7gDSbmUAV8xu/oAAAAASUVORK5CYII='),
+  'superlizard-medb2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB0AAAAcCAYAAACdz7SqAAACdUlEQVR4nK1WPUscURS9TrayCgwoBiHkBwzaBURwCyEgGlLZpLGy8QeINukUwdbGKvWWiRi2y4IIpkqyRUoRAyFhB7ayE+W8eIY7d+7bmZg98Ji3s2/uued+zUzIGJCm6Z3+nef5xKjziYwJe/3VsJogGRdp73IoC1PPA7FVbtGSGngGdPjwP4hASPL/Upo+EMLo599b8urDouvIbnYi53+uwuq+Pns8afqgAGRQAYNLL54WxFY1zlBlXSG1YoSDwSDsj39thOvmzPtwXZh6J13x1cCpbo1Kl5QK356/CUaYK5I3yVlj0lTlD0TIE7xGeAGS4xpTqh2iPS/UpZyCEGTt6aNKzyGnuI9rDIiMtZc61Z9YT9nk3JMQzmg1NIYri0srhUI8g/8scRLzlHuoI2H/YF12Xs4VztAYz1qlvIcUaeJSIdG4h+tPhzL8/iWo5uTR6nXLaPSce4kOBxfvQRnIsCxIDGAgjMo1oNVGhwMI05VNeTI7Xyz8XjuddImhyJtGS07IS+G1Cb/9+dV1iCH2YFukdzmsEFf6tBhzPySoe5YtVyLgASrrxh/RsmQMURhn251iODBnWdaRvqxLvlFupaaEhVIQMgQ7hoSIhTNGaNtJIxQSZ6w2zL0mj+1jhHuRL4ngYd2bXgPtg1znp8fyceUm2tuaEAIwZBiRVpN8wCndq6xqRoMEfO+SJKbWfbVVTsnfSgagkNi/+FaaOjHVbaXSJQVQscwZDbF10DLZdqd0Xg8Frbo9feQWYLTqbKtoB/Tc5V5/nGmFXvoqSnEAxHyA5KOqkWf4jLUnBm54eVCTeySALpoYiUXjKULECu1fJtI9EwZ/Q19ecN0AAAAASUVORK5CYII='),
+  'superlizard-death': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAZCAYAAABZ5IzrAAACS0lEQVR4nL1WvUrDUBj9Ujs5FYIKIogPEOukIIIdBKHYjq46ufgA0gyOlYKrgz5CRy0VwUFBBJ2qeQARRWgh0MnJonzXnvTL7Y2mmHjgkpub5N6T8/1a9Ats2/7U13zftyglZOKQqXobdNXepfXTlUiSSSHyT/nQqrdBy5Oz6v6286yu109duijfpKqSkQzG8duWGrj3PvbVNa2zs1HKsBKrc7lAIV5jHNw9UJqwTP7CJApTR2qdfUcHP0vLZCGnZjKu01AHQhGAfYjX4Uv/YjI2E4jI+W3nWRHFOhRNQ6UQIfYZfV7om47h1TbJX5qgVS+nCMLMSRIb8qEovJwfUvfxns6K78rHpGpAEsSyps1AzqttUm5+0fghk0IAcORxbkol7AEmYxd3Qmv2zAKVmifkbw9IpRplSH647722aNpZCw1TxEnfS0whEEG9csp1IqoHeQiHO06dqsVBJLJKiLzECDEZEIEv6HloWZin1Bwnt/9upZ1XCl0kRCgDMrwpD1aEh15U9bnM4IkrJGuWxHW/spvCX5LTFdJTyCjpIMsvu04jMgf5vm/xAW/e5VC0uYK4JKObO2p/E9Fs3D/ovbZC985ePTAjFIIyenE2FWhGYepoKNMb2w/Tx2MzC99/1TwJ1mQDx34I88py81MxFp1FUBctEyH+I2zkauWBEybUAZHKUj4oJTCXVOknoPdCF2okxFc9/0hyaFMwl8+keeL0TbIP4z2ML0uzXYkDTOR+Q9wIw5mx2JMGJimdVprmrxV/5I+jSCbVE30BpJNkqEW/78wAAAAASUVORK5CYII='),
+  'superlizard-orb-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAUCAYAAACaq43EAAAA7klEQVR4nO2WQQ4CMQhFSx0TD+HKeATP4Nqb6lavoDfQuPIOmqjBsMA0BJC20ZV/NR1KH7RDGUiOEBE9OwCAZ3d9kwPc7G6q02o56Q4APOB0NladLud7KIByx0DYQIMycDEfqeDD6fkOQMItkFQuBxFoaaO52nFEth442yi0JnMvgCxfRKHWXIIxkBIyKwMRcb294v74wFaRL63xqfzcjH+l/Af3KnrOQzepET7Qp891XFtOXMveDWbVddYWqoF6EKlU2vmh9vaybq1op8rlgBbgzuNlo0G1rL7eFqG3HycjAKmWrQ2BZQCmc8evzwtehNe5VBBaGAAAAABJRU5ErkJggg=='),
+  'superlizard-orb-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAUCAYAAACaq43EAAABAUlEQVR4nL2WwQ3CMAxF41IkhuCEGIEZOLMpXGEF2ADEiR1AAmRkhCVj7CQkbf+lamLn/bSuUwiGEBFDQgAAoUJtCrrZ3cxEjis10HoTDJzOxtF5bVQb8ebBCqJFGbiYj0zw4fR8Xy/ne1gtJ7HNmYagBOrB/3nsTSlUxlAO5eYU5RdYKwfqxWo43buGaGK9veL++MBSUS6tIVVU1V1IfnIojNB9L2CryECN9QJOfdukwXY82DuOFRewMa7C0srWFa0NWCaaWEfKkY79aY0fBb1r6ay2ZcYMaHV+SOT2a9ADEh47FglIsk6mHDhYg7IYvB8BBnoQ3amywFay6bri9+cFhThED+u+bRsAAAAASUVORK5CYII='),
+  'superlizard-circle': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAALCAYAAABhwJ3wAAAAYElEQVR4nGNgwAP+//////TtP/+X7vr/H10MBGBiIHmQGMOgAv+hLqWWeafRfE0/cJoOYXv69p//TLfuM9PaHgaQHUxqin9pbpEaHewYzqmOAQ+AuQrZZbCSAtn3xLgeAFuSZyF2SlOHAAAAAElFTkSuQmCC'),
+  'superlizard-rune-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAASklEQVR4nGMsiH7+n4GBgWHCUklGEA0CS3f9/3964QsGJhAnukGUAaYIJKGm+BemjgEsAQIgCRCAKYQDghIYCtAFkPmMuFwLUggAgy9ZjT1mMIwAAAAASUVORK5CYII='),
+  'superlizard-rune-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAAYUlEQVR4nGMsiH7+nwELMI2XYGABMdyKJRhEef/CJV5/ZmZ4/4aBgQnEAUmABExUIBimECwJAp6GEHr7eYTRcEmYBEwRCIDtBBl55s5fBlFeBoYzdyB8uCTI8vdvIALIAACkRB3cC7GpOwAAAABJRU5ErkJggg=='),
+  'superlizard-rune-3': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAARUlEQVR4nGNgQAIF0c//I/NRJE7f/vN/6a7/cAVMyApef2ZmOL3wBaYuGEDWDde5/TwW3TC7QGDbOVTdjMguNI2XQLEOACWfRCR2n3hDAAAAAElFTkSuQmCC'),
+  'superlizard-rune-4': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAARklEQVR4nGNgQAIF0c//I/NRJE7f/vN/6a7/cAVMyApMVJix69p27j8YoOhGliCoAN1euAIQwOmgM3f+YvUJGEye/RvFOACB8lecgp/UmAAAAABJRU5ErkJggg=='),
+  'bigcaiman-rest': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAjCAYAAACHIWrsAAACFUlEQVR4nO1WLU8DMRh+uxyGjwQMyZCIZWYIDAgUCkWmJyYQ+wWEZH8AEhwWgUBglpAFNUVCMsEEhxiCLATJEjJBwoeZKHm6e2+3rr1dt5N7kru277X3vJ9tieaYYw4NgpJBzrDWaZEi2r6+of5mPhQuvL+SXy4lWT8GEWOBIgJA1t7bVv1C05+J1AMZ/0RHP2hBJqUkIYTq2+YnQYY7veuadRIIQDaizGaePWD0jg34i9Rj5ILA1cLJQr9cUjHBYltrg6uVApO/T3ZoudOin5y9zeTXaPGuQVvH/kxWChD+Xh0kVZB2c6djMpeM9fBaOmrEuuzh5SIc9x5r1L08G/nuAs+glUoiaJytVOnpVmkeoltvhURItH5gYVIIE1m32Q4FndV7FT8GvGHK6qRxzJiE2b2CkSwNZExCWIg4IUNN4DJKjZDxdzjMXpQEwBkdZKUzvLiPTKKPZZFI1IdyF2u9uI/4qbVG60NlItbKSYkTmzRYrNcoxqa6nfYEkUFpyGylqvp4ZHHw8LjQ9MMnuibJnqpbKKJWovA5eTiBopZw7FgWtNLZpYhJtPjZjSh4JonsnwqYD9kkUluApb7B63snk7F1OMA59pEriUjz1jYCHHG5r/2Q1HZ6THXVsymF+txYrypSm5WxdTgtus02ZafZ2lyBm8Hb7jN9fA7OS9P1I1WXcgfxZKycqwMg5EmT0Eiu8/wDWGwC0OPHe34AAAAASUVORK5CYII='),
+  'bigcaiman-swing': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAjCAYAAACHIWrsAAACGUlEQVR4nO1WPU8CMRhuybH4kWhiTHBkICw4sMjA5OREXFwcGBz8BcaEPyCJmyuDA4MLC3FiMjFhkAUHHAgxjpIYEk0UFxJrnnrv2Tva43ow8iTQu969fe79eN6WsSWWWCIAzqJBzGFrZSSJ8vUbNklnvcnkS591y8dR7KfAQzyQRADIesW8vM61u3OROiCjRYKYuCPIhBCMcy6vTe9HQYIuRvWG8SUQgMz3MeksRUAbHROwigjmyAZuqLmVh93yscwJjE2jCbZecrz8eb7H1gYd9pUxj4nsJlu5bbHds+5cXnIQjq8Pon4gK2QupuZsKtbB3+pJKzRk909X3v3oocG2ykcsLnjIM5E6rbDXt+q0UdP/QYCVhwHIqnUX8PJHoGhQZU/ckFrrUCUbtnsM3g027nxkhKCMbCSV0E2mijk5okIXjYRuEh4Oa1X2XfqvXkiCQLqNAyfsoUpC9+Lwr2hAGqenOiHPOG/qNTou+aWkeCtmVao2pKpxmEYJVNFR4JiKZljTh1bVoApVSlYekhFkQU0ZxYMfkSF3lD+1sbtzwoaQq166pDJfP/13dVFf7jCHysb9LFJtDuElFlCxftmRYSMSpWH7kJxBaqooEdxRDL3TA7a4zMe+1zRMvdX21CVC7AU0urNdkaTKwYtHFr4GkT5wiF4cQ4fWwM7yXHj0tjTd8SPW6dkAb2Hkk4BiU3kWSaglD/L8ApbJ9bIHo3FmAAAAAElFTkSuQmCC'),
+  'bigcaiman-raise': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAjCAYAAACHIWrsAAACNklEQVR4nL1Xv0sDMRR+KefiD1AQoY4ORwfr0EWRguDUqbi4OHRwcHURwX9Awc1JcHDo4CI4ODkJQgc7eA7nUIo4eiCCgj+WgicvNiF3Jrm8evhBmuvlNV/e95L3UoB/BiPax3+dh1HIihs7/KFYLcuXQWONNFcBBkDUCmVfaZ7wZvE+X0nRa+Gxi7eMQMBcpI5aIURHe0Z7m6SxIleaPLFoJBBkRSW+VELtIpSWIFXktMImqZwUvezNlOTA0ENHxItRQ8A0hhJCTiQLqxX+XG4FWaRWeEgmJkmj1++RLI5jYIzxZ5O9C2QMn5unRiMkQLLEYmZKpPMnwMRuVGNEQV9qRvIwaKzxmOCPTb0JVC8ZGr9tz8Notw3vvrkvlCZg+PwC5raCP3nJkPDjuOa6QFjwd3+9o+xYDz9G1i+skl3dHcjvz9enMNlYdV6gjtCaI2/OkhnkEdow3QRJit5R4GUZiPgJYBwfn/bg/fwS/NflzNxJyqXd8csEGeKzXuMNNxOCepwKtkExqQnCOwppwTaInqhSpsfUzZRLDIdTJDpSKljGeOYZVc+lSwLIKsDMdkYHgedilJZSJ6nrefRcjEyx+uq8APjJMhZWK7FNVhdClJUneBv4BQqySZ0vUUuzmzwJqG2xfvjLbuihI24E2pLlWjgz6x0qoKY6U/Wg3ryti4pXAKanfm7iysWLkTcNFVE/nrn9mbFVlvuFW15NELrrR66Sigd1R4/t8wIgefIk1JKneb4BSVXuTVy4qCoAAAAASUVORK5CYII='),
+  'bigcaiman-smash': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAjCAYAAACHIWrsAAACSklEQVR4nO2WMWsbMRTH3x3XpWkghS7pmMF4cQZnSAieOmUKpdAlg4cM/QQlkC8QQ7ZOhQwZPGQxZPDkyVDwUA/14g4hQ8cYQiCBuF0MVfjLeopOPt1JudV/uDvdSXo/vacnnYiWWmopSxH5SZToG9RJgurtC5ptVPXHV3+uaNQ88Om/oCjHAwmCABs36rJcG4xKQRPA2IitmXoCJoSgKIpk2dXeRzEX7todZyMAAEsNZqPKEciMjkuwIuw5CpEKdRTk4ah5IOcEnV1Pl0K9jND48Wib3lwPaVpxP+PqW3rd7dHm11EpLyMA/57v+Q6QdionC99CMjbBbeWwlxuyH7+/6fe7nx161/zsPcAsoGtUYv3LMf26lCPXuqEhvW+ThsK7ECVFDXj+WJjHm9sWTbt9qjx8oPVG7WXrMEvXa/0UDPq3vycvJBMUupzivEo26hJ7FwKN8yrhiRlKu85MpjJzKLiA7BUfKRdaFiiQmRwqrC1fo9hvx426KFqLCx4CNhmM9bu9RkM2iSKg3MQBA9TYOeR3To4Vta8i1Kb3vusxNmEsGwYQZyL/CwH7f3WfMqbqRBFQN4B3k7MWw3Jlw9AXXhZBpYccSh8Yhw4bwu7+98z6Wg40SSXL2WIDe1GrcKtkek4o/OIqg7mdvPmMbUNqZHxleqeikLpWT4dyj52oDHd5mZgw83BkHpYY5PvPmyDTHXUyE1EwU9/0yDwiFsDkySFWJ4OtT3N79iD1udRcFiwjzD7HBx0+gFkIdRYw1cHQi47zGba0nSfi0hR5XoEYQQAAAABJRU5ErkJggg=='),
+  'bigcaiman-armF': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAOCAYAAAD9lDaoAAAAiElEQVR4nGNkQAX/YQyjRcvA9Lm4KEYWdAUgyd9KGgy/GRgYWO/dAEswIRsDUwADUPZ/FEW4ABMy51xcFNwKXIoYYQrxmsQAVQgDWB3OgAZgpmIEARYADyewAt0j5+Ayl22MMN2ErADJh2A3ghT9BwUiTAJEo/sQpBIeHciORfYpjIHuaJSgAABdgSyQ42CefAAAAABJRU5ErkJggg=='),
+  'bigcaiman-legs-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAFCAYAAABxeg0vAAAAR0lEQVR4nGNkgID/kmmVUCYDw/NZ7WBa98g5uNhlGyMQxcgEFyESwDQwwkxFAowgU1nv3cCqgWQbUPwAEzNatIzht5IGii0AJEETgCYyZqoAAAAASUVORK5CYII='),
+  'bigcaiman-legs-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAFCAYAAABxeg0vAAAASUlEQVR4nGNkYGD4L5lWyQADz2e1gyhGKPe/7pFzcLnLNkYMTHAekQCkgRFqKjbACDKV9d4NFA0k24DiBzTw32jRMobfShpwWwDqqBR/3vL0JgAAAABJRU5ErkJggg=='),
+  'bigcaiman-death-1': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAACBUlEQVR4nO2WMUsDMRiGvwvtoggKRaiL0KF0qUMXHbq5dLF0cXHoINhfoEL/gII/wcGhQ0cRXbro1MXBLl2KiODU0UHrUjDypved6V0u5s5J8IVrrkkuT94vX3JH9K+/Ls+xn/zFs4kfkuX+gLLPo7nKQXPP9fk5CbK7kpVOl162d2haKNHTwZEqfyMvBkQAQQAACK3f3gSd4DiNy0wYhPApUKgjYAAzNK1TT3eUdJA0LgV+8q12LAyDDqsVY1salwI/ueZuBMCl7yCSpSx/rU3bxh5SXj9AZIPIuyJVvhc3SZRWVPvn6FXdbxVP5gbxI+AUVs8vJUPejmcADA4xjLVw3aO11TaNz08pPFEXaJClH/UaTerfDQxa3O+psD1czkK7cTigHNa9WlbhxvrHhdvq0NiKhsZsMlA4lJylSRwKDcxXsOl1mE1JHApbIxLGBuEMTnvSGMXJA2Uzo2DvAcaRSCIR14BkWDq7V8nDV9gR/mMC2gEg0wOr5SBLTWJ3fAq5uhWmSnYClxxWDi0D4IoP+rijzxXo6S4B5ZBOLmqRrGSodi+NpPDgIUndIZ8qOIWwrvrbheHj/lBNcFooWfdk3Bp6DNKPMN0lws4wPZmyP+xJ548ouNXh4XDCFfpwssW9J60b30UAcdI8Lt+p0EJJX1t6Z/UxpV/5VjtSV+l0I3Wm6wuMvfVZy+yKAAAAAABJRU5ErkJggg=='),
+  'bigcaiman-death-2': img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAACNUlEQVR4nK1WrUtDURS/76JpGATLkmAYC668siEDg8XiGIJlYWFh1TbYP+DAf0AwGBZWhBWLxbZicIaVBREsDkQwTC2DPTln97x3dt/d5d03f3C53+d3z+d7nkiOQJt7Dndjl3RhMfjdnpjt5cXm6xjnw3pNl+FGWBgMlzZIMACI3o5OxO7DXdjTGUWcmFTyyWf3domEGoGTpYWkAbx2p35mPUwa8kelJfTANKOyj8R6T2S8575NEgMEk+2Nl3Ufc8DDkvpREklQXTScVNWi6vUgWgceEf7cHONgPv4SMr8d62nvoHIVE+ISrTK2oITrPeBw/zz0rTKjc/Bs0CDTuDcegKB46qskP62jcPAnalX2RbbZFtlyQawVNNlmO5y8f3TEb2Vh7lLuwmhKeEDSwJE6GWhEL+ZkNrgElDQtTgYjMbnuiO9c0UrC6qm7D03gAQMRKnLRHpGBOWfinwjnQKJpxSMSq4xjfkrb5tblI2pJTTehocAHqQhZmHur0gXA81HVVOFMSFqo1AjItGReIgDfUX3lRcCV0ONaUj6SSan88TTgRV2Ng1RfCyKD9CBMW0X0q+mXA1IJHglrtiKwqjIE2hmck4bkV/IbuIGXuJmFdFVaxA6CwEwj0pYEA6LS1kZSW+WxpkUS8EiFUgimtfnTmvgcC3NFRR18C5pQ0KBW/VrkzzU1xH8e0xoQUQWC2vtSekZNAa7/OybAZfh8cSG45nd72EObtophW5eQk9jWQnL97B9LSybCmjpxFwAAAABJRU5ErkJggg=='),
+};
+const MI_BLANK = (() => { const c = document.createElement('canvas'); c.width = c.height = 1; c.complete = true; return c; })();
+const MIST_SWAP = { basic: 'caiman', tank: 'bigcaiman', range: 'wizard', rusher: 'icecaster', healer: 'transformer', elite: 'superlizard' };
+const MIST_WAVES = [2, 4, 6, 8];
+const MIST_AT = {}, MIST_INTRO = { tank: 99, range: 99, rusher: 99, healer: 99, elite: 8 };
+const ICECAST = { ring: 0.26, every: [2.2, 3], cast: 0.45, speed: 720, playerR: 560, freeze: 1.1, chill: 2.2, chillMul: 0.55, defFreeze: 5, defR: 120, tip: { x: 14, y: 1 } };   // atira mais rápido; depois do gelo, 2,2 s de lentidão
+const WIZARD = { ring: 0.3, every: [2.6, 3.6], cast: 0.65, speed: 300, dmg: 12, tip: { x: 16, y: 1 } };
+const TRANSF = { ring: 0.34, every: [5, 7], cast: 0.8, speed: 380, range: 700, maxSuper: 2, morph: 1.6, tip: { x: 16, y: 1 } };   // morph: quanto dura a transformação
+const SUPERL = { ring: 0.2, every: [2.6, 3.4], cast: 0.7, speed: 260, dmg: 34, float: 22, fence: 40, splash: 130, hand: { x: 20, y: 0 } };
+// quadro do inimigo místico: dano (se tiver), conjurando, ou andando (2 passos)
+const miAlt = (n, hit) => (e, moving) => {
+  const ht = clock - (e.hitAt ?? -9);
+  if (hit && ht < BASIC_VIEW.hit && !gameOver) return MI[n + '-hit-' + (ht < BASIC_VIEW.hit / 2 ? 1 : 2)];
+  return MI[n + '-walk-' + (moving && Math.floor(e.walk / e.T.stepLen) % 2 ? 2 : 1)];
+};
+// brilho na ponta do cajado enquanto conjura (coordenadas locais do quadro, já espelhado)
+const miGlow = (col, P) => (e, w, h) => {
+  if (!(e.castT > 0)) return;
+  const sc = e.T.sc, fr = MI[e.T.id + '-walk-1'], x = -fr.width * sc / 2 + (P.tip.x + 0.5) * sc, y = -fr.height * sc + (P.tip.y + 0.5) * sc;
+  const k = 1 - e.castT / P.cast, r = (10 + 26 * k) * (0.85 + 0.15 * Math.sin(clock * 30));
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},.95)`); g.addColorStop(1, `rgba(${col},0)`);
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore();
+};
+Object.assign(ENEMY_TYPES, {
+  // Caiman: o básico do Pântano Místico
+  caiman: { id: 'caiman', name: 'CAIMAN', desc: 'o básico do pântano místico  ·  rápido e morde forte', sc: SCALE, w: 22, h: 19, hitbox: { w: 14, h: 18 }, legOffset: { x: 0, y: 0 },
+    eye: { x: 6, y: 3 }, stepLen: 14, knockMul: 0.8, body: MI['caiman-walk-1'], legs: [MI_BLANK, MI_BLANK], hp: 230, speed: 105, bite: 25, altOf: miAlt('caiman', true) },
+  // Big Caiman: maior e mais forte; arranha a casa com as garras
+  bigcaiman: { id: 'bigcaiman', name: 'BIG CAIMAN', desc: 'enorme  ·  não recua com os tiros', sc: 5, w: 28, h: 35, hitbox: { w: 18, h: 26 }, legOffset: { x: 7, y: 29 },
+    eye: { x: 10, y: 10 }, stepLen: 12, knockMul: 0, noFlinch: true, tall: true, body: MI['bigcaiman-rest'], legs: [MI['bigcaiman-legs-1'], MI['bigcaiman-legs-2']], hp: 700, speed: 52, bite: 28, biteEvery: 1.5,
+    bodyOf: e => { const k = e.attacking ? (e.bite > (e.T.biteEvery - 0.4) ? 'smash' : 'raise') : Math.floor(e.walk / e.T.stepLen) % 2 ? 'swing' : 'rest';   // mesma base do crusher
+      return { k, im: MI['bigcaiman-' + k], front: k === 'rest' ? { im: MI['bigcaiman-armF'], x: 10, y: 16 } : k === 'swing' ? { im: MI['bigcaiman-armF'], x: 10, y: 17 } : null }; },
+    weak: { blast: 2, short: 'EXPLOSÃO' } },
+  // Ice Caster: de longe, congela o jogador e as defesas
+  icecaster: { id: 'icecaster', name: 'ICE CASTER', desc: 'congela você e as defesas', sc: SCALE, w: 21, h: 26, hitbox: { w: 13, h: 17 }, legOffset: { x: 0, y: 0 },
+    eye: { x: 9, y: 2 }, stepLen: 14, knockMul: 0.9, body: MI['icecaster-walk-1'], legs: [MI_BLANK, MI_BLANK], hp: 190, speed: 70, qAI: 'icecaster', mage: ICECAST,
+    altOf: miAlt('icecaster', true), drawX: miGlow('150,230,255', ICECAST), weak: { melee: 2, short: 'GOLPE' } },
+  // Wizard: bola de fogo na casa; não recua com os tiros
+  wizard: { id: 'wizard', name: 'WIZARD', desc: 'magia na casa  ·  não recua', sc: SCALE, w: 23, h: 28, hitbox: { w: 13, h: 19 }, legOffset: { x: 0, y: 0 },
+    eye: { x: 10, y: 3 }, stepLen: 14, knockMul: 0, noFlinch: true, body: MI['wizard-walk-1'], legs: [MI_BLANK, MI_BLANK], hp: 240, speed: 62, qAI: 'wizard', mage: WIZARD,
+    altOf: miAlt('wizard', false), drawX: miGlow('225,235,255', WIZARD), weak: { poison: 2, short: 'VENENO' } },
+  // Transform Caster: transforma wizards em super lizards e caimans em big caimans
+  transformer: { id: 'transformer', name: 'TRANSFORM CASTER', desc: 'transforma os outros jacarés', sc: SCALE, w: 23, h: 28, hitbox: { w: 13, h: 19 }, legOffset: { x: 0, y: 0 },
+    eye: { x: 10, y: 3 }, stepLen: 14, knockMul: 1, body: MI['transformer-walk-1'], legs: [MI_BLANK, MI_BLANK], hp: 200, speed: 74, qAI: 'transformer', mage: TRANSF,
+    altOf: miAlt('transformer', true), drawX: miGlow('255,200,80', TRANSF), weak: { short: 'MATE PRIMEIRO' } },
+  // Super Lizard (elite): flutua meditando e lança magias poderosas direto na casa
+  superlizard: { id: 'superlizard', name: 'SUPER LIZARD', desc: 'paz interior  ·  magias direto na casa', sc: 5, w: 29, h: 27, hitbox: { w: 20, h: 24 }, legOffset: { x: 0, y: 0 },
+    eye: { x: 8, y: 8 }, stepLen: 14, knockMul: 0, noFlinch: true, float: true, body: MI['superlizard-meda1'], legs: [MI_BLANK, MI_BLANK], hp: 1500, speed: 48, qAI: 'superlizard', mage: SUPERL,
+    altOf: e => MI['superlizard-med' + (e.castT > 0 ? 'b' : 'a') + (1 + Math.floor(clock * 4 + (e.x || 0) * 0.01) % 2)],
+    drawX: (e, w, h) => {                                    // runas girando em volta
+      const sc = e.T.sc, fr = MI['superlizard-meda1'], cx = 0, cy = -fr.height * sc * 0.55, R = fr.width * sc * 0.62, k = e.castT > 0 ? 2.4 : 1;
+      for (let i = 0; i < 4; i++) {
+        const im = MI['superlizard-rune-' + (i + 1)]; if (!im.complete) continue;
+        const a = clock * 1.3 * k + i * Math.PI / 2, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R * 0.45;
+        ctx.globalAlpha = 0.55 + 0.35 * Math.sin(clock * 5 + i); ctx.drawImage(im, Math.round(x - im.width * 1.5), Math.round(y - im.height * 1.5), im.width * 3, im.height * 3);
+      }
+      ctx.globalAlpha = 1;
+    },
+    weak: { melee: 2, short: 'GOLPE' } },
+});
+Object.assign(ENEMY_FX, {
+  caiman: { hit: [MI['caiman-hit-1'], MI['caiman-hit-2']], death: MI['caiman-death'] },
+  bigcaiman: { death: MI['bigcaiman-death-1'], fall: MI['bigcaiman-death-2'] },   // cai como o crusher (sem quadro de dano)
+  icecaster: { hit: [MI['icecaster-hit-1'], MI['icecaster-hit-2']], death: MI['icecaster-death'] },
+  wizard: { death: MI['wizard-death'] },
+  transformer: { hit: [MI['transformer-hit-1'], MI['transformer-hit-2']], death: MI['transformer-death'] },
+  superlizard: { death: MI['superlizard-death'] },
+});
+// ---- magias e efeitos do Pântano Místico ----
+const mistShots = [], mistFx = [];
+function mistTip(e, P) {                                     // ponta do cajado (ou mão) no mundo
+  const sc = e.T.sc, fr = MI[e.T.float ? 'superlizard-medb1' : e.T.id + '-walk-1'], p = P.tip || P.hand, flip = e.facing === -1 ? 1 : -1;
+  return { x: e.x + flip * (-fr.width * sc / 2 + (p.x + 0.5) * sc), y: e.y + e.T.h * e.T.sc / 2 - (e.floatZ || 0) - fr.height * sc + (p.y + 0.5) * sc };
+}
+function mistRing(e, dt, ring) {                             // anda até um anel em volta da casa e ronda devagar
+  if (e.orbitDir === undefined) { e.orbitDir = Math.random() < 0.5 ? -1 : 1; e.ang = Math.atan2(e.y - house.y, e.x - house.x); e.radJ = rand(-0.03, 0.03); e.fireT = rand(1.2, 2.4); }
+  const rx = WORLD_W * (ring + e.radJ), ry = WORLD_H * (ring + e.radJ) * 0.83;
+  const dx = e.x - house.x, dy = e.y - house.y, on = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
+  if (on < 1.4) e.ang += e.orbitDir * 0.1 * dt; else e.ang = Math.atan2(dy, dx);
+  const tx = house.x + Math.cos(e.ang) * rx, ty = house.y + Math.sin(e.ang) * ry, mx = tx - e.x, my = ty - e.y, md = Math.hypot(mx, my);
+  if (md > 10) { const st = Math.min(md, e.speed * dt); e.x += mx / md * st; e.y += my / md * st; e.walk += st; e.dirX = mx / md; e.dirY = my / md; }
+  e.facing = house.x < e.x ? -1 : 1;
+  return on < 1.7;
+}
+// conjuração: devolve o alvo quando a magia sai
+function mistCast(e, dt, P, onRing, fire) {
+  if (e.castT > 0) { e.attacking = true; if ((e.castT -= dt) <= 0) { e.castT = 0; fire(); e.fireT = rand(...P.every); } return true; }
+  e.attacking = false;
+  if (onRing && (e.fireT -= dt) <= 0) { e.castT = P.cast; sfx.cucaCast && sfx.cucaCast(); return true; }
+  return false;
+}
+function mistShoot(kind, from, tx, ty, sp, extra) {
+  const a = Math.atan2(ty - from.y, tx - from.x);
+  mistShots.push(Object.assign({ kind, x: from.x, y: from.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sp, tx, ty, age: 0, seed: rand(0, 6) }, extra));
+}
+// alvos do Ice Caster: o jogador (se perto) ou a defesa mais próxima dele
+function iceTarget(e) {
+  if (Math.hypot(player.x - e.x, player.y - e.y) < ICECAST.playerR || mode !== 'rogue') return { x: player.x, y: player.y, player: true };
+  const list = [];
+  if (shop.lv.turret && house.active) { const p = turretPos(); list.push({ x: p.x, y: p.y + 20, turret: true }); }
+  for (const m of mines) if (!(m.iceT > 0)) list.push({ x: m.x, y: m.y });
+  for (const t of traps) if (!(t.iceT > 0) && !(t.shut > 0)) list.push({ x: t.x, y: t.y });
+  for (const b of bonfires) if (!(b.iceT > 0)) list.push({ x: b.x, y: b.y });
+  for (const f of fences) if (!(f.iceT > 0)) list.push({ x: f.x, y: f.base - 10 });
+  let best = null, bd = 1e9; for (const o of list) { const d = Math.hypot(o.x - e.x, o.y - e.y); if (d < bd) { bd = d; best = o; } }
+  return best || { x: player.x, y: player.y, player: true };
+}
+function freezePlayer(dur) {
+  if (player.beast || player.fly || player.dodgeT > 0 || player.swallowed || player.held) return false;
+  player.stunT = Math.max(player.stunT || 0, dur); player.iceT = Math.max(player.iceT || 0, dur); player.chillT = Math.max(player.chillT || 0, dur + ICECAST.chill);
+  showText(player.x, player.y - 70, 'CONGELADO!', '#bfefff'); sfx.freeze && sfx.freeze();
+  return true;
+}
+function freezeDefenses(x, y, turretHit) {
+  const D = ICECAST, R = D.defR; let n = 0;
+  if (shop.lv.turret && (turretHit || Math.hypot(turretPos().x - x, turretPos().y - y) < R * 1.3)) { turret.iceT = D.defFreeze; n++; }
+  for (const arr of [mines, traps, bonfires]) for (const o of arr) if (Math.hypot(o.x - x, o.y - y) < R) { o.iceT = D.defFreeze; n++; }
+  for (const f of fences) if (Math.hypot(f.x - x, f.base - y) < R) { f.iceT = D.defFreeze; n++; }
+  if (n) { showText(x, y - 50, 'DEFESA CONGELADA!', '#bfefff'); sfx.freeze && sfx.freeze(); }
+}
+function mistHitHouse(b, dmg, killer) {
+  if (gameOver) return;
+  const d = dmg * houseDefMul();
+  house.hp = Math.max(0, house.hp - d); showHouseDamage(b.x, b.y - 10, d);
+  house.flash = 0.1; house.shake = Math.max(house.shake, dmg > 20 ? 6 : 2); house.pop = 1; sfx.houseHit();
+  cam.trauma = Math.min(1, cam.trauma + (dmg > 20 ? 0.4 : 0.12));
+  if (house.hp <= 0) destroyHouse(killer);
+}
+function mistBurst(x, y, cols, n = 14, sp = 260) {
+  for (let i = 0; i < n; i++) { const a = rand(0, Math.PI * 2), s = rand(sp * 0.3, sp); particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.25, 0.55), age: 0, size: rand(3, 7), color: cols[i % cols.length], drag: 4 }); }
+}
+// Transform Caster: wizard vira super lizard, caiman vira big caiman (mantém a % de vida)
+function mistTransform(e) {
+  const to = e.T.id === 'wizard' ? 'superlizard' : e.T.id === 'caiman' ? 'bigcaiman' : null;
+  if (!to || !e.alive) return;
+  const O = e.T, N = ENEMY_TYPES[to], k = e.hp / e.maxHp, mul = e.maxHp / O.hp;
+  e.T = N; e.maxHp = Math.round(N.hp * mul); e.hp = Math.max(1, Math.round(e.maxHp * k));
+  e.speed = N.speed * (e.speed / O.speed);
+  if (e.biteDmg && O.bite) e.biteDmg *= N.bite / O.bite;
+  e.st = null; e.castT = 0; e.orbitDir = undefined; e.attacking = false; e.transGlow = 1; e.transBy = null;
+  e.y = Math.min(e.y, WORLD_H - 40);
+  for (const [life, grow] of [[0.5, 520], [0.8, 900]]) particles.push({ x: e.x, y: e.y, vx: 0, vy: 0, life, age: 0, size: 18, grow, color: 'ring', drag: 0 });
+  mistBurst(e.x, e.y - 30, ['#ffffff', '#ffd166', '#c9d6ff', '#9fb7ff'], 46, 480); boomFx(e.x, e.y - 30, 3);
+  cam.trauma = Math.min(1, cam.trauma + 0.45);
+  showText(e.x, e.y - 110, to === 'superlizard' ? 'SUPER LIZARD!' : 'BIG CAIMAN!', '#ffd166'); sfx.threat(); sfx.boom();
+}
+function mistMorphFx(e, dt) {                              // partículas subindo em espiral enquanto transforma
+  const k = 1 - e.morphT / TRANSF.morph;
+  for (let n = 0; n < Math.ceil(dt * (30 + 80 * k)); n++) {
+    const a = clock * 9 + n * 2.1 + rand(0, 1), r = 70 * (1 - k * 0.6);
+    particles.push({ x: e.x + Math.cos(a) * r, y: e.y + 10 + Math.sin(a) * r * 0.4, vx: -Math.cos(a) * 60, vy: rand(-220, -120), life: rand(0.35, 0.6), age: 0, size: rand(3, 6), color: ['#ffffff', '#ffd166', '#c9d6ff'][n % 3], drag: 2 });
+  }
+  e.jiggle = 0.3 + 0.7 * k;
+}
+function updateMist(dt) {
+  if (player.iceT > 0) { player.iceT -= dt; if (!(player.stunT > 0)) player.iceT = 0; }
+  if (player.chillT > 0) {                                   // lento depois do congelamento: flocos caindo
+    player.chillT -= dt;
+    if (Math.random() < dt * 18) particles.push({ x: player.x + rand(-22, 22), y: player.y + rand(-50, 0), vx: rand(-15, 15), vy: rand(20, 60), life: rand(0.4, 0.7), age: 0, size: rand(3, 5), color: Math.random() < 0.5 ? '#bfefff' : '#ffffff', drag: 1 });
+  }
+  if (turret.iceT > 0) turret.iceT -= dt;
+  for (const f of fences) if (f.iceT > 0) f.iceT -= dt;
+  for (let i = mistFx.length - 1; i >= 0; i--) { const f = mistFx[i]; f.age += dt; if (f.age >= f.ft * f.frames.length) mistFx.splice(i, 1); }
+  for (let i = mistShots.length - 1; i >= 0; i--) {
+    const b = mistShots[i]; b.age += dt;
+    if (b.kind === 'trans') {                                  // persegue o alvo
+      const t = b.target;
+      if (!t || !t.alive || t.morphT > 0 || t.T.id === 'superlizard' || t.T.id === 'bigcaiman' || b.age > 4) { if (t) t.transBy = null; mistBurst(b.x, b.y, ['#ffffff', '#c9d6ff'], 6, 120); mistShots.splice(i, 1); continue; }
+      const a = Math.atan2(t.y - b.y, t.x - b.x); b.vx = Math.cos(a) * b.sp; b.vy = Math.sin(a) * b.sp;
+      if (Math.hypot(t.x - b.x, t.y - b.y) < 30) { t.morphT = TRANSF.morph; t.attacking = false; sfx.cucaCast && sfx.cucaCast(); showText(t.x, t.y - 90, 'TRANSFORMANDO...', '#ffd166'); mistShots.splice(i, 1); continue; }
+    }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (Math.random() < dt * 30) particles.push({ x: b.x + rand(-6, 6), y: b.y + rand(-6, 6), vx: -b.vx * 0.15, vy: -b.vy * 0.15, life: rand(0.2, 0.4), age: 0, size: rand(2, 5),
+      color: b.kind === 'ice' ? (Math.random() < 0.5 ? '#bfefff' : '#ffffff') : b.kind === 'trans' ? (Math.random() < 0.5 ? '#ffd166' : '#fff3b0') : (Math.random() < 0.5 ? '#ffffff' : '#c9d6ff'), drag: 3 });
+    if (b.age > 4.5 || b.x < -40 || b.y < -40 || b.x > WORLD_W + 40 || b.y > WORLD_H + 40) { mistShots.splice(i, 1); continue; }
+    if (gameOver) continue;
+    if (b.kind === 'ice') {
+      if (Math.hypot(player.x - b.x, player.y - b.y) < 38) { freezePlayer(ICECAST.freeze); mistBurst(b.x, b.y, ['#bfefff', '#ffffff', '#7fd8ff']); mistShots.splice(i, 1); continue; }
+      if (!b.toPlayer && Math.hypot(b.tx - b.x, b.ty - b.y) < b.sp * dt + 6) { freezeDefenses(b.tx, b.ty, b.turret); mistBurst(b.x, b.y, ['#bfefff', '#ffffff', '#7fd8ff'], 18); mistShots.splice(i, 1); continue; }
+      continue;
+    }
+    if (b.kind === 'trans') continue;
+    const R = houseRect();
+    if (b.kind === 'fire') {
+      const fh = fenceHitPoint(b.x, b.y, 8);
+      if (fh) { damageFence(fh, b.dmg, b.x, b.y); mistBurst(b.x, b.y, ['#ffffff', '#c9d6ff', '#9fb7ff'], 10); mistShots.splice(i, 1); continue; }
+    }
+    if (house.active && b.x > R.l - 10 && b.x < R.r + 10 && b.y > R.t - 40 && b.y < R.b + 10) {
+      mistHitHouse(b, b.dmg, b.killer);
+      if (b.kind === 'orb') {                                  // magia do super lizard: estoura e quebra as cercas em volta
+        particles.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.45, age: 0, size: 20, grow: SUPERL.splash * 4, color: 'ring', drag: 0 });
+        for (const f of fences.slice()) if (Math.hypot(f.x - b.x, f.base - b.y) < SUPERL.splash * 1.6) damageFence(f, SUPERL.fence, f.x, f.base);
+        mistBurst(b.x, b.y, ['#ffffff', '#c9d6ff', '#9fb7ff'], 26, 380); sfx.boom();
+      } else mistBurst(b.x, b.y, ['#ffffff', '#c9d6ff', '#9fb7ff'], 12);
+      mistShots.splice(i, 1);
+    }
+  }
+}
+function drawMistShot(b) {
+  const sc = b.kind === 'orb' ? 5 : 4, f = 1 + Math.floor(clock * 10 + b.seed) % 2, a = Math.atan2(b.vy, b.vx);
+  ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y));
+  const col = b.kind === 'ice' ? '120,220,255' : b.kind === 'trans' ? '255,200,80' : '200,215,255', r = b.kind === 'orb' ? 90 : 46;
+  ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(${col},.55)`); g.addColorStop(1, `rgba(${col},0)`);
+  ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over';
+  if (b.kind === 'ice') {                                      // lasca de gelo
+    ctx.rotate(a); ctx.fillStyle = '#ffffff'; ctx.fillRect(-14, -4, 28, 8); ctx.fillStyle = '#7fd8ff'; ctx.fillRect(-22, -2, 10, 4); ctx.fillRect(14, -2, 8, 4);
+  } else {
+    const im = b.kind === 'orb' ? MI['superlizard-orb-' + f] : MI[(b.kind === 'fire' ? 'wizard' : 'transformer') + '-ball-' + f];
+    if (im.complete) { ctx.rotate(a + Math.PI); const bw = b.kind === 'orb' ? 9 : 5; ctx.drawImage(im, -bw * sc, -im.height * sc / 2, im.width * sc, im.height * sc); }   // bola na frente, rastro para trás
+  }
+  ctx.restore();
+}
+function drawMistFx(f) {
+  const im = f.frames[Math.min(f.frames.length - 1, Math.floor(f.age / f.ft))]; if (!im.complete) return;
+  ctx.save(); ctx.translate(Math.round(f.x), Math.round(f.y)); if (f.flip) ctx.scale(-1, 1);
+  ctx.drawImage(im, -im.width * f.S / 2, -im.height * f.S / 2, im.width * f.S, im.height * f.S); ctx.restore();
+}
+function drawFrostOn(x, y, t, w = 64) {                       // cristal de gelo em cima de uma defesa congelada
+  if (!(t > 0) || !ICE_FX.complete) return;
+  ctx.globalAlpha = Math.min(1, t * 2) * 0.9; ctx.drawImage(ICE_FX, Math.round(x - w / 2), Math.round(y - w * 0.8), w, w); ctx.globalAlpha = 1;
+}
+function drawMorphBeam(e) {                                // coluna de luz em cima de quem está se transformando
+  const k = 1 - e.morphT / TRANSF.morph, w = 60 + 50 * k, top = e.y - 420, bot = e.y + e.T.h * e.T.sc / 2;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.45 * k;
+  const g = ctx.createLinearGradient(e.x - w, 0, e.x + w, 0); g.addColorStop(0, 'rgba(255,220,120,0)'); g.addColorStop(0.5, 'rgba(255,245,200,.9)'); g.addColorStop(1, 'rgba(255,220,120,0)');
+  ctx.fillStyle = g; ctx.fillRect(e.x - w, top, w * 2, bot - top);
+  const r = 90 + 40 * Math.sin(clock * 6), rg = ctx.createRadialGradient(e.x, bot - 20, 0, e.x, bot - 20, r * (1 + k));
+  rg.addColorStop(0, 'rgba(255,240,180,.8)'); rg.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = rg; ctx.fillRect(e.x - 300, bot - 300, 600, 600);
+  ctx.restore();
+}
+function drawMistFrost() {
+  for (const e of enemies) if (e.alive && e.morphT > 0) drawMorphBeam(e);
+  if (turret.iceT > 0 && shop.lv.turret) { const p = turretPos(); drawFrostOn(p.x, p.y + 30, turret.iceT, 80); }
+  for (const m of mines) drawFrostOn(m.x, m.y + 6, m.iceT);
+  for (const t of traps) drawFrostOn(t.x, t.y + 6, t.iceT);
+  for (const b of bonfires) drawFrostOn(b.x, b.y + 6, b.iceT, 72);
+  for (const f of fences) drawFrostOn(f.x, f.base, f.iceT, 70);
+  if (player.iceT > 0) drawFrostOn(player.x, player.y + player.h / 2 + 10, player.iceT, 90);
+}
 const isIced = e => e.frozenT > 0 || e.slowT > 0;
 // buffs do commander em cima da cabeça (commander effect.png): + = mais dano, seta = ataque mais rápido; piscam amarelo/vermelho
 const CMD_BUFF = { dmg: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAAXElEQVR4nGNkgAI+dun/MPann08ZQTQTTAAE3hf+ReYysCDrYNIVYGBg+Aw3hRHE+DiPl+GPFh9Cx7VPDPxJnyGSMEGQIpAgXBHMcpCif5c/MDAwMMMdBCZwuRYAH+Yi7+566jkAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAAWUlEQVR4nGNkgAI+dun/MPann08ZQTQTTAAEGiRYkLkMLMg65ISFGRhevISbwghizNMWZ9BVNYTruHz7PEPS1ZcQSZggSBFIEG4szHKQokdv36I4CEzgci0AXT8iCfa8dqgAAAAASUVORK5CYII=')],
@@ -3103,6 +3398,54 @@ const QAI = {
     return true;
   },
 };
+// IAs do Pântano Místico
+Object.assign(QAI, {
+  icecaster(e, dt) {
+    if (!house.active) return false;
+    const on = mistRing(e, dt * (e.castT > 0 ? 0 : 1), ICECAST.ring);
+    mistCast(e, dt, ICECAST, on, () => {
+      const t = iceTarget(e), p = mistTip(e, ICECAST);
+      mistShoot('ice', p, t.x, t.y, ICECAST.speed, { toPlayer: !!t.player, turret: !!t.turret });
+    });
+    return true;
+  },
+  wizard(e, dt) {
+    if (!house.active) return false;
+    const on = mistRing(e, dt * (e.castT > 0 ? 0 : 1), WIZARD.ring);
+    mistCast(e, dt, WIZARD, on, () => {
+      const p = mistTip(e, WIZARD);
+      mistShoot('fire', p, house.x + rand(-60, 60), house.y + rand(-20, 20), WIZARD.speed, { dmg: WIZARD.dmg * waveGrow().bite * (e.buffT > 0 ? COMMANDER.dmg : 1), killer: e.T });
+    });
+    return true;
+  },
+  transformer(e, dt) {
+    if (!house.active) return false;
+    const on = mistRing(e, dt * (e.castT > 0 ? 0 : 1), TRANSF.ring);
+    const supers = enemies.filter(o => o.alive && o.T.id === 'superlizard').length;
+    const pick = () => { let best = null, bd = TRANSF.range;
+      for (const o of enemies) { if (!o.alive || o === e || o.transBy || !(o.T.id === 'caiman' || o.T.id === 'wizard' && supers < TRANSF.maxSuper)) continue;
+        const d = Math.hypot(o.x - e.x, o.y - e.y) * (o.T.id === 'wizard' ? 0.6 : 1); if (d < bd) { bd = d; best = o; } }
+      return best; };
+    if (!(e.castT > 0) && !pick()) { e.attacking = false; e.fireT = Math.max(e.fireT || 0, 0.6); return true; }   // ninguém para transformar: espera
+    mistCast(e, dt, TRANSF, on, () => {
+      const t = pick(); if (!t) return;
+      t.transBy = e; const p = mistTip(e, TRANSF);
+      mistShoot('trans', p, t.x, t.y, TRANSF.speed, { target: t });
+    });
+    return true;
+  },
+  superlizard(e, dt) {
+    e.floatZ = SUPERL.float + Math.sin(clock * 2 + e.x * 0.01) * 6;
+    if (!house.active) return false;
+    const on = mistRing(e, dt * (e.castT > 0 ? 0 : 1), SUPERL.ring);
+    mistCast(e, dt, SUPERL, on, () => {
+      const p = mistTip(e, SUPERL);
+      mistShoot('orb', p, house.x, house.y - 10, SUPERL.speed, { dmg: SUPERL.dmg * waveGrow().bite, killer: e.T });
+      sfx.boom();
+    });
+    return true;
+  },
+});
 // cercas pegando fogo (lança-chamas): dano aos poucos e faíscas
 function updateFenceFire(dt) {
   for (const f of fences.slice()) {
@@ -4882,7 +5225,7 @@ const giftDurK = () => shop.lv.rlPepperJar ? 1.5 : 1;   // Vidro de Pimenta
 function rollGift(e) {
   if (giftWave.w !== run.wave) { giftWave.w = run.wave; giftWave.n = 0; }
   if (!dev.gifts && giftWave.n >= GIFT.perWave + (shop.lv.rlVulture ? 1 : 0)) return;   // Pena de Urubu: +1   // no máximo 3 por wave, elite inclusa
-  if (e.T.id === 'elite' || e.T.id === 'crusher' || e.T.id === 'commander') { giftWave.n++; pickups.push({ kind: 'gift', x: e.x, y: e.y + e.T.h * e.T.sc / 2 - 10, scale: 4, t: rand(0, 6), age: 0, shine: 0, nextShine: 0.4, pop: 1, life: GIFT.life }); return; }   // elite: presente garantido
+  if (ELITE_IDS.includes(e.T.id)) { giftWave.n++; pickups.push({ kind: 'gift', x: e.x, y: e.y + e.T.h * e.T.sc / 2 - 10, scale: 4, t: rand(0, 6), age: 0, shine: 0, nextShine: 0.4, pop: 1, life: GIFT.life }); return; }   // elite: presente garantido
   const easy = Math.max(0, -(run.adapt || 0));   // aliviando: mais presentes
   if (!dev.gifts && (Math.random() > (e.T.id === 'tank' ? GIFT.tank : run.relief ? RELIEF.giftChance : GIFT.chance) * (1 + ADAPT.gift * easy) * (shop.lv.rlVulture ? 1.5 : 1))) return;
   giftWave.n++;
@@ -5184,7 +5527,7 @@ function drawDamageNumber(p, k) {
 const RES = { from: 21, every: 20, step: 0.2, max: 0.8 };   // cada cenário = 20 waves que o jogador vê (+ os 2 chefões)
 const BOSS_RES = { nilo: 0.68, ana: 0.55, elite: 1 };   // elites: sem resistência extra
 const BOSS_MELEE = 1.8;   // golpe corpo a corpo (e garras da besta) em chefões: +80% de dano   // Crocodilo do Nilo -25%, Anaconda -35%, elites -8% de dano recebido
-const ELITE_IDS = ['elite', 'crusher', 'commander'];   // elite e as trocas dele na Cheia e na Queimada
+const ELITE_IDS = ['elite', 'crusher', 'commander', 'superlizard'];   // elite e as trocas dele na Cheia e na Queimada
 // FIM DE JOGO (da Queimada em diante): a build fechada encontra resistência
 const LATE = {
   from: 2,                                   // 0 Pântano, 1 Cheia, 2 Queimada, 3 Místico, 4 Assombrado
@@ -6376,7 +6719,8 @@ function hurtPlayer(src) {
 // Modos
 // =====================================================================
 const MENU_BIOMES = [60, 20, 2, 15, 3];               // chance (%) de cada cenário aparecer no menu
-function pickMenuBiome() { let r = Math.random() * 100; for (let i = 0; i < MENU_BIOMES.length; i++) { if ((r -= MENU_BIOMES[i]) < 0) return Math.min(i, BIOMES.length - 1); } return 0; }
+function pickMenuBiome() { return 1;   // v0.41: o menu é sempre a Cheia
+  let r = Math.random() * 100; for (let i = 0; i < MENU_BIOMES.length; i++) { if ((r -= MENU_BIOMES[i]) < 0) return Math.min(i, BIOMES.length - 1); } return 0; }
 function menuDefense() {
   const pick = ['fence', 'fence', 'turret', 'mines'][Math.floor(Math.random() * 4)];
   if (pick === 'fence') { shop.lv.fenceRing = 1 + Math.floor(Math.random() * 3); placeRing(); }
@@ -6408,7 +6752,7 @@ function startMode(m) {
   if (typeof dev !== 'undefined') dev.startWave = 0;
   Object.assign(run, { time: 0, kills: 0, spawnTimer: 0, wave: Math.max(0, startWaveParam - 1), phase: 'break', phaseT: ROGUE.firstBreak,
     toSpawn: 0, cfg: null, banner: null, threat: 0, threatPop: 0, ttkSum: 0, ttkN: 0, lateK: 1, uSeen: [], blood: 0, vow: null, stake: 0 });
-  bullets.length = 0; particles.length = 0; shards.length = 0; decals.length = 0; houseAlert.k = 0; houseAlert.lastHp = null; restoreScenery(); supply.on = false; supply.cool = 0; puddles.length = 0; booms.length = 0; hatBuffT = 0; whirlT = 0; run.arch = null; run.gun = null; run.melee = 'faca'; run.buff = null; load.on = false; run.rerolls = 0; qte.on = false; enemies.length = 0; pickups.length = 0; enemyBullets.length = 0;
+  bullets.length = 0; particles.length = 0; shards.length = 0; decals.length = 0; houseAlert.k = 0; houseAlert.lastHp = null; restoreScenery(); supply.on = false; supply.cool = 0; puddles.length = 0; booms.length = 0; hatBuffT = 0; whirlT = 0; run.arch = null; run.gun = null; run.melee = 'faca'; run.buff = null; load.on = false; run.rerolls = 0; qte.on = false; enemies.length = 0; pickups.length = 0; enemyBullets.length = 0; mistShots.length = 0; mistFx.length = 0;
   ammoPop.fill(0); mouse.down = false;
   if (m === 'test') {
     for (const pos of ENEMY_POSITIONS)
@@ -6532,7 +6876,7 @@ const JPEDIA_TABS = [
   { id: 'jac',  label: 'JACARÉS', ink: '#2f6b34' },
   { id: 'boss', label: 'CHEFÕES', ink: '#a8322a' },
 ];
-const JP_HAB = ['Pântano', 'Cheia', 'Queimada'];                 // índice = bioma (BIOMES)
+const JP_HAB = ['Pântano', 'Cheia', 'Queimada', 'Místico'];                 // índice = bioma (BIOMES)
 // números do começo da partida (vida e dano crescem com as waves); nomes e textos do "Jacaré Pédia.txt"
 const JPEDIA = {
   jac: [
@@ -6555,6 +6899,13 @@ const JPEDIA = {
     { t: 'hopper',    nome: 'Hopper',    hab: 2, vida: 160, vel: 'pula', dano: 14, lore: 'Pula aleatoriamente pelo mapa e, de vez em quando, pula até a casa e morde, ignorando as defesas.' },
     { t: 'roller',    nome: 'Roller',    hab: 2, vida: 420, vel: 150, dano: '60 (explode)', lore: 'Rola até perto da casa e pode destruir cercas no caminho. Aguenta muito fazendo a linha de frente e, se for ignorado por muito tempo, explode.' },
     { t: 'commander', nome: 'Commander', hab: 2, vida: 360, vel: 70,  dano: 'buff', lore: 'Dá aos outros jacarés mais velocidade de ataque e mais dano. Se sobrar só ele, tenta fugir do jogador.' },
+    // Pântano Místico
+    { t: 'caiman',      nome: 'Caiman',           hab: 3, vida: 230,  vel: 105, dano: 25, lore: 'O básico do Pântano Místico. Nasceu depois que a mata renasceu das cinzas e já veio mais rápido e mais forte que os outros.' },
+    { t: 'bigcaiman',   nome: 'Big Caiman',       hab: 3, vida: 700,  vel: 52, dano: 28, fraq: 'EXPLOSÃO', lore: 'Um caiman que cresceu demais. Bate na casa com os braços e nem sente os empurrões dos tiros.' },
+    { t: 'icecaster',   nome: 'Ice Caster',       hab: 3, vida: 190,  vel: 70, dano: 'congela', fraq: 'GOLPE', lore: 'Fica de longe com o cajado de gelo e atira rápido. Congela o jogador por um instante e deixa ele lento depois; se ele estiver longe, congela as defesas da casa.' },
+    { t: 'wizard',      nome: 'Wizard',           hab: 3, vida: 240,  vel: 62, dano: '12 por magia', fraq: 'VENENO', lore: 'Ataca a casa de longe com esferas de magia. Concentrado demais para ser empurrado pelos tiros.' },
+    { t: 'transformer', nome: 'Transform Caster', hab: 3, vida: 200,  vel: 74, dano: 'transforma', lore: 'Não ataca ninguém: transforma os wizards em super lizards e os caimans em big caimans. Derrube ele primeiro.' },
+    { t: 'superlizard', nome: 'Super Lizard',     hab: 3, vida: 1500, vel: 48, dano: '34 por magia', fraq: 'GOLPE', lore: 'Muito forte, atingiu a paz interior. Flutua meditando e ataca a casa diretamente com magias poderosas que quebram as cercas em volta.' },
   ],
   boss: [
     { t: 'acu',  nome: 'Jacaré Açu',        hab: 0, vida: 11000, vel: 330, dano: 55, fraq: 'CABEÇA E CAUDA', lore: 'Pensa num bixo forte e bravo, sua mordida machuca mais que tiro de escopeta. E nem tente tirar ele do sério! pode ter certeza que não vai sair barato.' },
@@ -6622,7 +6973,7 @@ function jpPick(i) { if (i < 0 || i >= jpList().length) return; if (i !== jp.sel
 function jpTab(i) { if (i !== jp.tab) { jp.tab = i; jp.swap = 1; sfx.select(); } }
 // foto de cada cenário: o próprio mundo do jogo desenhado num canto sem a casa, de dia (guardada)
 function jpHabitats() {
-  const need = [0, 1, 2].filter(b => !jp.hab[b]);
+  const need = [0, 1, 2, 3].filter(b => !jp.hab[b]);
   if (!need.length || !map.ready) return;
   const save = { bi: biomeI, x: cam.x, y: cam.y, sx: cam.sx, sy: cam.sy, z: ZOOM, n: nightK };
   jp.shot = true;
@@ -7092,30 +7443,42 @@ function drawFps() {
 
 // botões do menu (em coordenadas de tela)
 // logo no canto superior esquerdo (escala inteira para o pixel art)
+// proporções da imagem de referência (16:9): logo ~38% da largura no alto à esquerda; tábuas a ~10% da esquerda, ~25% da largura
+const MENU_LAYOUT = { logoW: 0.44, logoK: 1.5, logoH: 0.37, logoY: 0.035, btnX: 0.1, btnW: 0.27, btnH: 0.08, bigK: 1.2, gap: 0.008, top: 0.42, bottom: 0.965 };
+const menuColW = () => Math.round(Math.max(250, Math.min(480, canvas.width * MENU_LAYOUT.btnW)));
+const menuColX = () => Math.round(Math.max(12, canvas.width * MENU_LAYOUT.btnX));
 function menuLogoRect() {
-  const W = canvas.width, H = canvas.height, m = Math.max(16, W * 0.03), iw = titleImg.width || 128, ih = titleImg.height || 64;
-  const L = Math.max(1, Math.floor(Math.min(W * 0.42 / iw, H * 0.3 / ih)));
-  return { x: Math.round(m), y: Math.round(Math.max(10, H * 0.03)), w: iw * L, h: ih * L, L };
+  const W = canvas.width, H = canvas.height, M = MENU_LAYOUT, iw = titleImg.width || 128, ih = titleImg.height || 64;
+  const bw = menuColW(), cx = menuColX() + bw / 2;                                             // centralizada em cima da coluna de botões
+  const L = Math.max(1, Math.floor(Math.min(W * M.logoW / iw, bw * M.logoK / iw, H * M.logoH / ih) * 2) / 2);   // escala de meio em meio (pixel art quase sem distorção)
+  const w = Math.round(iw * L);
+  return { x: Math.round(Math.max(8, cx - w / 2)), y: Math.round(Math.max(6, H * M.logoY)), w, h: Math.round(ih * L), L };
 }
 function menuButtons() {
-  // coluna à esquerda, embaixo do logo: uma tábua por botão (JOGAR com borda dourada)
-  const W = canvas.width, H = canvas.height, lg = menuLogoRect(), gap = Math.max(8, Math.round(H * 0.012));
-  const top = lg.y + lg.h + gap * 2, avail = H - top - Math.max(16, H * 0.03);
+  // coluna à esquerda, embaixo do logo: uma tábua por botão (JOGAR maior e com borda dourada)
+  const W = canvas.width, H = canvas.height, M = MENU_LAYOUT, lg = menuLogoRect(), gap = Math.max(4, Math.round(H * M.gap));
   const ids = [['rogue', 'JOGAR'], ['test', 'TREINAMENTO'], ['story', 'HISTÓRIA'], ['jpedia', 'JACAREPÉDIA'], ['patch', 'PATCH NOTES'], ['settings', 'OPÇÕES']];
-  const h = Math.max(34, Math.min(62, Math.floor((avail - gap * (ids.length - 1)) / (ids.length + 0.15)))), big = Math.round(h * 1.15);
-  const w = Math.round(Math.max(250, Math.min(380, lg.w * 0.92, W * 0.34))), x = lg.x + Math.round(lg.L * 2);
+  const top = Math.round(Math.max(lg.y + lg.h + H * 0.025, H * M.top)), avail = H * M.bottom - top;
+  const h = Math.round(Math.max(34, Math.min(H * M.btnH, (avail - gap * (ids.length - 1)) / (ids.length - 1 + M.bigK)))), big = Math.round(h * M.bigK);
+  const w = menuColW(), x = menuColX();
   let y = top;
   return ids.map(([id, label], i) => { const bh = i === 0 ? big : h, b = { id, label, icon: id, big: i === 0, x, y, w, h: bh }; y += bh + gap; return b; });
 }
-// ícones 7x7 dos botões do menu
+// ícones 11x11 dos botões do menu: # = cor do botão, + = realce claro, - = detalhe escuro
 const MENU_ICON = {
-  rogue:    ['#......', '###....', '#####..', '#######', '#####..', '###....', '#......'],
-  story:    ['##...##', '#.#.#.#', '#.#.#.#', '#.#.#.#', '#.#.#.#', '##.#.##', '...#...'],
-  jpedia:   ['.......', '..###..', '.#...#.', '#..#..#', '.#...#.', '..###..', '.......'],
-  test:     ['..###..', '.#...#.', '#..#..#', '#.###.#', '#..#..#', '.#...#.', '..###..'],
-  patch:    ['######.', '#....##', '#.###.#', '#.....#', '#.###.#', '#.....#', '#######'],
-  settings: ['.#.#.#.', '#######', '.##.##.', '###.###', '.##.##.', '#######', '.#.#.#.'],
+  rogue:    ['.#.........', '.##........', '.#+#.......', '.#++#......', '.#+++#.....', '.#++++#....', '.#+++#.....', '.#++#......', '.#+#.......', '.##........', '.#.........'],
+  test:     ['...#####...', '..#.....#..', '.#..+++..#.', '#..+...+..#', '#.+..#..+.#', '#.+.###.+.#', '#.+..#..+.#', '#..+...+..#', '.#..+++..#.', '..#.....#..', '...#####...'],
+  story:    ['...........', '.####.####.', '#++++#++++#', '#+--+#+--+#', '#++++#++++#', '#+--+#+--+#', '#++++#++++#', '#+--+#+--+#', '#++++#++++#', '.####.####.', '.....#.....'],
+  jpedia:   ['...........', '......###..', '.....##+-#.', '.##########', '###########', '+.+.+.+.###', '.......####', '.+.+.+.####', '##########.', '.#########.', '...........'],   // cabeça de jacaré de boca aberta
+  patch:    ['.#########.', '#+++++++++#', '.#########.', '..#+++++#..', '..#+---+#..', '..#+++++#..', '..#+---+#..', '..#+++++#..', '.#########.', '#+++++++++#', '.#########.'],
+  settings: ['....###....', '.##.###.##.', '.#########.', '..##...##..', '###.....###', '###.....###', '###.....###', '..##...##..', '.#########.', '.##.###.##.', '....###....'],
 };
+function drawMenuIcon(pat, x, y, s, col, light, dark, shadow) {
+  pat.forEach((row, r) => [...row].forEach((ch, c) => {
+    if (ch === '.') return;
+    ctx.fillStyle = shadow || (ch === '+' ? light : ch === '-' ? dark : col); ctx.fillRect(x + c * s, y + r * s, s, s);
+  }));
+}
 // transição de cada botão: aperta a tábua, cobre a tela do jeito dele, troca de tela e revela
 const MENU_TR = {
   rogue:    { out: 0.55, in: 0.6,  kind: 'iris' },     // círculo fecha no botão e abre no jogo
@@ -7174,8 +7537,18 @@ function menuAction(id) {
 // =====================================================================
 // PATCH NOTES: versão atual e o que entrou em cada uma (abre por cima do menu)
 // =====================================================================
-const GAME_VERSION = '0.41';
+const GAME_VERSION = '0.42';
 const PATCH_NOTES = [   // name: título da versão; title: resumo embaixo
+  { v: '0.42', name: 'Magia no Pântano', title: 'Inimigos do Pântano Místico', items: [
+    'O Pântano Místico ganhou inimigos próprios, que estreiam um a cada 2 waves.',
+    'Caiman: o básico do Místico, rápido e de mordida forte.',
+    'Big Caiman: enorme, não recua com os tiros e golpeia a casa com os braços. Fraco contra explosão.',
+    'Ice Caster: a lasca de gelo congela você e depois deixa lento. De longe, congela a besta, minas, armadilhas, fogueiras e cercas.',
+    'Wizard: joga magia na casa e não recua com os tiros.',
+    'Transform Caster: transforma wizards em Super Lizards e caimans em Big Caimans, numa coluna de luz.',
+    'Super Lizard (elite): flutua meditando e lança magias direto na casa, quebrando as cercas em volta.',
+    'Todos têm entrada na Jacarepédia (habitat Místico).',
+  ] },
   { v: '0.41', name: 'A Cheia Transborda', title: 'Cheia mais dura, chefões mais fortes e menos dentes', items: [
     'Dentes: bônus empilhados rendem menos acima de 1,8x; Ganância, Caçador de Recompensa, Agiota, Boca de Ouro e Sorte Grande mais fracos; dentes de prata e ouro mais raros.',
     'Uzi: metade do buff da 0.40 foi desfeito.',
@@ -7190,6 +7563,8 @@ const PATCH_NOTES = [   // name: título da versão; title: resumo embaixo
     'Loja: os preços do Bill sobem a cada cenário (Cheia 1,35x, Queimada 1,8x, Místico 2,3x, Assombrado 2,9x).',
     'Loja, da Cheia em diante: Bala de Prata, Aço de Forja, Ponta Perfurante, Parede Dupla e Carpinteiro.',
     'Relíquias novas da Queimada em diante: Coroa do Açu, Osso de Elite, Ampulheta e Âncora Velha.',
+    'Corrigido: dois crushers encostados sumiam da tela e continuavam mordendo a casa.',
+    'Menu: fundo sempre da Cheia, grama balançando embaixo, logo maior centralizada e tábuas mais escuras com ícones novos.',
   ] },
   { v: '0.40', name: 'Lâmina Afiada', title: 'Golpe contra chefões, personagens e uzi', items: [
     'Golpe corpo a corpo dá +80% de dano em chefões.',
@@ -7494,7 +7869,7 @@ function devGoWave(n) {
     return;
   }
   for (const en of enemies) if (!en.homeRel) en.alive = false;
-  enemyBullets.length = 0; cards.list = []; shop.open = false; trip.on = false;
+  enemyBullets.length = 0; mistShots.length = 0; mistFx.length = 0; cards.list = []; shop.open = false; trip.on = false;
   run.wave = n - 1; run.toSpawn = 0; run.phase = 'break'; run.phaseT = 1; run.event = null;
   if (bill.active) billLeave();
 }
@@ -7505,7 +7880,9 @@ const DEV_SPAWNS = [['basic', 1, '+1 jacaré'], ['basic', 5, '+5 jacarés'], ['b
   ['healer', 1, '+1 healer'], ['elite', 1, '+1 elite'],
   ['croc', 1, '+1 croc'], ['armoured', 1, '+1 armoured'], ['shielded', 1, '+1 shielded'], ['bomber', 1, '+1 bomber'], ['dasher', 1, '+1 dasher'], ['crusher', 1, '+1 crusher'],
   ['toasted', 1, '+1 toasted'], ['toasted', 5, '+5 toasted'], ['blade', 1, '+1 blade'], ['blade', 5, '+5 blades'], ['burner', 1, '+1 burner'],
-  ['hopper', 1, '+1 hopper'], ['roller', 1, '+1 roller'], ['commander', 1, '+1 commander']];   // QUEIMADA
+  ['hopper', 1, '+1 hopper'], ['roller', 1, '+1 roller'], ['commander', 1, '+1 commander'],   // QUEIMADA
+  ['caiman', 1, '+1 caiman'], ['caiman', 5, '+5 caimans'], ['bigcaiman', 1, '+1 big caiman'], ['icecaster', 1, '+1 ice caster'], ['wizard', 1, '+1 wizard'],
+  ['transformer', 1, '+1 transform caster'], ['superlizard', 1, '+1 super lizard']];   // PÂNTANO MÍSTICO
 const devThumbs = {};
 function devThumb(type, w) {                         // desenha o inimigo num canvas pequeno e guarda como png
   const key = type + (w || ''); if (devThumbs[key]) return devThumbs[key];
@@ -7648,7 +8025,7 @@ devEl.addEventListener('click', e => {
   if (a === 'defreset') { for (const id of ['cabin', 'mines', 'trap', 'bonfire', 'turret', 'pup']) shop.lv[id] = 0; shop.rod = 0; mines.length = 0; traps.length = 0; placeBonfires(); }
   if (a === 'tail') { run.tailN = TAIL_MAX; }
   if (a === 'taildrop') { tailDrop = { x: player.x + 160, y: player.y + 40, t: 0, im: ACU_IMG.tailG, S: BOSS.sc, flip: false }; }
-  if (a === 'clear') { for (const en of enemies) if (!en.homeRel) en.alive = false; enemyBullets.length = 0; }
+  if (a === 'clear') { for (const en of enemies) if (!en.homeRel) en.alive = false; enemyBullets.length = 0; mistShots.length = 0; mistFx.length = 0; }
   if (a === 'inf') dev.infAmmo = b.checked;
   if (a === 'god') dev.godHouse = b.checked;
   if (a === 'bill') { if (bill.active) billLeave(); else billArrive(); }
@@ -8559,6 +8936,7 @@ const TEETH = {
   drop: { basic: [0.4, 1, 1], elite: [1, 5, 7], tank: [1, 2, 3], range: [0.8, 1, 2], rusher: [0.25, 1, 1], healer: [0.9, 1, 2],
           croc: [0.6, 1, 2], armoured: [1, 3, 4], shielded: [1, 2, 3], dasher: [0.45, 1, 2], bomber: [1, 2, 3], crusher: [1, 7, 9],   // CHEIA: chance e dentes maiores que os do inimigo que cada um substitui
           toasted: [0.7, 1, 2], roller: [1, 3, 5], burner: [1, 2, 3], blade: [0.5, 1, 2], commander: [1, 7, 9], hopper: [1, 2, 4],   // QUEIMADA: um pouco acima da Cheia
+          caiman: [0.75, 1, 2], bigcaiman: [1, 3, 5], icecaster: [1, 2, 3], wizard: [1, 2, 3], transformer: [1, 2, 4], superlizard: [1, 8, 10],   // MÍSTICO
           acu: [1, 30, 30], cuca: [1, 60, 60] },   // chefões: chuva de dentes   // [chance, mín. e máx. de dentes]   // [chance, valor mínimo, valor máximo]: cada 5 vira um dente grande
   dropK: 1.35,       // +35% de chance de dente para todos os inimigos
   vacuum: 900,       // velocidade com que os dentes voam até o jogador no fim da wave
@@ -10265,6 +10643,7 @@ function ringCells() {
 }
 function placeRing() { for (const c of ringCells()) if (!fenceAt(c.cx, c.cy)) addFence(c.cx, c.cy); }
 function damageFence(f, dmg, x, y) {
+  if (f.iceT > 0) dmg *= 1.5;                        // congelada: racha mais fácil
   f.hp -= dmg; f.flash = 0.1; f.shake = 1;
   showHouseDamage(x ?? f.x, (y ?? f.base) - 30, dmg);
   for (let i = 0; i < 4; i++) particles.push({ x: f.x + rand(-16, 16), y: f.base - rand(10, 50), vx: rand(-120, 120), vy: rand(-160, -40), life: rand(0.25, 0.45), age: 0, size: rand(3, 5), color: Math.random() < 0.5 ? '#7a3b2e' : '#b5653a', drag: 5 });
@@ -10366,6 +10745,7 @@ function updateMines(dt) {
   for (let i = mines.length - 1; i >= 0; i--) {
     const m = mines[i];
     m.blink += dt;
+    if (m.iceT > 0) { m.iceT -= dt; continue; }      // congelada pelo ice caster
     if ((m.armT -= dt) > 0) continue;
     const hit = enemies.some(e => e.alive && !e.homeRel && Math.hypot(e.x - m.x, e.y + e.T.h * e.T.sc / 2 - m.y) < MINE.trigger + e.T.hitbox.w * e.T.sc / 2);
     if (hit) { mines.splice(i, 1); explode(m.x, m.y - 10, MINE.r, MINE.dmg); }
@@ -10390,6 +10770,7 @@ function updateTraps(dt) {
   for (let i = traps.length - 1; i >= 0; i--) {
     const t = traps[i];
     if (t.shut > 0) { if ((t.shut -= dt) <= 0) traps.splice(i, 1); else if (t.prey && t.prey.alive) { t.prey.x = t.x; t.prey.y = t.y - t.prey.T.h * t.prey.T.sc / 2 + 4; } continue; }
+    if (t.iceT > 0) { t.iceT -= dt; continue; }      // congelada
     const e = enemies.find(o => o.alive && !o.homeRel && !o.T.boss && !o.scare && Math.hypot(o.x - t.x, o.y + o.T.h * o.T.sc / 2 - t.y) < TRAP.trigger + o.T.hitbox.w * o.T.sc / 4);
     if (!e) continue;
     t.shut = TRAP.hold; t.prey = e;
@@ -10416,6 +10797,7 @@ function placeBonfires() {
 }
 function updateBonfires(dt) {
   for (const b of bonfires) {
+    if (b.iceT > 0) { b.iceT -= dt; continue; }      // apagada pelo gelo
     for (const e of enemies) if (e.alive && !e.T.boss && !(e.burnT > 0) && Math.hypot(e.x - b.x, e.y + e.T.h * e.T.sc / 2 - b.y) < BONFIRE.r + e.T.hitbox.w * e.T.sc / 4) ignite(e);
     if (Math.random() < dt * 10) particles.push({ x: b.x + rand(-10, 10), y: b.y - 30, vx: rand(-15, 15), vy: rand(-90, -50), life: rand(0.3, 0.6), age: 0, size: rand(2, 4), color: Math.random() < 0.5 ? '#ffd166' : '#ff9f1c', drag: 2 });
   }
@@ -10453,6 +10835,7 @@ function updateTurret(dt) {
     if (b.life <= 0) turret.bolts.splice(i, 1);
   }
   if (!shop.lv.turret || !house.active || gameOver || (mode !== 'rogue' && mode !== 'test') || house.hp <= 0) return;
+  if (turret.iceT > 0) return;                       // congelada pelo ice caster
   const p = turretPos(); let best = null, bd = TURRET.range;
   for (const e of enemies) { if (!e.alive || e.scare || e.homeRel) continue; const d = Math.hypot(e.x - house.x, e.y - house.y); if (d < bd && Math.hypot(e.x - p.x, e.y - p.y) < TURRET.range) { bd = d; best = e; } }
   if (best) { const a = Math.atan2(best.y - 10 - p.y, best.x - p.x); turret.ang += Math.atan2(Math.sin(a - turret.ang), Math.cos(a - turret.ang)) * Math.min(1, dt * 10); }
@@ -11893,7 +12276,7 @@ function update(dt) {
   player.zapT = Math.max(0, (player.zapT || 0) - dt);
   player.dazeT = Math.max(0, (player.dazeT || 0) - dt);
   if (player.zapT > 0 && Math.random() < 0.3) particles.push({ x: player.x + rand(-18, 18), y: player.y + rand(-30, 10), vx: rand(-60, 60), vy: rand(-80, -20), life: 0.2, age: 0, size: rand(2, 4), color: Math.random() < 0.5 ? '#ffffff' : '#bfe6ff', drag: 4 });   // faíscas do raio
-  const spd = (introWalk ? SPEED * INTRO.walkSpeed : trip.on ? SPEED * (trip.state === 'walk' ? TRIP.walk : TRIP.door) : SPEED * (player.running ? RUN.mul * (1 + 0.1 * lv.sLungs) : 1) * moveMul()) * (player.zapT > 0 ? 0.4 : 1) * (player.dazeT > 0 ? 0.55 : 1);   // tonto: mais lento
+  const spd = (introWalk ? SPEED * INTRO.walkSpeed : trip.on ? SPEED * (trip.state === 'walk' ? TRIP.walk : TRIP.door) : SPEED * (player.running ? RUN.mul * (1 + 0.1 * lv.sLungs) : 1) * moveMul()) * (player.zapT > 0 ? 0.4 : 1) * (player.dazeT > 0 ? 0.55 : 1) * (player.chillT > 0 ? ICECAST.chillMul : 1);   // tonto: mais lento
 
   const kd = Math.exp(-12 * dt);           // knockback some rápido
   player.vx *= kd; player.vy *= kd;
@@ -11981,7 +12364,7 @@ function update(dt) {
 
   // roguelike: waves
   if (mode === 'rogue') updateWaves(dt);
-  updateEnemyBullets(dt);
+  updateEnemyBullets(dt); updateMist(dt);
   updateCucaBalls(dt);
   house.heal = Math.max(0, (house.heal || 0) - dt * 1.5);
 
@@ -12047,6 +12430,7 @@ function update(dt) {
     if (e.T.cuca) { if (!gameOver) updateCuca(e, dt); continue; }
     if (e.T.nilo) { if (!gameOver) updateNilo(e, dt); continue; }
     if (e.T.boss) { if (!gameOver) { const w0 = e.walk; updateBoss(e, dt); bossRumble(e, w0); } continue; }   // Açu: IA própria (o relógio não para ele)   // Jacaré Açu: IA própria
+    if (e.morphT > 0) { e.attacking = false; if ((e.morphT -= dt) <= 0) { e.morphT = 0; mistTransform(e); } else mistMorphFx(e, dt); continue; }   // transformando (Transform Caster)
     if (e.frozenT > 0) { e.frozenT -= dt * ccDecay(e); e.attacking = false; continue; }   // congelado: não anda, não morde, não atira
     if (e.stunT > 0) { e.stunT -= dt * ccDecay(e); e.attacking = false; continue; }       // flashbang: atordoado
     if (clockT > 0) { e.attacking = false; continue; }                           // relógio: tempo parado
@@ -12087,7 +12471,7 @@ function update(dt) {
       if (e.dyn) { rusherBlast(e); continue; }
     } else if (house.active) {
       // encostou na casa: para e morde
-      const hw = e.T.hitbox.w * e.T.sc / 2 * (e.T.crush ? 0.75 : 1), hh = e.T.hitbox.h * e.T.sc / 2 * (e.T.crush ? 0.2 : 1);   // crusher: alto demais, encostava de longe
+      const hw = e.T.hitbox.w * e.T.sc / 2 * (e.T.crush || e.T.tall ? 0.75 : 1), hh = e.T.hitbox.h * e.T.sc / 2 * (e.T.crush || e.T.tall ? 0.2 : 1);   // crusher: alto demais, encostava de longe
       e.attacking = pushOutOfHouse(e, hw + 1, hh + 1) || (() => {
         const R = houseRect();
         return e.x > R.l - hw - 3 && e.x < R.r + hw + 3 && e.y > R.t - hh - 3 && e.y < R.b + hh + 3;
@@ -12106,12 +12490,12 @@ function update(dt) {
       if (d > 0 && d < minD) {
         // o mais pesado empurra mais (o tank abre caminho entre os básicos)
         const ma = a.T.knockMul, mb = b.T.knockMul, push = minD - d, nx = ddx / d, ny = ddy / d;
-        const fa = ma / (ma + mb), fb = mb / (ma + mb);
+        const sm = ma + mb, fa = sm > 0 ? ma / sm : 0.5, fb = sm > 0 ? mb / sm : 0.5;   // dois que não recuam (crushers): metade cada (antes 0/0 = NaN e o crusher sumia mordendo a casa)
         a.x -= nx * push * fa; a.y -= ny * push * fa; b.x += nx * push * fb; b.y += ny * push * fb;
       }
     }
   }
-  if (house.active) for (const e of enemies) if (e.alive && !e.T.anaPart) pushOutOfHouse(e, e.T.hitbox.w * e.T.sc / 2 * (e.T.crush ? 0.75 : 1), e.T.hitbox.h * e.T.sc / 2 * (e.T.crush ? 0.2 : 1));
+  if (house.active) for (const e of enemies) if (e.alive && !e.T.anaPart) pushOutOfHouse(e, e.T.hitbox.w * e.T.sc / 2 * (e.T.crush || e.T.tall ? 0.75 : 1), e.T.hitbox.h * e.T.sc / 2 * (e.T.crush || e.T.tall ? 0.2 : 1));
   house.flash -= dt;
   house.shake *= Math.exp(-10 * dt);
   house.pop *= Math.exp(-5 * dt);
@@ -13055,10 +13439,13 @@ function drawEnemy(e, ghost = false) {
   const fr = bImg(alt || enemyFrame(T, frameName, e.blinkT > 0, e), biome().enemy);   // inimigos com a cara do bioma
   if (!fr) return;
   const DW = fr.width * T.sc, DH = fr.height * T.sc, X0 = -DW / 2, Y0 = -DH;   // quadro de lado: igual a (-w/2, -h-sc, w, h+sc)
-  const hop = e.hopZ || 0;             // hopper no ar
+  const hop = (e.hopZ || 0) + (e.floatZ || 0);   // hopper no ar / super lizard flutuando
   const tilt = moving ? (Math.floor(e.walk / (T.stepLen * 2)) % 2 ? 0.035 : -0.035) : 0;   // gingado a cada passada
 
-  if (!ghost) {
+  if (!ghost && T.float && MI['superlizard-circle'].complete) {   // super lizard: círculo mágico no chão em vez de sombra
+    const C = MI['superlizard-circle'], cs = 5 + 0.3 * Math.sin(clock * 3);
+    ctx.globalAlpha = 0.6 + 0.3 * Math.sin(clock * 4 + e.x); ctx.drawImage(C, Math.round(e.x - C.width * cs / 2), Math.round(ey + h / 2 - C.height * cs / 2), C.width * cs, C.height * cs); ctx.globalAlpha = 1;
+  } else if (!ghost) {
     ctx.fillStyle = 'rgba(0,0,0,.28)';
     ctx.beginPath();
     ctx.ellipse(e.x, ey + h / 2 - 2, w * 0.35 * (1 - Math.min(0.7, hop / 160)), 6, 0, 0, Math.PI * 2);
@@ -13069,6 +13456,7 @@ function drawEnemy(e, ghost = false) {
   ctx.save();
   ctx.translate(ex, ey + h / 2 - hop);
   ctx.rotate(tilt);
+  if (e.morphT > 0) { const k = 1 - e.morphT / TRANSF.morph, g = 1 + 0.35 * k + 0.06 * Math.sin(clock * 40); ctx.scale(g, g); }   // transformando: cresce tremendo
   ctx.scale(sq * (e.facing === -1 ? 1 : -1), 1 / sq);   // sprite olha para a esquerda
   if (ghost) {                           // atrás da casa: silhueta vermelha por cima do telhado
     ctx.globalAlpha = 0.5 + Math.sin(clock * 6) * 0.1;
@@ -13092,6 +13480,8 @@ function drawEnemy(e, ghost = false) {
       if (Math.floor(clock * 14) % 2) { ctx.fillStyle = '#ffe08a'; ctx.fillRect(ox + 11 * S2 + D2.width * k - 6, oy + (by + 4) * S2 - 4, 6, 6); }   // pavio aceso
     }
   }
+  if (e.morphT > 0) { const k = 1 - e.morphT / TRANSF.morph; ctx.globalAlpha = Math.min(1, 0.25 + 0.75 * k) * (Math.floor(clock * (8 + 20 * k)) % 2 ? 1 : 0.45); ctx.drawImage(tintOf(fr, '#fff6c8'), X0, Y0, DW, DH); ctx.globalAlpha = 1; }
+  if (e.transGlow > 0.02) { ctx.globalAlpha = e.transGlow; ctx.drawImage(tintOf(fr, '#ffffff'), X0, Y0, DW, DH); ctx.globalAlpha = 1; e.transGlow *= 0.93; }   // acabou de se transformar
   if (e.healGlow > 0.02) {                // acabou de ser curado: brilho verde
     ctx.globalAlpha = 0.55 * e.healGlow; ctx.drawImage(tintOf(fr, '#7dff6a'), X0, Y0, DW, DH); ctx.globalAlpha = 1;
   }
@@ -13868,6 +14258,27 @@ function drawPause() {
 }
 
 const menuHov = {};
+// grama do menu (sprites/interface/grama-menu.png, 250x57): repete na largura e balança de leve (as pontas mexem mais que a base)
+const MENU_GRASS = img('data:image/png;base64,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');
+const GRASS_SWAY = { amp: 0.8, speed: 1, cols: 10, h: 0.13, dark: 0.45 };   // mais sutil: baixa, escura e quase parada   // amp em px do sprite (na ponta); h: altura máx. na tela
+function drawMenuGrass(W, H) {
+  if (!MENU_GRASS.complete || !MENU_GRASS.naturalWidth) return;
+  const G = drawMenuGrass.dark || (drawMenuGrass.dark = (() => { const c = document.createElement('canvas'); c.width = MENU_GRASS.width; c.height = MENU_GRASS.height; const g = c.getContext('2d');
+    g.drawImage(MENU_GRASS, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(6,16,8,${GRASS_SWAY.dark})`; g.fillRect(0, 0, c.width, c.height); return c; })());   // versão escurecida (feita uma vez)
+  const gw = G.width, gh = G.height, L = Math.max(2, Math.round(Math.min(H * GRASS_SWAY.h / gh, W / 160))), cw = Math.ceil(gw / GRASS_SWAY.cols);
+  const y0 = H - gh * L, tiles = Math.ceil(W / (gw * L)) + 1;
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  for (let t = 0; t < tiles; t++) for (let c = 0; c < GRASS_SWAY.cols; c++) {
+    const sx = c * cw, sw = Math.min(cw, gw - sx); if (sw <= 0) continue;
+    const ph = (t * GRASS_SWAY.cols + c) * 0.7;
+    for (let r = 0; r < gh; r += 3) {                     // faixas de 3 linhas: a ponta balança, a base fica parada
+      const rh = Math.min(3, gh - r), k = Math.pow(1 - r / gh, 2);
+      const off = Math.round(Math.sin(clock * GRASS_SWAY.speed + ph) * GRASS_SWAY.amp * k) * L;
+      ctx.drawImage(G, sx, r, sw, rh, t * gw * L + sx * L + off, y0 + r * L, sw * L, rh * L);
+    }
+  }
+  ctx.restore();
+}
 function drawMenu() {
   if (boot.on && !boot.out) { drawBoot(); return; }   // abertura: só o cenário, o logo e o CONTINUAR
   const W = canvas.width, H = canvas.height;
@@ -13880,6 +14291,7 @@ function drawMenu() {
   ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1);       // jacaré espelhado: canto inferior direito, olhando para os botões
   drawTitleGator(S, Math.min(W * 0.3, PLAYER_SPR.w * S * 0.6), H * 0.56 + bob, -0.05);
   ctx.restore();
+  drawMenuGrass(W, H);                                      // grama na frente do jacaré, atrás dos botões
   if (titleImg.complete) {                                  // logo no alto à esquerda, em cima dos botões
     const R = menuLogoRect(), L = R.L, ly = R.y + Math.round(Math.sin(clock * 2) * L * 0.5);
     ctx.globalAlpha = 0.5; ctx.drawImage(tintOf(titleImg, '#000000'), R.x + L * 2, ly + L * 3, R.w, R.h); ctx.globalAlpha = 1;   // sombra (sem ctx.filter: lento no Firefox)
@@ -13905,15 +14317,15 @@ function drawMenuPanel() {
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x + 3, y + 4, w, h);
     if (b.big) {
       ctx.save(); ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 6 + Math.sin(clock * 3) * 4 + k * 10;
-      woodBox(x, y, w, h, 0.15 - 0.15 * k, 3, 0.12 * k); ctx.restore();
+      woodBox(x, y, w, h, 0.18 - 0.12 * k, 3, 0.06 * k); ctx.restore();
       ctx.strokeStyle = '#e9b949'; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
-    } else woodBox(x, y, w, h, 0.35 - 0.3 * k, 3, 0.1 * k + 0.2 * pr);
-    const is = Math.max(3, Math.round(h / (b.big ? 15 : 17))), ix = x + 20, iy = y + h / 2 - 3.5 * is;
-    drawPix(MENU_ICON[b.icon], ix + 2, iy + 2, is, '#140804');
-    drawPix(MENU_ICON[b.icon], ix, iy, is, b.big ? '#ffd166' : on ? '#ffe2a8' : '#e9c46a');
-    const tx = ix + 7 * is + 18; let fs = Math.round(Math.min(b.big ? 28 : 22, h * (b.big ? 0.44 : 0.4)));
+    } else woodBox(x, y, w, h, 0.38 - 0.22 * k, 3, 0.06 * k + 0.2 * pr);   // tábua escura: texto claro se destaca
+    const is = Math.max(2, Math.round(h * 0.6 / 11)), ix = x + Math.round(h * 0.32), iy = Math.round(y + h / 2 - 5.5 * is);
+    drawMenuIcon(MENU_ICON[b.icon], ix + 2, iy + 2, is, null, null, null, '#140804');   // sombra (o texto vem mais longe do ícone)
+    drawMenuIcon(MENU_ICON[b.icon], ix, iy, is, b.big ? '#ffd166' : on ? '#ffe2a8' : '#f0c75e', '#fff4d0', '#5a2e12');
+    const tx = ix + 11 * is + Math.round(h * 0.36); let fs = Math.round(Math.min(b.big ? 28 : 22, h * (b.big ? 0.44 : 0.4)));
     for (ctx.font = `bold ${fs}px monospace`; fs > 10 && ctx.measureText(b.label).width > x + w - tx - 8; ) ctx.font = `bold ${--fs}px monospace`;   // tela estreita: encolhe
-    shopText(b.label, tx, y + h / 2 + fs * 0.36, `bold ${fs}px monospace`, b.big ? '#fff1c8' : on ? '#fff3d6' : '#f1dfbf');
+    shopText(b.label, tx, y + h / 2 + fs * 0.36, `bold ${fs}px monospace`, b.big ? '#fff4d6' : on ? '#ffffff' : '#fbecd0');
     if (b.id === 'jpedia' && jpAnyNew()) jpNovo(x + w - 58, y + 4, 18);   // jacaré novo descoberto
     if (b.id === 'patch' && !patchSeen()) jpNovo(x + w - 44, y + h - 20, 14);  // versão nova ainda não lida
   }
@@ -14896,7 +15308,7 @@ function render() {
     if (!flying && !doorway) inWaterClip(player.inWater, player.x, player.y + player.h / 2, body); else body();
     if (flying) ctx.restore();
     if (doorway) ctx.restore();
-    if (player.stunT > 0 && !player.fly && !player.held && !player.swallowed) drawStunFx(player.x, player.y - player.h / 2 - 6, 4);   // atordoado: estrelinhas na cabeça
+    if (player.stunT > 0 && !(player.iceT > 0) && !player.fly && !player.held && !player.swallowed) drawStunFx(player.x, player.y - player.h / 2 - 6, 4);   // atordoado: estrelinhas na cabeça
   };
   const objs = pickups.map(b => ({ y: b.y - 30, draw: () => drawPickup(b) }));
   // tufos ordenados pela base: o dino fica atrás quando está acima deles
@@ -14926,6 +15338,9 @@ function render() {
     for (const b of bullets) objs.push({ y: b.y + BULLET_DEPTH, draw: () => drawBullet(b) });
     for (const B of beams) objs.push({ y: Math.max(B.y, B.ey) + BULLET_DEPTH, draw: () => drawBeam(B) });   // feixe alien
     for (const b of enemyBullets) objs.push({ y: b.y + BULLET_DEPTH, draw: () => drawEnemyBullet(b) });
+    for (const b of mistShots) objs.push({ y: b.y + BULLET_DEPTH, draw: () => drawMistShot(b) });
+    for (const f of mistFx) objs.push({ y: 1e9, draw: () => drawMistFx(f) });
+    objs.push({ y: 1e9 - 1, draw: drawMistFrost });
     for (const b of cucaBalls) objs.push({ y: b.y + BULLET_DEPTH, draw: () => drawCucaBall(b) });
     for (const f of cucaFades) objs.push({ y: f.y + BULLET_DEPTH, draw: () => drawCucaFade(f) });
     objs.push({ y: 1e9, draw: drawCucaTargets });
