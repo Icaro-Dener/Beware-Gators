@@ -1449,3 +1449,26 @@ Até a Cheia o jogo continua igual. Da Queimada em diante (`LATE`), uma build fe
 - Montagem dos quadros conferida com o print de referência: pés embaixo do corpo, braço dos magos para a frente na altura da boca e cajado em pé atrás da cabeça.
 - Conjuradores vêm em menor número que os tipos que substituem: até 3 ice casters, 4 wizards e 2 transform casters por wave.
 - Cada um tem entrada na Jacarepédia (habitat "Místico") e botão no painel dev.
+
+## O Abraço da Serpente: rework da anaconda (v0.42)
+
+Sem versão nova: entra na 0.42 como "Rework na anaconda." Os patch notes de todas as versões ficaram mais curtos (2 a 5 itens cada).
+
+A anaconda, chefona final da Cheia (wave 44), ganhou corpo mais longo, um ataque próprio contra o jogador e uma segunda fase com veneno.
+
+- **Corpo bem mais comprido:** cabeça + 8 partes grandes + 6 pequenas + cauda (antes 4 + 4). Cada parte tem menos vida (1.500 e 1.100 na base), então a vida total ficou parecida. As partes não mostram mais barra de vida; só a barra do chefão.
+- **Cauda nova:** os três sprites da cauda vêm de `folha-2.gif` (azul em `cauda-*.png`, roxa em `roxa-cauda-*.png`).
+- **Bote que não erra:** o bote persegue o jogador e sempre acerta; só o rolamento escapa. A espera entre botes caiu para 1,1 a 1,8 s. O bote que não prende empurra menos e atordoa por 0,5 s.
+- **Abraço (QTE com o mouse):** quando o bote acerta e o abraço não está em recarga (9 a 13 s; o primeiro só depois de 6 s), há 55% de chance de ela se enrolar no jogador. A cabeça gira em volta dele e aparece o painel "CLIQUE!": cada clique do botão esquerdo enche a barra, que desce sozinha cada vez mais rápido. Há 4 s (3,4 s na fase 2).
+  - Encheu: o jogador se solta e ela fica **tonta** e parada por 1,8 s.
+  - Não deu: **morre esmagado na hora**. O jogo e a música param na hora, e a câmera fecha no jogador. Ela continua se enrolando por 1,5 s (sprite "sendo esmagado"), o sprite vira "esmagado", ela para, e entra o fim de jogo com o título **ESMAGADO**.
+- **Sprites do jogador nas mãos dela** (`sprites/jogador/anaconda/`, da `folha.gif`), para Frank, Ricky e Tony: agarrado (2 quadros, durante o QTE), sendo esmagado (2 quadros) e esmagado. Enquanto está enrolado, o jogador fica virado para onde estava (não segue mais a mira) e as voltas da frente da cobra passam por cima dele.
+- **Fase 2 pela vida:** quando a vida total chega à metade (não mais pelo número de partes), ela troca de pele, fica roxa, passa a levar **30% menos dano** nas partes e fica **60% mais rápida** (anda, enrola e dá bote mais rápido e faz curvas mais fechadas).
+  - Cospe uma bola de veneno teleguiada; o rolamento passa por dentro. Se errar, cospe de novo em pouco tempo.
+  - O cuspe que acerta **envenena** e começa o cronômetro de **30 s** fixos.
+  - Cada parte destruída devolve 5 s. Cuspe e bote que pegam tiram 6 s.
+  - Envenenado, o jogador pisca verde como se estivesse tomando hits e aparece uma caveirinha verde em cima da cabeça (`sprites/efeitos/veneno-caveira.gif`), com bolhas subindo e a borda da tela esverdeando.
+  - Zerou: o jogo e a música param, a câmera fecha no jogador, ele fica todo verde, treme cada vez mais e cai de lado. Depois entra o fim de jogo com o título **ENVENENADO**. Caído, o corpo fica parado: sem arma e sem virar com o mouse. A mira some durante a morte e volta quando aparece a tela de fim, para clicar nos botões. Matar a anaconda cura o veneno. Com "casa invencível" no painel dev, o cronômetro só reinicia.
+- **Painel dev:** no modo treino, o chefão chamado pelo painel toca a música dele (Anaconda e Nilo: Nilo; Cuca: Cuca; Açu: a do Açu), e o tema volta quando ele morre.
+- Testado no navegador com os 3 personagens: botes (8 de 8 acertaram), abraço com e sem cliques, morte esmagado, troca de fase pela vida, resistência maior na fase 2, veneno, morte envenenada e a cauda nova.
+- Balanceamento ainda é chute (chance e tempo do abraço, tempo do veneno, resistência da fase 2).
