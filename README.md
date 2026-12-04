@@ -1295,3 +1295,48 @@ Até a Cheia o jogo continua igual. Da Queimada em diante (`LATE`), uma build fe
   - Atordoamento, congelamento e lentidão passam na mesma proporção mais rápido (`ccDecay`).
 - Resistência a fogo e veneno (`dotRes`): 15%, 25% e 35% a menos de dano contínuo.
 - Chefões não mudam.
+
+## Golpe contra chefões, personagens e uzi (v0.40)
+
+- Golpe corpo a corpo em chefões (`BOSS_MELEE`): +80% de dano. Vale para faca, katana, machado, esquiva cortante e garras da besta.
+- Cuca:
+  - O golpe no caldeirão vale 4x (`CUCA.potMelee`). A faca do começo quebra a magia em ~3 golpes, inclusive a roxa, que antes só caía com tiro.
+  - O pouso do pulo atordoa 0,6 s (antes 1,2 s), o que punia muito quem fica perto dela.
+- Uzi:
+  - Dano de 12 a 22 por bala, contra 10 a 18 antes.
+  - Estilhaço de 50% do dano, com raio maior (antes 35%).
+  - Recarga de 0,55 s (antes 0,65 s).
+  - 32 balas de 9 mm a mais por wave (antes 24).
+- Ricky:
+  - Esquiva recarrega em 3 s (antes 4 s).
+  - Velocidade 1,15x (antes 1,12x).
+  - A katana não mudou (já era a mais forte por segundo).
+- Tony:
+  - Machado: recarga 1,45x e dano 2,3x da faca (antes 1,6x e 2,2x).
+  - Revólveres: 27 de dano por tiro (antes 25).
+  - Velocidade, fôlego e recarga da besta não mudaram.
+- Elites: sem os -8% de dano extra (`BOSS_RES.elite = 1`) e resistência a controle extra de 10% (antes 20%).
+- Besta Interior:
+  - Não é agarrada (Açu e Crocodilo do Nilo) nem atordoada. Os empurrões caem para 25%.
+  - A garra mira a cabeça do Açu quando ela está ao alcance. Antes o acerto media até o centro do corpo, contava como tronco (dano ×0,45) e nunca soltava a mordida na casa.
+
+### Golpe giratório, encontros únicos e menu novo (ainda v0.40)
+
+- Golpe giratório (`SPIN`, `updateSpin`, `drawSpinBlade`):
+  - Quando a recarga do golpe chega a 0,32 s ou menos, segurar o botão direito faz a arma girar em volta do jogador. Clicar continua dando o golpe normal.
+  - Uma volta dura 2,2x a recarga. Cada jacaré no raio leva um golpe inteiro por volta, com empurrão leve. Lâmina 2 e 4 valem.
+  - A arma da mão some enquanto gira.
+- Épicas de arma, golpe e regra (as cartas de `UPGRADES` marcadas como épicas) voltaram para a coluna da direita (`drawOwnedSpecials`). A lista antes só olhava `EPIC_UPGRADES`.
+- Encontros únicos na cabana (`UNIQUE_PACT`): cada carta da noite tem 35% de chance de virar um encontro que só aparece uma vez por partida.
+  - PACTO DE SANGUE: casa -25% de vida máxima, +25% de dano em tudo, até o fim.
+  - VOTO DA LÂMINA: armas -25% de dano. Em troca, o golpe dá +50% de dano e recarrega 15% mais rápido, até o fim.
+  - VOTO DA PÓLVORA: golpe -40% de dano. Em troca, as armas dão +20% de dano e a reserva tem +30% de munição, até o fim.
+  - APOSTA DO BILL (com 30+ dentes): aposta metade dos dentes. Se a casa perder menos de 15% na wave, volta o triplo; senão, perde tudo.
+  - CABEÇA A PRÊMIO (depois do 1º chefão): wave com 5+ elites e jacarés 15% mais fortes. Prêmio: duas relíquias e cartas épicas.
+  - Os dois votos se excluem.
+- Menu principal no layout do print:
+  - Logo no canto superior esquerdo (`menuLogoRect`).
+  - Seis tábuas soltas da mesma largura embaixo da logo, com JOGAR em destaque dourado.
+  - Ranking no canto superior direito e jacaré no canto inferior direito.
+  - PATCH NOTES e OPÇÕES deixaram de ser meia tábua.
+- Logo nova: `sprites/interface/logo-v2.png` (128x64), embutida em `titleImg`. Vale também na tela de abertura.
