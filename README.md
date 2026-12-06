@@ -1593,3 +1593,55 @@ O patch v0.43 passa a se chamar **O Incêndio Final**. Ele só traz os 2 chefõe
   - As 10 mecânicas: renascer, filhotes, explosão ferindo o jogador, casca quebrando no golpe, fúria, cura do lodo, cura da sanguessuga, transparência da maré alta e brasas caindo.
   - `nbBossFor` só devolve Jaré e Gavial.
   - Sem erros no console. O localStorage foi restaurado.
+
+## Brasa Apagada: correções e ajustes (dentro da v0.43)
+
+- **FPS dos eventos:** o Couro de Carvão escurecia cada jacaré com `ctx.filter`, que é muito lento com muitos inimigos (caía para 3 FPS). Agora ele usa a mesma sobreposição com `tintOf` do `e.hot`. A Maré Alta ficou só com a transparência.
+- **Maldição da munição:** o Bill só jogava a caixa quando a luta começava, uns 10 s depois. Agora `updateBillSupply` também roda no intervalo e a maldição zera a espera (`supply.cool`).
+- **Curar casa com a vida cheia:** a vida da casa ficava fracionada (263,99 de 264) e o serviço continuava liberado. Agora só libera com pelo menos 1 de vida faltando.
+- **Grama verde na Queimada:** a chave do cache de quadros dos tufos juntava o id da imagem com a inclinação sem separador (`k1`+`12` = `k11`+`2`). Um tufo da Queimada podia pegar o quadro verde guardado de outro cenário. A chave agora tem separador.
+- **Queimada:** um inimigo novo a cada 3 waves (3, 6, 9 e 12 que o jogador vê).
+- **Elite da Cheia (crusher):** volta a receber 8% menos dano (`BOSS_RES.cheiaElite`). Os outros elites continuam sem resistência extra.
+- **Lâmina:** sem o giro ao segurar o botão com recarga baixa (`spinMode` desligado). Segurar o botão só repete o golpe. O Redemoinho continua.
+- **Range:** sem fraqueza a golpe (fraqueza: CORTE AS BALAS). O golpe corta as balas inimigas no arco (`cutEnemyShots`), cada uma vira duas metades.
+  - Cada bala cortada ganha um risco diagonal branco (`gslash` no `nbFx`), um clarão pequeno, uma congelada de 0,045 s e um tremor leve.
+  - Som próprio (`sfx.bulletCut`): chiado da lâmina, TING agudo (mais agudo com mais balas) e um estalo.
+- **Loja:**
+  - Ao abrir, vai direto para a aba com item novo (fora as relíquias, que mudam toda visita) e o Bill diz o que chegou.
+  - O item novo ganha moldura dourada pulsando.
+  - A aba mostra quantos itens novos tem ("3 NOVOS!").
+- Testado no navegador:
+  - 34 jacarés com casca: 2,4 ms por quadro.
+  - Corte de bala, caixa do Bill no intervalo, curar casa com a vida fracionada, estreias da Queimada e a loja com item novo.
+  - O localStorage foi restaurado.
+
+## Paliçada: cerca nova e castores carpinteiros (dentro da v0.43)
+
+- **Cerca com textura nova** (`sprites/cenario/cerca-nova/`): o mesmo formato de antes, só a textura mudou.
+  - Mesma quantidade de cercas (16 no nível 1), uma peça por célula.
+  - O trilho continua esticado até a cerca da direita.
+  - Peças: `lados` na fileira e `lisa` na coluna.
+  - Estilos: madeira nos níveis 1 a 3 e `pregos` nos níveis 4 e 5. O muro de pedra foi tirado.
+  - Melhorar a cerca agora enche a vida de todas, inclusive das que ficaram fora do anel novo.
+- **Nível 5 da cerca:** 720 dentes (antes 470) e 240 de vida por cerca (antes 200). O item da loja avisa "PREGOS NA CERCA" no nível 4. O ícone da loja é o de sempre.
+- Patch notes: tudo isso entrou na lista da 0.43 (sem patch novo; `GAME_VERSION` continua 0.43).
+- **Upgrades de fim de jogo (`LATE_UP`):**
+
+  | Upgrade | % por nível | Preço |
+  |---|---|---|
+  | Bala de Prata | 5% (era 8%) | 140 + 70/nível (era 90 + 45) |
+  | Aço de Forja | 6% (era 10%) | 140 + 70/nível (era 90 + 45) |
+  | Ponta Perfurante | 8% (era 12%) | 180 + 110/nível (era 120 + 70) |
+
+- **Ícones novos** (`sprites/itens/`): `bala-prata.png`, `ponta-perfurante.png`, `aco-forja.png`, `castor-capacete.png` (Carpinteiro) e `tabuas.png` (Parede Dupla).
+- **Carpinteiro:** um castor (`sprites/itens/castor.png`) por nível, até 3.
+  - Os castores chegam no começo da wave.
+  - Com a casa ferida, cada um vai para um posto em volta dela e cura 1,5% da vida por segundo.
+  - Com a casa cheia, consertam a cerca mais ferida.
+  - Cada castor tem um limite de 10% da vida da casa por wave.
+  - Mostram o "+N" curado e soltam serragem. Quando a wave acaba, eles somem.
+- Testado no navegador:
+  - Cerca nos níveis 1 a 5 no formato antigo, com a textura nova.
+  - Castores curando a casa.
+  - Ícones na loja.
+  - Sem erros novos no console. O localStorage foi restaurado.

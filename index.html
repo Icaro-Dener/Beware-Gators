@@ -843,8 +843,9 @@ const critMul       = () => CRIT_MULT + 0.5 * lv.sCrit;        // Mira Letal: cr
 const adrenK = () => (player.adrenT > 0 ? 1 + 0.25 * (lv.rAdren || 0) : 1) * (player.focusT > 0 ? DODGE.focusK : 1);   // + FOCO da esquiva raspando   // Adrenalina (Ricky)
 const pepperK = () => player.pepperT > 0 ? GIFT_FX.pepperDmg : 1, coffeeK = () => player.coffeeT > 0 ? GIFT_FX.coffeeCd : 1;   // presentes: pimenta e café
 const pactGunK = () => (run.blood ? 1.25 : 1) * (run.vow === 'blade' ? 0.75 : run.vow === 'powder' ? 1.2 : 1);   // encontros únicos
-const lateGunK = () => (1 + 0.08 * (shop.lv.lateAmmo || 0)) * (shop.lv.rlCrown ? 1.15 : 1);   // Bala de Prata, Coroa do Açu
-const lateMeleeK = () => (1 + 0.1 * (shop.lv.lateEdge || 0)) * (shop.lv.rlCrown ? 1.15 : 1);   // Aço de Forja, Coroa do Açu
+const LATE_UP = { ammo: 0.05, edge: 0.06, ap: 0.08 };   // v0.44: era 8%, 10% e 12% por nível
+const lateGunK = () => (1 + LATE_UP.ammo * (shop.lv.lateAmmo || 0)) * (shop.lv.rlCrown ? 1.15 : 1);   // Bala de Prata, Coroa do Açu
+const lateMeleeK = () => (1 + LATE_UP.edge * (shop.lv.lateEdge || 0)) * (shop.lv.rlCrown ? 1.15 : 1);   // Aço de Forja, Coroa do Açu
 const dmgMul        = () => lateGunK() * pactGunK() * adrenK() * (shop.lv.rlStar ? 1.1 : 1) * pepperK() * (1 + 0.1 * lv.shotDmg) * (1 + 0.2 * lv.sFury) * hatMul() * (lv.swampPact ? 1.4 : 1) * (lv.sawedOff ? 1.15 : 1) * (syn('chumbo', 3) ? 1.25 : 1) * (syn('chumbo', 4) ? 1.25 : 1);   // Chumbo 10 e 20
 const BASE_ATK = 1.15;   // cadência base de todas as armas (+15%)
 const atkMul        = () => BASE_ATK * (shop.lv.rlTrigger ? 1.1 : 1) * (player.coffeeT > 0 ? GIFT_FX.coffeeAtk : 1) * (1 + 0.1 * lv.atkSpd) * (1 + 0.12 * lv.sFury) * hatMul() * (syn('chumbo', 2) ? 1.15 : 1);
@@ -1156,7 +1157,7 @@ const ENEMY_TYPES = {
            eye: { x: 10, y: 1 }, stepLen: 15, knockMul: 1, body: rangeBodyImg, blink: rangePeekImg, legs: rangeLegImgs,
            blinkEvery: [2, 5], blinkDur: 0.45,   // aqui o "piscar" é abrir o olho para espiar
            hp: 60, speed: 60, ranged: true,
-           weak: { melee: 2, short: 'GOLPE' } },
+           weak: { short: 'CORTE AS BALAS' } },
   // rusher: corre muito, vida baixa; mordida fraca (2) mas bem mais rápida que a do básico
   rusher: { id: 'rusher', name: 'RUSHER', sc: SCALE, w: 18, h: 16, hitbox: { w: 11, h: 13 }, legOffset: { x: 2, y: 13 },
            eye: { x: 7, y: 3 }, stepLen: 9, knockMul: 1.3, body: rusherBodyImg, blink: rusherBlinkImg, legs: rusherLegImgs,
@@ -1284,7 +1285,7 @@ const swapType = t => mode === 'rogue' && (biomeI >= 3 && MIST_SWAP[t] || biomeI
 const DASHER = { chance: 0.6, cd: 0.9, react: 650, dash: 680, dashT: 0.22, pose: 0.28, flee: [0.9, 1.4], zig: 0.8 };   // dash ao ver o tiro, morde uma vez e foge
 const NEW_ENEMY_AT = { 5: 'tank', 10: 'range', 15: 'rusher', 20: 'healer' };   // sorteado de novo a cada partida (rollDebuts)
 const DEBUT_WAVES = [5, 10, 16, 21];             // = waves 5, 10, 15 e 20 que o jogador vê (o Açu fica no meio)
-const QUEIMA_WAVES = [5, 10, 16, 21];   // Queimada: ritmo antigo (já está boa)
+const QUEIMA_WAVES = [3, 6, 9, 13];   // Queimada: um novo a cada 3 waves (= 3, 6, 9 e 12 que o jogador vê; o Jaré fica no meio)
 const CHEIA_AT = {}, CHEIA_INTRO = { tank: 99, range: 99, rusher: 99, healer: 99, elite: 6 };
 const QUEIMA_AT = {}, QUEIMA_INTRO = { tank: 99, range: 99, rusher: 99, healer: 99, elite: 10 };   // QUEIMADA: mesma ideia, ordem sorteada de novo
 const CHEIA_WAVES = [2, 4, 6, 8];   // v0.41: um novo a cada 2 waves (antes 5, 10, 16, 21)
@@ -1553,8 +1554,8 @@ function breakTuft(t, fx, fy, power = 300) {
   shatter(im, 0, 0, im.width, im.height, t.x - im.width * TUFT.scale / 2, t.y - im.height * TUFT.scale, TUFT.scale, 3, fx, fy, power);
 }
 function breakFenceFx(f, fx, fy) {
-  const im = FENCE_IMGS.rail, B = fenceBox(f); if (!im.complete) return;
-  const S = (B.r - B.l) / im.width;
+  const im = fencePost(fenceStyle()), B = fenceBox(f); if (!im.complete || !im.width) return;
+  const S = FENCE.sc;
   shatter(im, 0, 0, im.width, im.height, B.l, B.b - im.height * S, S, 3, fx ?? f.x, fy ?? f.base, 380);
 }
 // destrói / espalha tudo num raio: tufos e árvores quebram, cercas caem, minas e caixas voam para longe
@@ -2293,8 +2294,65 @@ function bossRumble(e, w0) {
 }
 const WHIRL = { every: 1.4, dmg: 0.6 };
 let whirlT = 0;
+// CARPINTEIRO (v0.44): um castor por nível; chegam no começo da wave e consertam a casa e as cercas na mão
+const BEAVER = { sc: 3, speed: 120, rate: 0.015, budget: 0.1, fenceRate: 12, img: img('sprites/itens/castor.png') };   // rate: % da vida da casa por segundo; budget: % por wave (cada castor)
+const beavers = [];
+function spawnBeavers() {
+  beavers.length = 0;
+  if (mode !== 'rogue' || !shop.lv.lateMend || !house.active || house.hp <= 0) return;
+  const R = houseRect();
+  for (let i = 0; i < shop.lv.lateMend; i++) {
+    const side = i % 2 ? 1 : -1, b = { x: side < 0 ? R.l - 30 - 30 * i : R.r + 30 + 30 * i, y: R.b + 30 + 20 * i, i, st: 'walk', t: 0, ph: Math.random() * 6, flip: side > 0, pop: 1,
+      budget: houseMax() * BEAVER.budget, healAcc: 0, healShow: 0 };
+    beavers.push(b); puffAt(b.x, b.y);
+  }
+  showText(house.x, houseRect().t - 40, shop.lv.lateMend > 1 ? 'OS CASTORES CHEGARAM!' : 'O CASTOR CHEGOU!', '#d9a066');
+}
+function puffAt(x, y) { for (let i = 0; i < 10; i++) particles.push({ x: x + rand(-14, 14), y: y - rand(0, 20), vx: rand(-70, 70), vy: rand(-70, -10), life: rand(0.3, 0.5), age: 0, size: rand(5, 9), grow: 16, color: 'dust', drag: 3 }); }
+function beaverJob(b) {                               // casa ferida: posto em volta dela; senão a cerca mais ferida perto
+  const R = houseRect();
+  if (house.active && houseMax() - house.hp >= 1 && b.budget > 0) {
+    const spots = [[R.l + 30, R.b + 14], [R.r - 30, R.b + 14], [R.l - 16, (R.t + R.b) / 2 + 20], [R.r + 16, (R.t + R.b) / 2 + 20]];
+    const [x, y] = spots[b.i % spots.length]; return { x, y, house: true };
+  }
+  let best = null, bd = 1e9;
+  if (b.budget > 0) for (const f of fences) if (f.hp < f.maxHp - 0.5 && !f.gate) { const d = Math.hypot(f.x - b.x, f.base - b.y); if (d < bd) { bd = d; best = f; } }
+  if (best) return { x: best.x + (b.x < best.x ? -26 : 26), y: best.base + 8, fence: best };
+  return null;
+}
+function updateBeavers(dt) {
+  if (!beavers.length) return;
+  if (mode !== 'rogue' || run.phase !== 'fight' || !house.active || house.hp <= 0) { for (const b of beavers) puffAt(b.x, b.y); beavers.length = 0; return; }   // fim da wave: vão embora
+  for (const b of beavers) {
+    b.t += dt; b.pop = Math.max(0, b.pop - dt * 4);
+    const J = beaverJob(b);
+    if (!J) { b.st = 'rest'; continue; }
+    const dx = J.x - b.x, dy = J.y - b.y, d = Math.hypot(dx, dy);
+    if (d > 8) { b.st = 'walk'; const sp = Math.min(d, BEAVER.speed * dt); b.x += dx / d * sp; b.y += dy / d * sp; if (Math.abs(dx) > 2) b.flip = dx > 0; continue; }
+    b.st = 'work';
+    let amt = 0;
+    if (J.house) { amt = Math.min(houseMax() * BEAVER.rate * dt, b.budget, houseMax() - house.hp); house.hp += amt; house.heal = Math.max(house.heal || 0, 0.25); b.flip = house.x > b.x; }
+    else if (J.fence) { amt = Math.min(BEAVER.fenceRate * dt, b.budget, J.fence.maxHp - J.fence.hp); J.fence.hp += amt; b.flip = J.fence.x > b.x; }
+    b.budget -= amt; b.healAcc += amt;
+    if ((b.healShow += dt) > 1 && b.healAcc >= 1) { showText(b.x, b.y - 50, `+${Math.round(b.healAcc)}`, '#7bd04a'); b.healAcc = 0; b.healShow = 0; }
+    if (Math.random() < dt * 9) particles.push({ x: b.x + (b.flip ? 18 : -18), y: b.y - rand(10, 26), vx: rand(-90, 90), vy: rand(-140, -40), life: rand(0.25, 0.45), age: 0, size: rand(2, 4), color: Math.random() < 0.5 ? '#bf6f4a' : '#e8d9b0', drag: 4, gravity: 500 });   // serragem
+  }
+}
+function drawBeaver(b) {
+  const im = BEAVER.img; if (!im.complete || !im.width) return;
+  const s = BEAVER.sc, w = im.width * s, h = im.height * s;
+  const hop = b.st === 'walk' ? Math.abs(Math.sin(b.t * 12 + b.ph)) * 6 : 0, work = b.st === 'work' ? Math.sin(b.t * 18) : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(b.x, b.y, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(b.x), Math.round(b.y - hop - b.pop * 12));
+  if (!b.flip) ctx.scale(-1, 1);                      // o sprite olha para a direita
+  ctx.rotate(work * 0.12); ctx.scale(1 + Math.max(0, work) * 0.06, 1 - Math.max(0, work) * 0.06);
+  ctx.drawImage(im, -w / 2, -h, w, h);
+  ctx.restore();
+  if (b.st === 'rest' && Math.floor(clock * 2 + b.ph) % 4 === 0) shopText('z', b.x + 14, b.y - h - 4, 'bold 14px monospace', '#e8d9b0', 'center', '#140804');
+}
 function updateBuildFx(dt) {
   if (mode === 'menu' || gameOver) return;
+  updateBeavers(dt);
   const fighting = run.phase === 'fight' || mode === 'test';
   if (lv.vamp) house.vampBank = Math.min(VAMP.bank * VAMP.rate * lv.vamp, (house.vampBank || 0) + VAMP.rate * lv.vamp * dt);   // Olhar Sanguinário: reserva de cura
   if (lv.eWhirl && fighting && !player.held && !player.fly && (whirlT += dt) >= WHIRL.every) {   // Redemoinho: golpe em volta
@@ -6071,6 +6129,13 @@ const sfx = (() => {
       noise({ dur: 0.4, peak: 0.8, type: 'lowpass', f0: 3000, f1: 100 }); tone({ dur: 0.3, peak: 0.5, wave: 'sine', f0: 160, f1: 40 });
       tone({ dur: 0.18, peak: 0.2, wave: 'square', f0: 880, f1: 1760 });
     },
+    bulletCut(n = 1) { // golpe partindo a bala do range: chiado da lâmina + TING agudo + estalo
+      if (!ok('bulletCut', 0.04)) return;
+      noise({ dur: 0.14, peak: 0.5, type: 'bandpass', f0: 2200, f1: 7000, q: 3 });
+      tone({ dur: 0.22, peak: 0.18, wave: 'triangle', f0: 3000 + Math.min(4, n) * 180, f1: 2700 });
+      tone({ dur: 0.12, peak: 0.1, wave: 'sine', f0: 4800, f1: 4500, delay: 0.02 });
+      noise({ dur: 0.05, peak: 0.45, type: 'highpass', f0: 4000, f1: 2000, delay: 0.05 });
+    },
     shing() {         // katana saindo da bainha
       if (!ok('shing', 0.1)) return;
       noise({ dur: 0.3, peak: 0.35, type: 'bandpass', f0: 3000, f1: 9000, q: 4 }); tone({ dur: 0.4, peak: 0.1, wave: 'triangle', f0: 3100, f1: 2900, delay: 0.05 });
@@ -7578,7 +7643,7 @@ function drawDamageNumber(p, k) {
 // resistência a dano dos inimigos comuns (elites -8% a mais; Nilo e Anaconda em BOSS_RES): Cheia 20%, Queimada 40%, Místico 60%, Assombrado 80% (wave que o jogador vê: 21, 41, 61, 81)
 // Cuca: +15% se o jogador estiver forte demais
 const RES = { from: 21, every: 20, step: 0.2, max: 0.8 };   // cada cenário = 20 waves que o jogador vê (+ os 2 chefões)
-const BOSS_RES = { nilo: 0.68, ana: 0.55, elite: 1 };   // elites: sem resistência extra
+const BOSS_RES = { nilo: 0.68, ana: 0.55, elite: 1, cheiaElite: 0.92 };   // elites: sem resistência extra; só o da Cheia (crusher) -8%
 const BOSS_MELEE = 1.8;   // golpe corpo a corpo (e garras da besta) em chefões: +80% de dano   // Crocodilo do Nilo -25%, Anaconda -35%, elites -8% de dano recebido
 const ELITE_IDS = ['elite', 'crusher', 'commander', 'superlizard'];   // elite e as trocas dele na Cheia e na Queimada
 // FIM DE JOGO (da Queimada em diante): a build fechada encontra resistência
@@ -7640,7 +7705,7 @@ const kM = e => (e.T.knockMul ?? 1) * (1 - ccRes(e));                           
 const dotRes = e => mode === 'rogue' && !e.T.boss && isLate() ? 1 - LATE.dot[lateB()] : 1;
 const enemyRes = e => {
   let k = 1;
-  const ap = 1 - 0.12 * (shop.lv.lateAP || 0);   // Ponta Perfurante: ignora parte da resistência
+  const ap = 1 - LATE_UP.ap * (shop.lv.lateAP || 0);   // Ponta Perfurante: ignora parte da resistência
   if (mode === 'rogue' && !e.T.boss) k = 1 - Math.min(RES.max, RES.step * Math.max(0, Math.floor((dispWave(run.wave) - RES.from) / RES.every) + 1)) * ap;
   if (e.T.cuca && e.strongRes) k *= 0.85;
   if (e.T.nilo && e.adaptK) k *= e.adaptK;   // couro grosso (niloAdapt)
@@ -7649,6 +7714,7 @@ const enemyRes = e => {
   if (e.T.ana || e.T.anaSeg || e.T.anaTail) k *= BOSS_RES.ana;
   if (e.T.anaSeg && e.owner && e.owner.p2) k *= ANA.p2Res;   // anaconda roxa: mais resistente
   if (ELITE_IDS.includes(e.T.id)) k *= BOSS_RES.elite;
+  if (e.T.id === 'crusher') k *= BOSS_RES.cheiaElite;
   if (e.aff === 'blindado') k *= 1 - (1 - AFFIX.list.blindado.res) * ap;
   return k;
 };
@@ -8636,6 +8702,22 @@ function hitHouseRanged(b) {
 
 // tamanho da bala do range (escala do sprite 16x16): revólver maior, chumbo da escopeta menor
 const enemyBulletSize = b => (b.scale || RANGE.bulletScale) >= RANGE.bulletScale ? RANGE.bulletSize[0] : RANGE.bulletSize[1];
+function cutEnemyShots(h, a) {                       // golpe corta as balas inimigas no arco (cada uma vira duas metades)
+  let n = 0;
+  for (let i = enemyBullets.length - 1; i >= 0; i--) {
+    const b = enemyBullets[i], dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy);
+    if (d > meleeRange() + 30) continue;
+    const df = Math.atan2(Math.sin(Math.atan2(dy, dx) - a), Math.cos(Math.atan2(dy, dx) - a));
+    if (Math.abs(df) > meleeArc() / 2 + 0.25 && d > 40) continue;
+    enemyBullets.splice(i, 1); n++;
+    const sp = Math.hypot(b.vx, b.vy) * 0.25 + 60, ba = Math.atan2(b.vy, b.vx), da = ba + (Math.random() < 0.5 ? 1 : -1) * rand(0.6, 0.95);
+    nbFx.push({ kind: 'gslash', x: b.x, y: b.y, a: da, L: 150, t: 0, dur: 0.22 });   // risco diagonal atravessando a bala
+    if (n === 1) gvFxFlash(b.x, b.y, 40, '255,220,140', 0.07);   // um clarão pequeno por golpe
+    for (const s of [-1, 1]) particles.push({ x: b.x, y: b.y, vx: Math.cos(ba + s * 1.2) * sp, vy: Math.sin(ba + s * 1.2) * sp - 40, life: 0.45, age: 0, size: 4, color: '#ffd166', drag: 3, gravity: 500 });
+    for (let k = 0; k < 4; k++) particles.push({ x: b.x, y: b.y, vx: rand(-120, 120), vy: rand(-120, 60), life: rand(0.1, 0.2), age: 0, size: 2, color: '#ffffff', drag: 8 });
+  }
+  if (n) { showText(h.x + Math.cos(a) * 60, h.y - 50, n > 1 ? `CORTOU ${n}!` : 'CORTOU!', '#ffd166'); sfx.bulletCut(n); hitStop = Math.max(hitStop, 0.045); cam.trauma = Math.min(1, cam.trauma + 0.12); }
+}
 function drawEnemyBullets() { for (const b of enemyBullets) drawEnemyBullet(b); }
 function drawEnemyBullet(b) {
   const im = RANGE_BULLET_IMG;
@@ -8816,7 +8898,7 @@ function startMode(m) {
   if (typeof dev !== 'undefined') dev.startWave = 0;
   Object.assign(run, { time: 0, kills: 0, spawnTimer: 0, wave: Math.max(0, startWaveParam - 1), phase: 'break', phaseT: ROGUE.firstBreak,
     toSpawn: 0, cfg: null, banner: null, threat: 0, threatPop: 0, ttkSum: 0, ttkN: 0, lateK: 1, uSeen: [], blood: 0, vow: null, stake: 0 });
-  bullets.length = 0; particles.length = 0; shards.length = 0; decals.length = 0; houseAlert.k = 0; houseAlert.lastHp = null; restoreScenery(); supply.on = false; supply.cool = 0; puddles.length = 0; booms.length = 0; hatBuffT = 0; whirlT = 0; run.arch = null; run.gun = null; run.melee = 'faca'; run.buff = null; load.on = false; run.rerolls = 0; qte.on = false; enemies.length = 0; pickups.length = 0; enemyBullets.length = 0; mistShots.length = 0; mistFx.length = 0; nbClear();
+  bullets.length = 0; particles.length = 0; shards.length = 0; decals.length = 0; houseAlert.k = 0; houseAlert.lastHp = null; restoreScenery(); supply.on = false; supply.cool = 0; puddles.length = 0; booms.length = 0; beavers.length = 0; hatBuffT = 0; whirlT = 0; run.arch = null; run.gun = null; run.melee = 'faca'; run.buff = null; load.on = false; run.rerolls = 0; qte.on = false; enemies.length = 0; pickups.length = 0; enemyBullets.length = 0; mistShots.length = 0; mistFx.length = 0; nbClear();
   ammoPop.fill(0); mouse.down = false;
   if (m === 'test') {
     for (const pos of ENEMY_POSITIONS)
@@ -9617,6 +9699,15 @@ const PATCH_NOTES = [   // name: título da versão; title: resumo embaixo
     'Fogo novo nas árvores, que ilumina a noite.',
     '10 eventos novos na Cheia e na Queimada.',
     'Buff no Tony, revólveres quebram o caldeirão da Cuca e elites sem resistência extra.',
+    'Elite da Cheia continua com resistência.',
+    'Queimada: inimigo novo a cada 3 waves.',
+    'Range sem fraqueza a golpe, mas o golpe corta as balas dele ao meio.',
+    'Sem o giro da lâmina com recarga baixa.',
+    'Cerca com textura nova; os últimos níveis põem pregos.',
+    'Carpinteiro: um castor por nível chega em cada wave e conserta a casa e as cercas na mão.',
+    'Bala de Prata, Aço de Forja e Ponta Perfurante: menos % por nível e mais caros, com ícones novos.',
+    'Loja: itens novos mais fáceis de achar.',
+    'Correções: FPS do Couro de Carvão, caixa do Bill na maldição da munição, curar casa com a casa cheia e grama verde na Queimada.',
   ] },
   { v: '0.42', name: 'Magia no Pântano', title: 'Inimigos do Místico e rework na anaconda', items: [
     'Inimigos novos no Pântano Místico.',
@@ -10396,7 +10487,7 @@ const CURSES = {
              player.ammo = 0; player.reserve = 0; player.reserve9 = 0; player.reserveR = 0; player.reserveF = 0;
              for (const k in player.mags) player.mags[k] = 0;
              for (const id in NEW_GUNS) player['res_' + id] = 0;
-             reservePop = 1;
+             reservePop = 1; supply.cool = 0; supply.on = false;   // o Bill joga a caixa na hora
            } },
 };
 // ENCONTROS ÚNICOS: raros, aparecem no máximo uma vez por partida e mudam a partida inteira (ou apostam alto numa wave)
@@ -10647,7 +10738,7 @@ function pactReward() {
 }
 function startWave() {
   run.wave++;
-  if (mode === 'rogue' && shop.lv.lateMend && house.active && house.hp > 0) { house.hp = Math.min(houseMax(), house.hp + houseMax() * 0.06 * shop.lv.lateMend); house.heal = Math.max(house.heal || 0, 0.5); }   // Carpinteiro
+  spawnBeavers();   // Carpinteiro: um castor por nível
   if (mode === 'rogue' && shop.lv.rlCanteen && house.active && house.hp > 0) { house.hp = Math.min(houseMax(), house.hp + houseMax() * 0.05); house.heal = Math.max(house.heal || 0, 0.5); }   // Cantil
   if (mode === 'rogue' && run.pendingBiome == null && biomeOfWave(run.wave) !== biomeI && !(biome().theme && biomeOfWave(run.wave) === 0)) setBiome(biomeOfWave(run.wave), true);   // segurança (ex.: painel dev); o normal é trocar dentro de casa depois do Açu
   run.sides = mode === 'rogue' && !isBossWave(run.wave) ? rollSides(run.wave) : null; sidesWarn.t = run.sides ? 5 : 0;
@@ -10939,6 +11030,7 @@ function updateWaves(dt) {
   }
   if (run.phase === 'break' && run.pendingBiome != null && !trip.on) { startTrip(true); return; }   // fim da luta com o Açu: para casa, o pântano muda
   if (run.phase === 'break') {
+    if (run.node === 'curse' && run.pactCurse === 'ammo') updateBillSupply(dt);   // maldição da munição: a caixa vem na hora
     if (!trip.on && (run.phaseT -= dt) <= 0) startWave();
     return;
   }
@@ -11483,7 +11575,7 @@ const SHOP_ITEMS = [
   },
   { tab: 'defesa', id: 'fenceRing', name: 'CERCADO', max: 5, price: () => fenceMaxed() ? fenceRepairPrice() : FENCE.lvPrice[shop.lv.fenceRing],
     quote: 'Melhor maneira de impor limites.',
-    effect: () => fenceMaxed() ? `CERCA NO MÁXIMO (${fenceMaxHp()} de vida)  ·  CONSERTAR reconstrói as quebradas` : shop.lv.fenceRing ? `+ VIDA: ${fenceMaxHp()} → ${FENCE.lvHp[shop.lv.fenceRing]} por cerca` : `cerca as bordas da terra (${ringCells().length} cercas, ${FENCE.lvHp[0]} de vida; as diagonais ficam abertas)`,
+    effect: () => fenceMaxed() ? `CERCA COM PREGOS (${fenceMaxHp()} de vida)  ·  CONSERTAR reconstrói os pedaços quebrados` : shop.lv.fenceRing ? `${shop.lv.fenceRing === 3 ? 'PREGOS NA CERCA  ·  ' : ''}+ VIDA: ${fenceMaxHp()} → ${FENCE.lvHp[shop.lv.fenceRing]} por cerca` : `cerca as bordas da terra (${ringCells().length} cercas, ${FENCE.lvHp[0]} de vida; as diagonais ficam abertas)`,
     label: () => fenceMaxed() ? 'CONSERTAR' : shop.lv.fenceRing ? 'MELHORAR' : 'CERCAR',
     can: () => fenceMaxed() ? (fenceDamage() > 0.01 || 'a cerca está inteira') : null,   // no máximo o botão vira CONSERTAR
     buy: () => { if (fenceMaxed()) repairFences(); else upgradeFences(); } },   // consertar: nos serviços do Bill
@@ -11511,21 +11603,21 @@ const SHOP_ITEMS = [
     effect: () => !tailOk('pup') ? TAIL_LOCKED : `jacarezinho aliado que caça só os atiradores: mordida de ${PUP.bite} a cada ${PUP.every} s`,
     label: () => 'ADOTAR', buy: () => { shop.lv.pup = 1; } },
   // ---- FIM DE JOGO (da Cheia em diante): upgrades caros que não acabam cedo ----
-  { tab: 'armas', id: 'lateAmmo', late: true, name: 'BALA DE PRATA', max: 10, price: () => 90 + 45 * shop.lv.lateAmmo, show: () => shopLateOk(1),
+  { tab: 'armas', id: 'lateAmmo', late: true, name: 'BALA DE PRATA', max: 10, price: () => 140 + 70 * shop.lv.lateAmmo, show: () => shopLateOk(1),
     quote: 'Fundida com o faqueiro da minha falecida. Não conta pra ninguém.',
-    effect: () => `armas de fogo: +8% de dano por nível (agora +${8 * shop.lv.lateAmmo}%)`, label: () => 'FUNDIR', buy: () => { shop.lv.lateAmmo++; } },
-  { tab: 'armas', id: 'lateEdge', late: true, name: 'AÇO DE FORJA', max: 10, price: () => 90 + 45 * shop.lv.lateEdge, show: () => shopLateOk(1),
+    effect: () => `armas de fogo: +5% de dano por nível (agora +${5 * shop.lv.lateAmmo}%)`, label: () => 'FUNDIR', buy: () => { shop.lv.lateAmmo++; } },
+  { tab: 'armas', id: 'lateEdge', late: true, name: 'AÇO DE FORJA', max: 10, price: () => 140 + 70 * shop.lv.lateEdge, show: () => shopLateOk(1),
     quote: 'Forjei no fundo do quintal. Corta jacaré velho como manteiga.',
-    effect: () => `golpe: +10% de dano por nível (agora +${10 * shop.lv.lateEdge}%)`, label: () => 'FORJAR', buy: () => { shop.lv.lateEdge++; } },
-  { tab: 'armas', id: 'lateAP', late: true, name: 'PONTA PERFURANTE', max: 5, price: () => 120 + 70 * shop.lv.lateAP, show: () => shopLateOk(1),
+    effect: () => `golpe: +6% de dano por nível (agora +${6 * shop.lv.lateEdge}%)`, label: () => 'FORJAR', buy: () => { shop.lv.lateEdge++; } },
+  { tab: 'armas', id: 'lateAP', late: true, name: 'PONTA PERFURANTE', max: 5, price: () => 180 + 110 * shop.lv.lateAP, show: () => shopLateOk(1),
     quote: 'Couro grosso? Ponta mais grossa ainda.',
-    effect: () => `ignora 12% da resistência dos jacarés (cenário e blindado) por nível (agora ${12 * shop.lv.lateAP}%)`, label: () => 'AFIAR', buy: () => { shop.lv.lateAP++; } },
+    effect: () => `ignora 8% da resistência dos jacarés (cenário e blindado) por nível (agora ${8 * shop.lv.lateAP}%)`, label: () => 'AFIAR', buy: () => { shop.lv.lateAP++; } },
   { tab: 'defesa', id: 'lateWall', late: true, name: 'PAREDE DUPLA', max: 10, price: () => 80 + 40 * shop.lv.lateWall, show: () => shopLateOk(1),
     quote: 'Mais uma camada de tábua. E mais uma. E mais uma.',
     effect: () => `+8% de vida máxima da casa por nível (agora +${8 * shop.lv.lateWall}%)`, label: () => 'REFORÇAR', buy: () => { const o = houseMax(); shop.lv.lateWall++; house.hp += houseMax() - o; } },
   { tab: 'defesa', id: 'lateMend', late: true, name: 'CARPINTEIRO', max: 3, price: () => [120, 200, 300][shop.lv.lateMend], show: () => shopLateOk(1),
     quote: 'Meu compadre. Conserta a casa enquanto você dorme.',
-    effect: () => `toda wave começa curando ${6 * (shop.lv.lateMend + 1)}% da vida da casa (agora ${6 * shop.lv.lateMend}%)`, label: () => shop.lv.lateMend ? 'MELHORAR' : 'CONTRATAR', buy: () => { shop.lv.lateMend++; } },
+    effect: () => `+1 castor: chegam no começo da wave e consertam a casa e as cercas na mão (agora ${shop.lv.lateMend} castor${shop.lv.lateMend === 1 ? '' : 'es'})`, label: () => shop.lv.lateMend ? 'MELHORAR' : 'CONTRATAR', buy: () => { shop.lv.lateMend++; } },
   // ---- RELÍQUIAS (aba 4) e EVOLUÇÕES ----
   ...RELICS.map(r => ({ tab: 'reliquias', id: r.id, name: r.name, max: 1, price: () => r.price + 5 * Math.max(0, shop.visit - 1), quote: r.quote,
     effect: () => r.special && !tailOk(r.id) ? TAIL_LOCKED : (r.tag ? `+1 ${TAGS[r.tag].name}  ·  ` : '') + r.effect, buy: () => { shop.lv[r.id] = 1; },
@@ -12711,8 +12803,8 @@ function drawRain() {
 // Segura os jacarés que andam até a casa (eles mordem até quebrar) e os tiros dos ranges. O jogador passa por cima.
 // =====================================================================
 const FENCE = { sc: 3,                       // cerca menor que o resto do cenário
-  lvHp: [50, 80, 115, 155, 200],              // vida de cada cerca por nível (era 60..300: muito META)
-  lvPrice: [62.5, 140, 230, 340, 470],          // preço do nível 1 (monta a cerca) e dos upgrades
+  lvHp: [50, 80, 115, 155, 240],              // vida de cada cerca por nível (era 60..300: muito META)
+  lvPrice: [62.5, 140, 230, 340, 720],          // preço do nível 1 (monta a cerca) e dos upgrades; o último é bem mais caro
   repair: [2.5, 4, 6, 8, 10],                  // dentes por cerca quebrada (danificada paga proporcional), por nível
   diag: 0.33, perSide: 4, perDiag: 3 };   // nível 2+: 3 cercas em cada diagonal                   // só 4 cercas em cada lado                                // diagonais abertas: só monta onde a borda está a menos de ~30° de um dos 4 lados
 const fenceMaxHp = () => FENCE.lvHp[Math.max(0, shop.lv.fenceRing - 1)];
@@ -12728,7 +12820,7 @@ function upgradeFences() {
   shop.lv.fenceRing++;
   if (shop.lv.fenceRing === 1) { placeRing(); return; }
   const mx = fenceMaxHp();
-  for (const f of fences) f.maxHp = mx;
+  for (const f of fences) { f.maxHp = mx; f.hp = mx; }   // todas enchem (inclusive as que ficaram fora do anel novo)
   repairFences();                                    // melhorar reconstrói as quebradas e enche a vida de todas
 }
 function repairFences() {
@@ -12849,21 +12941,28 @@ function fenceHitPoint(x, y, pad = 0) {
   for (const f of fences) { if (f.gate) continue; const B = fenceBox(f); if (x > B.l - pad && x < B.r + pad && y > B.t - 20 - pad && y < B.b + pad) return f; }
   return null;
 }
+// CERCA (v0.44): mesmo desenho de antes (uma peça por célula, trilho esticado até a cerca da direita), com a textura nova
+// (sprites/cenario/cerca-nova/): 'lados' na fileira, 'lisa' na coluna · níveis 1 a 3: madeira · níveis 4 e 5: pregos
+const fenceStyle = (L = shop.lv.fenceRing || 1) => L >= 4 ? 'pregos' : 'madeira';
+const FENCE_PC = {};
+for (const st of ['madeira', 'pregos']) for (const p of ['encaixe', 'lados', 'lisa']) FENCE_PC[st + '-' + p] = img(`sprites/cenario/cerca-nova/${st}-${p}.png`);
+const fencePiece = (st, p) => FENCE_PC[st + '-' + p];
+const fencePost = st => fencePiece(st, 'lisa');      // pedaços quando quebra
 function drawFence(f) {
   const left = fenceAt(f.cx - 1, f.cy), right = fenceAt(f.cx + 1, f.cy), up = fenceAt(f.cx, f.cy - 1), down = fenceAt(f.cx, f.cy + 1);
-  const im = !left && !right && (up || down) ? FENCE_IMGS.post : FENCE_IMGS.rail;
-  if (!im.complete) return;
+  const st = fenceStyle(), rail = fencePiece(st, 'lados'), im = !left && !right && (up || down) ? fencePiece(st, 'lisa') : rail;
+  if (!im.complete || !im.width) return;
   f.flash = Math.max(0, f.flash - 1 / 60); f.shake *= 0.85; f.pop = Math.max(0, (f.pop || 0) - 1 / 15);
   const s = FENCE.sc, w = im.width * s, h = im.height * s, sx = rand(-1, 1) * f.shake * 3;
   if (f.gateK > 0.01) ctx.globalAlpha = 1 - 0.8 * f.gateK;   // portão aberto para o Bill: cerca abaixada (quase some)
-  const x = Math.round(f.x - w / 2 + sx), y = Math.round(f.base - h - f.pop * 10);
+  const x = Math.round(f.x - w / 2 + sx), y = Math.round(f.base - h - f.pop * 10), gy = Math.round((f.gateK || 0) * h * 0.55);
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(x + 4, f.base - 6, w - 4, 8);
-  if (right && im === FENCE_IMGS.rail) {             // trilhos até a cerca da direita (preenche o vão do grid)
+  if (right && im === rail) {                        // trilho até a cerca da direita (estica a coluna do toco do próprio sprite)
     const gx = x + w, gw = Math.round(right.x - w / 2) - gx;
-    ctx.drawImage(im, 0, 7, 1, 6, gx - 2, y + 7 * s, gw + 4, 6 * s);   // estica a coluna do trilho do próprio sprite
+    ctx.drawImage(rail, 1, 0, 1, rail.height, gx - 3, y + gy, gw + 6, h - gy);
   }
-  ctx.drawImage(f.flash > 0 ? tintOf(im, '#ffffff') : im, x, y + Math.round((f.gateK || 0) * h * 0.55), w, h - Math.round((f.gateK || 0) * h * 0.55));
+  ctx.drawImage(f.flash > 0 ? tintOf(im, '#ffffff') : im, 0, 0, im.width, im.height, x, y + gy, w, h - gy);
   ctx.globalAlpha = 1;
   if (f.hp < f.maxHp) {                              // vida da cerca
     const bw = 40, k = Math.max(0, f.hp / f.maxHp);
@@ -13504,6 +13603,9 @@ function openShop() { shop.open = true; shop.t = 0; shop.msg = ''; shop.scroll =
   if (!shop.relicOffer) rollRelicOffer();
   shop.order = {}; SHOP_ITEMS.forEach((it, i) => { const k = SHOP_ORDER.indexOf(it.id); shop.order[it.id] = k >= 0 ? k : 100 + i; });
   if (run.phase === 'shop') shop.visited = true;   // a gaveta roxa só aparece depois de passar pela loja
+  const nt = SHOP_TABS.find(t => t.id !== 'reliquias' && shopTabItems(t.id).some(shopIsNew));   // item novo: abre já na aba dele e o Bill avisa
+  if (mode === 'rogue' && nt) { shop.tab = nt.id; const nw = shopTabItems(nt.id).filter(shopIsNew).map(it => it.name.toLowerCase());
+    shop.msg = `chegou coisa nova, garoto: ${nw.slice(0, 2).join(' e ')}${nw.length > 2 ? ' e mais' : ''}! hehehe`; shop.msgT = 4; }
   mouse.down = false; sfx.select(); }
 function closeShop() { if (!shop.open) return; shop.open = false; mouse.down = false; sfx.select(); }
 const SHOP_VISIBLE = 3;
@@ -13601,7 +13703,7 @@ const SERVICES = {
     need: () => !!shop.antonyDead, full: 'o Antony está firme e forte', run: () => { shop.antonyDead = false; shop.lv.antony = 1; shop.bought.antony = true; spawnAntony(); }, msg: 'o primo voltou! hehehe' },
   heal: { label: 'CURAR CASA', key: '5', sub: 'casa 100%',
     price: () => 10 + 4 * Math.max(0, shop.visit - 1) + 3 * (lv.houseHp + shop.lv.cabin),
-    need: () => house.active && house.hp < houseMax(), full: 'a casa já está inteira, garoto',
+    need: () => house.active && houseMax() - house.hp >= 1, full: 'a casa já está inteira, garoto',
     run: () => { house.hp = houseMax(); house.heal = 1; }, msg: 'casa novinha em folha hehehe' },
   ammo: { label: 'REABASTECER', key: '4', sub: 'munição cheia',
     price: () => 10 + 4 * Math.max(0, shop.visit - 1) + 3 * (shop.lv.shotgun + shop.lv.uzi + shop.lv.revolvers),
@@ -13713,6 +13815,8 @@ const LATE_PIX = {
   lateMend: ['............', '.kkkkk......', 'kllllk......', 'kllllkkkkk..', '.kkkkkeeeek.', '....keeeek..', '....keeek...', '....keek....', '....kek.....', '....kk......'],
 };
 const lateIcoC = {};
+const LATE_ICONS = { lateAmmo: img('sprites/itens/bala-prata.png'), lateAP: img('sprites/itens/ponta-perfurante.png'), lateEdge: img('sprites/itens/aco-forja.png'),
+  lateMend: img('sprites/itens/castor-capacete.png'), lateWall: img('sprites/itens/tabuas.png') };
 const lateIco = id => lateIcoC[id] || (lateIcoC[id] = pixImg(LATE_PIX[id]));
 function drawShopIcon(id, cx, cy) {
   const put = (im2, k) => im2 && im2.complete !== false && ctx.drawImage(im2, Math.round(cx - im2.width * k / 2), Math.round(cy - im2.height * k / 2), im2.width * k, im2.height * k);
@@ -13724,7 +13828,7 @@ function drawShopIcon(id, cx, cy) {
   if (id === 'cabin') return put(METAL_ICON, 1.6);
   if (id === 'meleeUp') return put(MELEE_ICONS[run.melee] || MELEE_ICONS.faca, 3.2);
   if (id === 'mines') return put(CONS_IMGS.mine, 3.4);
-  if (id === 'fenceRing') { ctx.save(); ctx.translate(-20, 0); put(FENCE_IMGS.rail, 2.4); ctx.translate(20, 0); put(FENCE_IMGS.rail, 2.4); ctx.translate(20, 0); put(FENCE_IMGS.rail, 2.4); ctx.restore(); return; }
+  if (id === 'fenceRing') { ctx.save(); ctx.translate(-20, 0); put(FENCE_IMGS.rail, 2.4); ctx.translate(20, 0); put(FENCE_IMGS.rail, 2.4); ctx.translate(20, 0); put(FENCE_IMGS.rail, 2.4); ctx.restore(); return; }   // ícone de sempre
   if (id === 'fenceFix') return put(FENCE_IMGS.rail, 3);
   if (id === 'rod') return put(ROD_IMG, 2.2);
   if (id === 'trap') return put(itemIco('trap'), 3.6);
@@ -13737,6 +13841,7 @@ function drawShopIcon(id, cx, cy) {
     ctx.save(); ctx.drawImage(antonyTint(fr), Math.round(cx - fr.width * 1.3), Math.round(cy - fr.height * 1.3), fr.width * 2.6, fr.height * 2.6); ctx.restore(); return;
   }
   if (CONS_IMGS[id]) return put(CONS_IMGS[id], CONS_IMGS[id].width > 10 ? 3.6 : 4);
+  if (LATE_ICONS[id] && LATE_ICONS[id].complete && LATE_ICONS[id].width) return put(LATE_ICONS[id], 3.2);   // sprites/itens/ (v0.44)
   if (LATE_PIX[id]) return put(lateIco(id), 4);
   const ri = RELICS.findIndex(r => r.id === id); if (ri >= 0) return put(relicImg(RELICS[ri]), 4);
   const ec = iconCell(id); if (ec) { ctx.imageSmoothingEnabled = false; return drawIconCell(ec, Math.round(cx - 22), Math.round(cy - 22), 44); }   // cabe no palco do card
@@ -13950,6 +14055,9 @@ function drawShopRow(q, selected) {
   }
   ctx.strokeStyle = selected ? '#ffd23a' : hov ? '#fff3d6' : '#2a1208'; ctx.lineWidth = selected ? 5 : 3;
   ctx.strokeRect(x + (selected ? 2.5 : 1.5), y + (selected ? 2.5 : 1.5), w - (selected ? 5 : 3), h - (selected ? 5 : 3));
+  if (shopIsNew(it) && !selected) {                   // item novo: moldura dourada pulsando
+    ctx.strokeStyle = `rgba(255,209,102,${(0.55 + 0.4 * Math.sin(clock * 6)).toFixed(2)})`; ctx.lineWidth = 4; ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
+  }
 }
 function drawShop() {
   if (!shop.open) return;
@@ -14014,11 +14122,12 @@ function drawShop() {
     if (on) { ctx.fillStyle = '#4caf3a'; ctx.fillRect(t.x + 8, t.y + t.h - 11, t.w - 16, 5); }
     const tf = Math.max(18, Math.min(26, Math.floor(t.h * 0.42)));
     shopText(`${t.i + 1}  ${t.tab.name}`, t.x + t.w / 2, t.y + t.h / 2 + tf * 0.36, `bold ${tf}px monospace`, on ? '#2a1208' : hl ? '#fff3d6' : '#e0c49c', 'center', on ? 'rgba(255,244,220,.55)' : '#140804');
-    if (shopTabItems(t.tab.id).some(shopIsNew)) {
-      const p = 1 + Math.sin(clock * 8) * 0.1;
-      ctx.save(); ctx.translate(t.x + t.w - 34, t.y + 2); ctx.rotate(0.12); ctx.scale(p, p);
-      ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#3a0808'; ctx.strokeText('NOVO!', 0, 0);
-      ctx.fillStyle = Math.floor(clock * 4) % 2 ? '#ff4d4d' : '#ffe08a'; ctx.fillText('NOVO!', 0, 0); ctx.textAlign = 'left'; ctx.restore();
+    const nNew = shopTabItems(t.tab.id).filter(shopIsNew).length;
+    if (nNew) {                                        // selo com quantos itens novos a aba tem
+      const p = 1 + Math.sin(clock * 8) * 0.1, tx2 = nNew > 1 ? `${nNew} NOVOS!` : 'NOVO!';
+      ctx.save(); ctx.translate(t.x + t.w - (nNew > 1 ? 50 : 34), t.y + 2); ctx.rotate(0.12); ctx.scale(p, p);
+      ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#3a0808'; ctx.strokeText(tx2, 0, 0);
+      ctx.fillStyle = Math.floor(clock * 4) % 2 ? '#ff4d4d' : '#ffe08a'; ctx.fillText(tx2, 0, 0); ctx.textAlign = 'left'; ctx.restore();
     }
   }
   // lista (de cima para baixo), com a barra de rolagem
@@ -14204,7 +14313,7 @@ function updateCards(dt) {
 // GOLPE GIRATÓRIO: com a recarga do golpe muito baixa, segurar o botão direito faz a arma girar em volta do jogador
 // (clicar continua dando o golpe normal). Acerta tudo em volta, uma vez por volta em cada jacaré.
 const SPIN = { at: 0.32, hold: 0.22, turn: 2.2, dmg: 1, r: 0.75, hitArc: 0.55 };   // turn: duração de uma volta = recarga x 2,2
-const spinMode = () => meleeCooldown() <= SPIN.at;
+const spinMode = () => false;   // giro da lâmina com recarga baixa: removido (segurar o botão só repete o golpe)
 function updateSpin(dt) {
   const period = meleeCooldown() * SPIN.turn, w = Math.PI * 2 / period, a0 = player.spinA;
   player.spinA += w * dt;
@@ -14274,6 +14383,7 @@ function meleeStrike(mul = 1) {
     }
   }
   gvParry(h, a);                                               // tiros do Gavial: destrói, reflete ou explode
+  cutEnemyShots(h, a);                                         // balas do range: o golpe corta ao meio
   // faíscas do corte ao longo do arco
   for (let i = 0; i < 20; i++) {
     const t = a + rand(-meleeArc() / 2, meleeArc() / 2), r = rand(40, meleeRange());
@@ -15085,7 +15195,7 @@ const tuftCache = new Map();
 let tuftKeyN = 0;
 const TUFT_PAD = 16;                 // folga lateral (px de tela) para a inclinação
 function tuftFrame(im, flip, swayQ) {
-  const key = (im.__tk || (im.__tk = 'k' + (tuftKeyN++))) + (flip ? 'f' : '') + swayQ;
+  const key = (im.__tk || (im.__tk = 'k' + (tuftKeyN++))) + (flip ? 'f' : 'n') + '|' + swayQ;
   let c = tuftCache.get(key);
   if (c) return c;
   const S = TUFT.scale, w = im.width, h = im.height, sway = swayQ / 2;
@@ -15642,9 +15752,9 @@ function drawEnemy(e, ghost = false) {
   if (e.T.nb) return nbDrawE(e, ghost);
   if (e.T.nilo) return drawNilo(e, ghost);
   if (e.T.boss) return drawBoss(e, ghost);
-  if (!drawEnemy.inner && (e.evSub || e.coal > 0)) {   // MARÉ ALTA (submerso) e COURO DE CARVÃO (escurecido)
-    const k = e.evSub ? evSubK(e) : 1;
-    ctx.save(); ctx.globalAlpha *= k; if (e.coal > 0) ctx.filter = `brightness(${(0.35 + 0.65 * (1 - e.coal / e.coalMax)).toFixed(2)}) saturate(.4)`;
+  if (!drawEnemy.inner && e.evSub) {                  // MARÉ ALTA (submerso): só transparência (ctx.filter derrubava o FPS)
+    const k = evSubK(e);
+    ctx.save(); ctx.globalAlpha *= k;
     drawEnemy.inner = true; try { drawEnemy(e, ghost); } finally { drawEnemy.inner = false; ctx.restore(); }
     if (e.evSub && k < 0.9 && !ghost) evRipple(e, 1 - k);
     return;
@@ -15689,6 +15799,7 @@ function drawEnemy(e, ghost = false) {
   if (T.axe) drawEliteAxe(e, w, h, frameName);   // elite: machado de batalha
   if (T.drawX) T.drawX(e, w, h, frameName);      // blade: katana
   if (e.hot) { ctx.globalAlpha = 0.32 + 0.1 * Math.sin(clock * 12 + e.x); ctx.drawImage(tintOf(fr, '#ff5a1a'), X0, Y0, DW, DH); ctx.globalAlpha = 1; }
+  if (e.coal > 0) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.7 * Math.min(1, e.coal / e.coalMax + 0.25); ctx.drawImage(tintOf(fr, '#1e1814'), X0, Y0, DW, DH); ctx.globalAlpha = ga; }   // COURO DE CARVÃO: casca escura (sem ctx.filter)
   if (e.hat) drawHatOn(e.hat, T.body, -w / 2, -h - T.sc, (T.top || 0) + (frameName === 'pass' ? 0 : 1), T.sc, e.flash > 0);
   if (e.vest || e.helmet || e.dyn) {                 // armadura (sprites do primo Antony) e a dinamite do rusher
     const by = (T.top || 0) + (frameName === 'pass' ? 0 : 1), S2 = T.sc, ox = -w / 2, oy = -h - T.sc;
@@ -17558,6 +17669,7 @@ function render() {
     if (shop.lv.turret && (house.active || house.decor)) objs.push({ y: houseRect().b - 34, draw: drawTurret });
     if (turret.bolts.length) objs.push({ y: 1e9, draw: drawTurretBolts });
     for (const f of fences) objs.push({ y: f.base - 18, draw: () => drawFence(f) });
+    for (const b of beavers) objs.push({ y: b.y, draw: () => drawBeaver(b) });
     for (const t of throwables) objs.push({ y: throwPos(t).y, draw: () => drawThrowable(t) });
     if (ally.active) objs.push({ y: ally.y, draw: drawAlly });
     if (bill.active) objs.push({ y: bill.y - 36, draw: drawBill });
@@ -17576,6 +17688,7 @@ function render() {
     objs.push({ y: houseRect().b - 36, draw: drawHouse });
     if (shop.lv.turret) objs.push({ y: houseRect().b - 34, draw: drawTurret });
     for (const f of fences) objs.push({ y: f.base - 18, draw: () => drawFence(f) });
+    for (const b of beavers) objs.push({ y: b.y, draw: () => drawBeaver(b) });
     for (const m of mines) objs.push({ y: m.y - 50, draw: () => drawMine(m) });
     for (const p of props) if (inView(p.x, p.y, 60, 10, 80)) objs.push({ y: p.y - 20, draw: () => drawProp(p) });
   }
