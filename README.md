@@ -1472,3 +1472,124 @@ A anaconda, chefona final da Cheia (wave 44), ganhou corpo mais longo, um ataque
 - **Painel dev:** no modo treino, o chefão chamado pelo painel toca a música dele (Anaconda e Nilo: Nilo; Cuca: Cuca; Açu: a do Açu), e o tema volta quando ele morre.
 - Testado no navegador com os 3 personagens: botes (8 de 8 acertaram), abraço com e sem cliques, morte esmagado, troca de fase pela vida, resistência maior na fase 2, veneno, morte envenenada e a cauda nova.
 - Balanceamento ainda é chute (chance e tempo do abraço, tempo do veneno, resistência da fase 2).
+
+## O Incêndio Final: chefões novos da Queimada (v0.43; nasceu como "Os Reis do Pântano", com 6 chefões)
+
+- Queimada, Místico e Assombrado ganharam chefões próprios no meio e no fim do cenário (`NB_WAVES`, `nbBossFor`). Eles entram no lugar do Açu albino e da Cuca, que continuam só no Pântano. Nas voltas depois do Assombrado, os dois do Assombrado se repetem com +50% de vida e +35% de dano a cada volta (`nbTier`).
+- Arte provisória: pixel art gerada no código (`nbCroc` monta o jacaré de lado a partir de medidas e cores em `NB_ART`; tronco, obelisco, lápide e peixe em `NB_PIX`). Dá para trocar pelos sprites de verdade depois.
+- Base comum: marcas no chão (`nbMarks`), zonas de fogo e ácido (`nbHaz`), tiros (`nbShots`), ondas (`nbRings`), rachaduras (`nbCracks`). Chefão enterrado, no ar ou submerso fica intangível (`e.untouch`): tiro, explosão e fogo passam por ele. Resistência de 30% (`NB.res`), 130 dentes e um super upgrade no fim, como os outros.
+- Painel dev, aba JOGO: um botão de bossfight para cada um. Cada um tem ficha na Jacarepédia, e o Assombrado virou habitat.
+
+| Chefão | Onde | Vida | Luta |
+|---|---|---|---|
+| Jaré | Queimada, meio (wave 55) | 42.000 | Sprites próprios. Morde a casa e dá bote no jogador. Se enterra e vem por baixo deixando rastro de fogo; sai num círculo marcado com fogo em volta. Campo de cinzas: montes falsos em volta do jogador (veja abaixo). Furioso: 3 saídas seguidas e mais montes. |
+| Gavial Armado | Queimada, fim (wave 66) | 36.000 | Sprites próprios. O mais rápido do jogo: corre entre pontos de tiro, esquiva dos tiros rolando e atira na casa com revólver, uzi ou duas armas. Aos 66% saca a escopeta; aos 33% fica furioso e só usa escopeta. Golpe nos tiros dele: destrói, reflete ou explode. Tiro devolvido o deixa VULNERÁVEL. Katana de perto e agarrão com QTE de ritmo (veja abaixo). |
+| Crocodilo Australiano | Místico, meio (wave 77) | 52.000 | Dá saltos com marca no chão, 2 seguidos (3 furioso), que esmagam cercas e atordoam. Emboscada: vira um tronco entre 4 a 6 troncos falsos chegando na casa. O verdadeiro solta bolhas e pisca o olho. Atire nele para ACHAR (fica tonto). Se ninguém achar em 7,5 s, ele morde a casa (80). |
+| Caiman Rei | Místico, fim (wave 88) | 66.000 | Coroa e capa. Três obeliscos (5.200 de vida cada) deixam ele imune; furioso, os obeliscos voltam. Decretos reais: AJOELHEM (você fica lento), GUARDA REAL (4 caimans e 1 big caiman) e ESPELHO (por 3 s os tiros nele voltam em você). O cetro varre até a casa (36), mas a primeira cerca no caminho segura o raio e quebra. Também solta uma onda real. |
+| Bebezinho e os Manos | Assombrado, meio (wave 99) | 14.000 + 20.000 + 15.000 + 15.000 | Grandão (morde a casa e investe em linha), Cuspidor (ácido em arco, que deixa poças) e Ligeiro (bote no jogador e foge). O bebê não leva dano enquanto houver mano ou lápide: tiro nele enche a MANHA. O choro atordoa e deixa os manos furiosos (+40% de velocidade, +30% de dano). Mano caído vira lápide: quebre antes que o bebê chegue e traga o mano de volta como fantasma (metade da vida). Sozinho, o bebê foge e chora mais vezes. |
+| Purussaurus | Assombrado, fim (wave 110), chefão final | 115.000 | Gigante. Pisão com onda e 4 rachaduras (uma na sua direção), que quebram cercas e passam por baixo da casa. Também morde na frente e dá cauda atrás. Na metade, a carne queima e ele vira FÓSSIL VIVO, com esqueleto verde: inspira puxando você (tiro na boca aberta leva 3x; se chegar na boca, ele cospe você), sopra fogo fantasma em cone e faz chover ossos em você e na casa. |
+
+- Testado no navegador com cada chefão: ciclos de ataque, intangibilidade, tontura, decretos, revive pelas lápides, fase de fóssil, fim da luta com o super upgrade, Jacarepédia e botões do painel dev. Sem erros no console.
+- A vida e o dano são o primeiro chute. Sem defesa nenhuma, o Rei (antes do ajuste do cetro) e a família derrubaram a casa base (200) em uns 40 s. Vale jogar e ajustar.
+
+## Jaré com sprites e luta nova (v0.43)
+
+- Sprites de `sprites/boss/jare/folha.gif` (atualizada; 4 quadros cada): andando, mordendo, cavando, mordendo das cinzas, agarrando das cinzas, tonto, saindo das cinzas e morto. Também o monte de cinzas com e sem olhos, o buraco por onde ele entra e sai, e fogo pequeno e grande.
+- **Túnel mais frequente:** ele entra na terra a cada 3,5 a 5 s (furioso, 2,5 a 3,5 s). Enterrado, deixa fogo pequeno pelo caminho (queima por 3,2 s). A saída tem 10 focos de fogo grande.
+- **Fogo que espalha:** cada foco do Jaré acende mais 2 em volta depois de 0,7 s, por até 2 gerações (no máximo 45 focos ao mesmo tempo).
+- **Fogo queima a casa:** foco do Jaré em cima da casa tira 6 de vida a cada 0,5 s (um tique por vez, por mais focos que tenha).
+- **Caçada** (novo): metade das vezes que entra na terra (60% furioso), em vez do túnel de fogo ele corre por baixo da terra até o jogador (520 px/s, até 2,6 s). Chegando perto, o monte incha e marca um círculo por 0,4 s e abocanha: se o jogador ainda estiver dentro, é agarrado (QTE). Se errar, ele sai da terra.
+- **Transições:** ao entrar, ele cava (4 quadros em 0,9 s) e o monte cresce por cima, com som e tremor. Enterrado, a terra ronca e treme. Antes de sair, o monte incha e a tela treme cada vez mais; ao sair, o monte afunda, fica o buraco e toca o "saindo das cinzas".
+- **Campo de cinzas** (a cada 9 a 12 s; furioso, 6,5 a 8,5 s): ele some e 4 montes brotam longe do jogador (6 furioso), a uns 450 a 700 px, um de cada vez, crescendo do chão com poeira, som e tremor. Depois se arrastam até ele. **O monte com olhos é sempre o Jaré.** Acertar um monte falso faz ele explodir em cinza e sair um toasted. Os que sobram afundam devagar quando o campo acaba (11 s).
+- **Desenterrado:** acertar o monte certo (tiro ou golpe; enterrado ou caçando, só golpe) ou escapar do agarrão faz ele cavar rápido até um dos 4 cantos do mapa (sorteado, longe de onde estava), sair da pilha virado para o meio e ficar tonto por 4,5 s.
+- **Mordida das cinzas:** no campo, o monte dele marca um círculo, avança por baixo e morde. Alcance maior: começa a até 580 px, avança a 600 px/s e pega num raio de 230 px.
+- **Agarrão:** a mordida pega o jogador com 80% de chance (92% furioso). Se não pegar, atordoa o jogador por 1,1 s. O jogador aparece preso na boca com o sprite do personagem certo (`agarrado.png`: Ricky azul, Tony vermelho, Frank verde). QTE mais tranquilo: **3 golpes com o botão direito** em 3,4 s, um depois do outro (clicar no meio do golpe não conta). Deu certo: o Jaré leva 900 de dano e sai tonto. Não deu: **engolido**, igual ao crocodilo (fim de jogo).
+- Testado no navegador: campo de cinzas, monte falso soltando jacaré, monte certo desenterrando, agarrão com 3 golpes e engolido. Depois: montes nascendo longe, saída para o lado, mordida que atordoa, fogo espalhando e as transições. Sem erros no console.
+- Rodada 3, testada no navegador: caçada agarrando, fuga até o canto e tonto por 4,5 s, monte falso soltando toasted, alcance da mordida e fogo tirando vida da casa. Sem erros.
+
+## Tony mais forte, Cuca vencível com revólver e elites sem resistência (v0.43)
+
+- **Tony:** voltam os buffs que tinham sido revertidos. Velocidade 0,92 (era 0,86), fôlego 0,85 (era 0,7) e a Besta Interior volta a cada 5 waves (eram 7). O revólver com 27 de dano e o machado mais rápido continuam.
+- **Cuca com o Tony:** na 1ª fase ela só leva dano tonta, e para atordoar é preciso golpear durante a magia verde ou quebrar o caldeirão (750) durante qualquer magia. O revólver tirava uns 280 do caldeirão por magia, então o Tony dependia de chegar perto dela a tempo. Agora o revólver acerta o caldeirão com 3,5x: 8 tiros quebram (cerca de 2,5 s, a magia dura 3,2 s).
+- **Elites:** saiu a última resistência deles, os +10% de resistência a controle (só valia da Queimada em diante). A resistência a dano já tinha saído na v0.40.
+- Testado no navegador: 8 tiros de revólver quebram o caldeirão nas magias roxa e verde; sem erros.
+
+## Rework do Gavial: Gavial Armado, chefão final da Queimada (v0.43)
+
+- **Lugar:** o Gavial agora fecha a Queimada (wave 66) e o Crocodilo Australiano foi para o meio do Místico (wave 77), no lugar dele (`NB_WAVES`). A música de chefão final foi junto com o Gavial.
+- **Sprites:** `sprites/boss/gavial/` recortados da folha 377 (`folha.gif`): andar, esquiva, guarda, katana, corte, tonto, morto, rindo com cada personagem na mão (Ricky, Tony, Frank), armas com a mão (uzi, revólver, escopeta) e os 3 tiros redondos. O corpo não tem braço: a arma é desenhada com a mão no peito (`GV_HAND`). As lagoas e os peixes saíram.
+- **Vida e velocidade:** 36.000 de vida (era 56.000). Corre a 430 px/s (560 furioso), o mais rápido do jogo.
+- **Tiros:** para longe da casa e do jogador, mira com um laser vermelho e dispara na casa. Revólver: 3 tiros precisos de 12. Uzi: 8 tiros rápidos de 4, espalhados. Pode vir com uma arma, duas uzis, dois revólveres ou uma de cada (as mãos se alternam). Os tiros também acertam o jogador e as cercas no caminho.
+- **Escopeta:** aos 66% entra no sorteio. Atira cartuchos que abrem em 7 chumbos de 7 perto do alvo (o jogador, se estiver a menos de 520 px; senão a casa). Aos 33% fica furioso: mais rápido, esquiva mais e só usa escopeta (3 cartuchos por rajada).
+- **Esquiva:** vê o tiro chegando (240 px, na direção dele) e rola para o lado em 0,3 s, intocável. 80% de chance, a cada 0,8 s (0,55 s furioso). Golpe corpo a corpo não é esquivado.
+- **Golpe nos tiros (a mecânica da luta):** o golpe do jogador destrói tiro de uzi e chumbo, **reflete** tiro de revólver e **explode** o cartucho da escopeta (a explosão também machuca os jacarés em volta). O tiro refletido ou os chumbos da explosão voltam teleguiados nele: 900 de dano (1.350 da explosão) e **VULNERÁVEL** por 3 s (2,3 s furioso), levando o dobro.
+- **Katana:** se o jogador chega a 190 px, ele prepara (0,28 s), corta na frente (tira 1 coração e empurra, quebra cerca) e corre para longe.
+- **Agarrão:** a cada 15 a 19 s marca uma linha até o jogador e dá um bote rápido. Se pegar, segura o jogador na mão e ri da cara dele. Botões descem em 3 trilhas: **A** (amarelo), **W** (azul) e **D** (vermelho); também valem as setas. Aperte a tecla certa quando o botão chega na linha. Acertar 4 de 6 (5 de 8 furioso): escapa e ele fica vulnerável. Errar demais: corte de katana, 1 coração e ele foge.
+- Testado no navegador: rajadas com todas as combinações de arma, esquivas (21 de 60 tiros de escopeta), reflexo e explosão deixando ele vulnerável, katana, agarrão escapando e falhando, fases de 66% e 33%, morte e o desenho de cada estado. Sem erros no console.
+
+### Rodada 2: cutscenes, armas, tiros e impacto (v0.43)
+
+- **Cutscene do Jaré:** a câmera fecha onde ele vai sair e o chão treme cada vez mais por 1,6 s, com ronco, baques, brasas subindo e o monte com olhos inchando. Depois ele **explode da terra**: clarão, tela branca, pedras e cinza voando, 4 anéis de choque, 7 focos de fogo em volta (não espalham), rugido e o nome na tela. A luta começa aos 3,9 s; até lá ele é intocável.
+- **Cutscene do Gavial:** a câmera fecha, riscos de vento cortam a tela, ele dá um **dash** de fora do mapa (uns 2.400 px/s, com rastro azul), **desliza** com a katana em guarda soltando faísca dos pés e **corta o ar**: risco branco atravessando a tela, clarão e congelada rápida. Depois guarda a katana, saca revólver e uzi girando na mão e ri. A luta começa aos 3 s.
+- **Corrida mais suave:** inclina para a frente, balança subindo e descendo, e as mãos (`mao-1/2.png`, folha 378) balançam na corrida. Mão sem arma vira um punho fechado; no bote do agarrão ele vai de soco na frente. Rastro azul na esquiva, no bote, na fuga depois do corte e na cutscene.
+- **Armas giram como as do jogador:** cada arma aponta para a casa o tempo todo (ou para o alvo da rajada), virando por cima quando o alvo fica do outro lado. As duas armas ficam na frente do corpo, sempre visíveis. Coice no tiro, quadro de tiro da folha (`*-2.png`) e bomba da escopeta com tchac-tchac e cartucho vermelho caindo. Troca de arma gira as armas na mão.
+- **Tiros redondos** (`tiro-azul/amarelo/vermelho.png`): uzi azul, revólver amarelo, escopeta vermelho (cartucho grande pulsando, chumbo pequeno). Todos com brilho e rastro. **Revólver e cartucho têm um anel branco piscando**: são os que dá para rebater. O tiro rebatido volta dourado, maior e com rastro longo. Os tiros ficaram um pouco mais lentos para dar tempo de golpear: revólver 660 (era 820), uzi 850 (era 1.050), cartucho 480 (era 560).
+- **Impacto:** clarão na boca do cano, fumaça e cápsula caindo a cada tiro; tremor maior no revólver e na escopeta. Rebater toca um TING metálico, solta faíscas e congela o tempo por um instante (mais forte ao refletir ou explodir). Tiro devolvido acertando: clarão, anéis, congelada e tremor forte. Tiros na casa e nas cercas soltam lascas. Katana com risco branco, faíscas e congelada quando acerta. Troca de fase com clarão e anéis.
+- **Sons novos:** revólver e uzi do Gavial, bomba da escopeta, cartucho abrindo, TING do rebate, tiro devolvido, katana saindo da bainha, deslize, deslocamento rápido, acerto e erro no QTE e o tremor do Jaré.
+- **QTE do agarrão:** os sprites redondos agora são os tiros. O QTE usa teclas desenhadas (A verde, W vermelha, D amarela) com a letra, piscando branco quando estão na hora. **Acerto:** "PERFEITO!" ou "BOA!", anel e faíscas na cor da tecla, nota musical subindo a cada acerto, gomo verde na barra de fuga, tremor e o Gavial treme. **Erro:** X vermelho, "ERROU!", tela vermelha, painel chacoalhando, buzina grave e ele ri. Combo aparece a partir de 2 acertos. **Escapar:** clarão, anéis, explosão de faíscas e congelada. **Falhar:** corte vermelho na tela.
+- **Chefão não mata:** golpe de chefão (qualquer um, inclusive os antigos) com o jogador no último coração não tira o coração; aparece "POR UM FIO!". O jogador só morre por QTE perdido (agarrão do Gavial), veneno da Anaconda ou ser engolido (Crocodilo do Nilo e Jaré).
+- Testado no navegador: cutscene do Gavial (dash, deslize, corte e saque das armas) e do Jaré (tremor, erupção e rugido), as duas armas girando para a casa, rajada com tiros redondos, rebate do revólver (630 de dano e tonto), explosão do cartucho (945 e tonto), uzi destruída, QTE com acerto e erro, golpe de chefão com 1 coração (não morre) e QTE perdido com 1 coração (morre). Sem erros no console. Não joguei uma luta inteira na mão.
+
+### Rodada 3: Jaré mais agressivo, Gavial de longe e QTE fatal (v0.43)
+
+- **Jaré, monte só leva golpe:** no campo de cinzas, tiro não acerta mais o monte certo nem os falsos; só golpe corpo a corpo (antes tiro valia no campo).
+- **Jaré, menos tonto:** desenterrado por golpe no monte, fica tonto 2,5 s (era 4,5).
+- **Jaré, ataques mais rápidos e maiores:** anda a 175 (235 furioso; era 150/205). Mordida: começa a 340 px, pega a 210, preparo 0,3 s (era 300/170/0,4). Túnel: 560 px/s, marca 0,6 s, círculo 170, fogo 65 (era 440/0,8/135/50). Caçada: 650 px/s, preparo 0,3 s, raio 155 (era 520/0,4/125). Mordida das cinzas: começa a 650 px, preparo 0,45 s, avança a 800 px/s e pega num raio de 280 (era 580/0,6/600/230); montes se arrastam a 150 (era 120).
+- **Gavial atira de longe:** os pontos de tiro ficam a 760 a 1.050 px da casa (eram 460 a 720) e no mínimo a 620 px da borda dela. O caminho até lá evita passar por cima da casa. Se demorar e acabar perto da casa, ele não atira: procura outro ponto.
+- **Bote do agarrão:** mais rápido (1.800 px/s, era 1.100; preparo 0,45 s, era 0,55) e atravessa a casa em vez de travar nela (também na esquiva).
+- **Fase 2 (66%), dois olhos:** anda com os dois olhos abertos (`dois-olhos-1..4.png`, folha 379). Tiro refletido que acerta mostra o sprite de acertado (`acertado-1..4.png`, folha 380) por 0,8 s antes do tonto. Ícone da barra: `icone-1.png` (um olho) e `icone-2.png` (dois olhos, a partir da fase 2), das imagens 381 e 382.
+- **QTE:** teclas A verde, W vermelha e D amarela. Fase 1: 4 acertos para escapar, 3 erros perde (6 teclas). **Fase 2 em diante: 8 acertos, 6 erros perde** (13 teclas), mais rápido: teclas a cada 0,4 s (0,34 s furioso; era 0,55) e caindo em 0,8 s (era 1,1).
+- **Perder o QTE é fatal:** a câmera fecha, ele ri da cara do jogador por 1,4 s com o personagem na mão ("HAHAHA!", tremor), solta o jogador na frente, saca a katana e o **fatia**: risco vermelho na tela, clarão, sangue e congelada. Fim de jogo com o título "FATIADO".
+- Testado no navegador: pontos de tiro (14 rajadas, a mais perto a 637 px da casa), bote atravessando a casa e agarrando, QTE da fase 2 (8 de 13, perde com 6 erros), risada e corte até o fim de jogo, sprites novos carregando, monte do Jaré imune a tiro e desenterrando com golpe. Sem erros no console.
+
+### Rodada 4: reflexos, katana, câmera e camadas (v0.43)
+
+- **Reflexo:** cada tiro refletido que acerta tira 900 (1.350 do cartucho) e faz ele sentir dor rápido (sprite de acertado por 0,35 s), perdendo a rajada que estava dando. **No 3º reflexo** ele fica VULNERÁVEL por pouco tempo: 2 s (1,6 s furioso; antes eram 3 s / 2,3 s a cada reflexo). A barra mostra "REFLEXOS 1/3".
+- **Katana sem 4 braços:** no golpe ele usa o corpo sem braço e a katana nova (`katana-limpa.png`, imagem 384, com as duas mãos no cabo) girando no peito: erguida atrás da cabeça no preparo, desce para a frente no corte com um arco branco atrás da lâmina. Vale para o corte normal, a cutscene de chegada e o corte que fatia o jogador.
+- **Por cima do cenário:** o Gavial é desenhado depois de árvores, mato, objetos e a casa. O jogador continua na frente dele quando está mais abaixo na tela.
+- **Câmera em luta de chefão:** enquadra o jogador e o chefão juntos (meio do caminho entre os dois, com metade do avanço da mira) e afasta o zoom até 70% para caber os dois. O jogador nunca sai da tela (margem de 170 px). Vale para os chefões novos (Jaré, Gavial, Australiano, Caiman Rei, Bebezinho, Purussauro); fica de fora durante cutscenes e na morte.
+- Testado no navegador: dois reflexos dão dor e o 3º atordoa 2 s; katana no preparo e no golpe; Gavial por cima das árvores; zoom afastando com o chefão longe. Sem erros no console.
+
+## O Incêndio Final: músicas, fogo e eventos (v0.43)
+O patch v0.43 passa a se chamar **O Incêndio Final**. Ele só traz os 2 chefões da Queimada (Jaré e Gavial Armado).
+- **4 chefões fora deste patch:** Australiano, Caiman Rei, Bebezinho e Purussauro ficam na lista `NB_OFF`. O código continua lá, mas as waves deles voltam para os chefões antigos (Açu / Nilo / Cuca / Anaconda, como antes da v0.43). Saíram também da Jacarepédia (as linhas estão comentadas) e do botão de bossfight do painel dev na horda. No treino ainda dá para chamar todos.
+- **Músicas da Queimada** (`musica/`):
+  - De dia: `burned-patrol.mp3` e `hot-air-croc.mp3`.
+  - De noite: `fire-in-the-swamp.mp3` e `summer-evening.mp3`.
+  - Elas revezam igual às da Cheia (`cycle3`).
+  - Jaré e Gavial lutam ao som de `burned-chief.mp3`.
+- **Queimada mais leve:** constante `QUEIMA_EASY`. A horda tem 10% menos jacarés e no máximo 7 blades por wave. Os inimigos têm 12% menos vida, mordem 15% mais fraco e andam 5% mais devagar.
+- **Chefões da Queimada mais duros:** Jaré e Gavial têm resistência própria `res: 0.55` (era 0,7 para todos), o que dá uns 27% a mais de vida efetiva.
+- **Fogo novo:** 2 chamas recortadas da imagem 385, `sprites/cenario/fogo-p-1..4.png` (pequena) e `fogo-g-1..4.png` (grande), com 4 quadros cada.
+  - As árvores pegando fogo misturam as duas chamas.
+  - Têm brilho alaranjado por trás e soltam faíscas que sobem (mais à noite).
+  - À noite cada árvore em chamas abre a escuridão em volta (~290 px) e pinta tudo de laranja (~330 px), piscando como fogo de verdade.
+  - De noite a Queimada acende árvores com mais frequência (a cada 2 a 4 s) e por mais tempo.
+- **5 eventos novos na Cheia:**
+  - **NINHADA:** crocs-mãe soltam 2 filhotes rápidos ao morrer.
+  - **SANGUESSUGAS:** cada mordida na casa cura quem mordeu (3x o dano).
+  - **TEMPESTADE:** chove a wave toda e cai um raio a cada 1,6 a 3 s, em você, na casa ou nos jacarés.
+  - **LODO VIVO:** quem fica 2 s sem levar dano se cura 7% da vida por segundo.
+  - **MARÉ ALTA:** crocs submersos, quase invisíveis (só as ondinhas) até chegarem perto da clareira; aparecem rapidinho quando levam tiro.
+- **5 eventos novos na Queimada:**
+  - **FÊNIX:** toasteds renascem uma vez com metade da vida.
+  - **CHUVA DE BRASAS:** bolas de fogo caem com marca no chão. Miram você, os jacarés ou a clareira e queimam quem estiver embaixo (a casa também).
+  - **COMBUSTÃO:** explodem ao morrer. Ferem você e a casa se estiverem perto.
+  - **FÚRIA DO FOGO:** abaixo de 50% de vida ficam 60% mais rápidos e mordem 30% mais forte.
+  - **COURO DE CARVÃO:** uma casca de 60% da vida segura o dano. O golpe quebra a casca 3x mais rápido e o jacaré fica escuro até ela quebrar.
+- Cada evento novo tem um tom de tela próprio.
+- Testado no navegador:
+  - O fogo e a luz da queimada à noite, e a chuva de brasas na tela.
+  - As 10 mecânicas: renascer, filhotes, explosão ferindo o jogador, casca quebrando no golpe, fúria, cura do lodo, cura da sanguessuga, transparência da maré alta e brasas caindo.
+  - `nbBossFor` só devolve Jaré e Gavial.
+  - Sem erros no console. O localStorage foi restaurado.
