@@ -1645,3 +1645,25 @@ O patch v0.43 passa a se chamar **O Incêndio Final**. Ele só traz os 2 chefõe
   - Castores curando a casa.
   - Ícones na loja.
   - Sem erros novos no console. O localStorage foi restaurado.
+
+## Jacarélandia: botão Jogar e escolha de personagem na fogueira (dentro da v0.43)
+
+- **Botão Jogar:** toca um SFX de impacto (`sfx.impact`: puxada de ar + estrondo grave com cauda). A música do menu corta na hora.
+  - Transição nova (`kind: 'jland'`, `drawJland`): duas placas batem no meio da tela, um clarão e a tela treme.
+  - Aparece **JACARÉLANDIA** grande no preto. Depois as placas abrem já no cenário novo.
+- **Escolha de personagem refeita** (substitui os cartões lado a lado):
+  - Cenário próprio, não é a clareira da casa: mata do pântano à noite, com a textura do chão do jogo (sem as manchas das árvores), árvores e moitas do jogo nas bordas, vaga-lumes e um laguinho em pixel art com vitórias-régias. Atrás fica a cabana, sem as placas de metal (variação 0 da casa).
+  - Fica no lugar do mundo enquanto se escolhe (`drawCampWorld`, chão montado uma vez e guardado como imagem). Os três ficam centralizados em volta da fogueira, com um leve zoom out.
+  - Sprites novos `sprites/jogador/sentados.gif` (quadros em `sentados-1.png` sentado e `sentados-2.png` em pé). Quem está em foco levanta com um pulinho, e os outros ficam sentados e no escuro. Ricky à esquerda, Frank atrás da fogueira e Tony à direita.
+  - Sempre começa no Frank Jaré.
+  - Retrato bem grande à direita (cerca de 70% da altura da tela, limitado a 55% da largura, para não cobrir os jacarés em telas 4:3).
+  - O nome fica embaixo do retrato, colado na faixa, estilizado (inclinado, contorno grosso, degradê na cor do personagem, traço fino embaixo).
+  - Arma, melee e poder ficam numa coluna à esquerda, de cima para baixo, com ícones e nomes grandes.
+  - Faixa preta embaixo. Banners discretos, todos iguais, com um close no rosto do sprite. As setinhas ◀ ▶, ← → ou A/D trocam o foco.
+  - Clicar num banner ou num jacaré foca nele. Clicar de novo, COMEÇAR ou ENTER começa: a tela escurece e entra a abertura normal.
+  - **ESC ou TAB** voltam ao menu com um fade simples (`campBack`).
+    - Antes o jogo prendia o mouse nessa tela; o ESC soltava, pausava sem tela de pausa e travava, e o TAB abria o inventário.
+    - Agora o mouse fica solto, o P não pausa e o HUD fica escondido.
+- **Música:** `musica/the-longest-night.mp3` (The Longest Night). Toca só na Jacarélandia e some ao começar.
+- **Desempenho:** nada de `ctx.filter` (só ele custava centenas de ms por quadro). Os sprites escurecidos e a sombra do retrato ficam em cache como `<img>` (`bakeOf`, `campDim`; o nome `darkOf` já existia no jogo), porque desenhar um canvas ou ImageBitmap a cada quadro custava ~25 ms aqui. Na medição, a tela custa cerca de metade de um quadro normal de jogo.
+- Testado no navegador em 1600x900, 1920x892 e 1024x768: transição, trocas de foco (levanta e senta), ESC e TAB voltando ao menu, P sem pausar, ENTER começando com a arma certa. A cena custa menos que um quadro normal de jogo. Sem erros novos no console.

@@ -5911,6 +5911,16 @@ const sfx = (() => {
       tone({ dur: 0.08, peak: 0.08, wave: 'triangle', f0: 1568 });
       tone({ dur: 0.12, peak: 0.08, wave: 'triangle', f0: 2093, delay: 0.06 });
     },
+    impact() {        // botão Jogar: puxada de ar e as placas batendo (estrondo grave com cauda)
+      if (!ok('impact', 0.5)) return;
+      const d = 0.15;
+      noise({ dur: 0.15, peak: 0.25, type: 'bandpass', f0: 400, f1: 2600, q: 1.2 });
+      noise({ dur: 0.12, peak: 0.7, type: 'highpass', f0: 3000, f1: 900, delay: d });
+      noise({ dur: 0.9, peak: 0.95, type: 'lowpass', f0: 2400, f1: 50, delay: d });
+      tone({ dur: 0.9, peak: 0.9, wave: 'sine', f0: 120, f1: 30, delay: d });
+      tone({ dur: 0.45, peak: 0.35, wave: 'sawtooth', f0: 190, f1: 45, delay: d });
+      tone({ dur: 1.5, peak: 0.35, wave: 'sine', f0: 58, f1: 38, delay: d + 0.05 });
+    },
     waveStart() {     // começo de wave: impacto grave + tambores
       if (!ok('waveStart', 1)) return;
       noise({ dur: 0.6, peak: 0.8, type: 'lowpass', f0: 1800, f1: 60 });
@@ -6423,7 +6433,8 @@ const music = (() => {
     chief: new Audio('musica/burned-chief.mp3'),      // chefões da Queimada (Jaré e Gavial)
     cuca:  new Audio('musica/cuca.mp3'),              // luta contra a Cuca
     gameover: new Audio('musica/game-over.mp3'),     // game over (16 s, toca uma vez)
-    beast: new Audio('musica/crock-and-roll.mp3'),   // Tony transformado (Besta Interior)
+    beast: new Audio('musica/crock-and-roll.mp3'),
+    camp:  new Audio('musica/the-longest-night.mp3'), // Jacarélandia: escolha de personagem na fogueira   // Tony transformado (Besta Interior)
   };
   for (const t of Object.values(tracks)) { t.loop = true; t.volume = 0; t.preload = 'auto'; }
   tracks.gameover.loop = false;
@@ -6449,11 +6460,12 @@ const music = (() => {
   // o navegador só deixa tocar áudio depois de uma interação
   const unlock = () => { unlocked = true; };
   ['mousedown', 'keydown'].forEach(ev => window.addEventListener(ev, unlock));
-  const want = () => (niloSwallow.on || anaDeath.on ? 'none'   // engolido / morrendo para a anaconda: silêncio
+  const want = () => (menuTr.phase && menuTr.id === 'rogue' ? 'none'   // Jogar: a música do menu corta para o impacto
+    : niloSwallow.on || anaDeath.on ? 'none'   // engolido / morrendo para a anaconda: silêncio
     : gameOver && mode !== 'menu' ? (run.go && run.go.t >= GO.show ? 'gameover' : 'none')   // game over: a música some e entra a do game over junto com o título
     : beastCut.on && beastStage()[0] !== 'beast' || beastOut.on ? 'none'   // transformando (ida e volta): a música para
     : player.beast ? 'beast'                    // transformado: Crock and Roll
-    : mode === 'rogue' && load.on ? 'none'   // montando o loadout: silêncio (a música do jogo entra com a abertura)
+    : mode === 'rogue' && load.on ? (load.go > 0 ? 'none' : 'camp')   // Jacarélandia: música da fogueira (some ao começar)
     : mode === 'menu' && story.open ? 'none'   // tela da história: sem música
     : mode === 'rogue' && (bossDying() || run.phase === 'cards' && cards.super) ? 'none'   // Açu morrendo / super upgrade: a música para
     : mode === 'rogue' && (bossAlive() || trip.on && trip.boss && trip.roared || run.phase === 'break' && isBossWave(run.wave + 1)) ? (nbMusic() || (enemies.some(e => e.alive && e.T.ana) || run.phase === 'break' && isAnaWave(run.wave + 1) || !bossAlive() && isAnaWave(run.wave + 1) ? 'nilo' : enemies.some(e => e.alive && e.T.cuca) || run.phase === 'break' && isCucaWave(run.wave + 1) || !bossAlive() && isCucaWave(run.wave + 1) ? 'cuca' : enemies.some(e => e.alive && e.T.nilo) || !bossAlive() && biomeOfWave(run.wave + 1) === 1 ? 'nilo' : 'boss'))   // começa junto com o rugido no escuro
@@ -6499,7 +6511,7 @@ window.addEventListener('keyup',   e => keys.delete(e.key.toLowerCase()));
 const mouse = { x: 0, y: 0, down: false };
 // durante o jogo o mouse fica preso na tela (pointer lock): a mira anda pelo movimento do mouse. ESC solta e pausa.
 const mouseLocked = () => document.pointerLockElement === canvas;
-const lockWanted = () => typeof mode !== 'undefined' && mode !== 'menu' && !paused && !gameOver && !(typeof dev !== 'undefined' && dev.on);   // painel dev aberto: mouse solto para clicar nele
+const lockWanted = () => typeof mode !== 'undefined' && mode !== 'menu' && !paused && !gameOver && !(typeof dev !== 'undefined' && dev.on) && !load.on;   // Jacarélandia: mouse solto   // painel dev aberto: mouse solto para clicar nele
 let lockLostAt = -1e9;
 function lockMouse() {
   if (!lockWanted() || mouseLocked() || !canvas.requestPointerLock) return;
@@ -9633,19 +9645,20 @@ function drawMenuIcon(pat, x, y, s, col, light, dark, shadow) {
 }
 // transição de cada botão: aperta a tábua, cobre a tela do jeito dele, troca de tela e revela
 const MENU_TR = {
-  rogue:    { out: 0.55, in: 0.6,  kind: 'iris' },     // círculo fecha no botão e abre no jogo
+  rogue:    { out: 1.6,  in: 0.75, kind: 'jland' },    // impacto: a tela fecha em duas placas, aparece JACARÉLANDIA e abre na fogueira
   story:    { out: 0.5,  in: 0.5,  kind: 'blinds' },   // persianas cor de sépia
   jpedia:   { out: 0.12, in: 0,    kind: 'press' },    // só aperta; o livro sobe (drawJpedia)
   test:     { out: 0.42, in: 0.45, kind: 'drop' },     // tábuas caindo de cima
   settings: { out: 0.2,  in: 0.22, kind: 'dim' },      // escurece um pouco
   patch:    { out: 0.16, in: 0,    kind: 'press' },    // só aperta; a gaveta desce no HTML
+  campBack: { out: 0.35, in: 0.4,  kind: 'fade' },     // Jacarélandia -> menu: escurece e clareia
 };
 const menuTr = { id: null, phase: null, t0: 0, cx: 0, cy: 0 };
 function menuGo(id, b) {
   if (menuTr.phase || !MENU_TR[id]) { if (!menuTr.phase) menuAction(id); return; }
   b = b || menuButtons().find(q => q.id === id);
   Object.assign(menuTr, { id, phase: 'out', t0: clock, cx: b ? b.x + b.w / 2 : canvas.width / 2, cy: b ? b.y + b.h / 2 : canvas.height / 2 });
-  if (id === 'rogue' || id === 'test') sfx.select();   // história, jacarepédia, opções e notas já tocam o som ao abrir
+  if (id === 'rogue') sfx.impact(); else if (id === 'test') sfx.select();   // história, jacarepédia, opções e notas já tocam o som ao abrir
 }
 const easeIO = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
 function drawTrCover(kind, c, out) {
@@ -9667,7 +9680,36 @@ function drawTrCover(kind, c, out) {
     for (let i = 0; i < n; i++) { const k = Math.max(0, Math.min(1, c * 1.5 - (i % 2 ? 0.25 : 0) - i * 0.04)); if (k <= 0) continue;
       woodBox(i * pw, -H + H * k, pw + 1, H, 0.45, 3); }
   } else if (kind === 'dim') { ctx.fillStyle = `rgba(0,0,0,${0.55 * c})`; ctx.fillRect(0, 0, W, H); }
+  else if (kind === 'jland') drawJland(out);
+  else if (kind === 'fade') { ctx.fillStyle = `rgba(0,0,0,${c})`; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
+}
+// Jogar: duas placas batem no meio (impacto), a tela treme, JACARÉLANDIA aparece; na volta as placas abrem na fogueira
+function drawJland(out) {
+  const W = canvas.width, H = canvas.height, el = clock - menuTr.t0, u = Math.max(0.6, Math.min(W / 1280, H / 720));
+  let k, txtA, pop, flash = 0, sh = 0;
+  if (out) {
+    k = Math.min(1, el / 0.16); k *= k; const ai = el - 0.16;
+    flash = ai > 0 ? Math.max(0, 1 - ai / 0.2) : 0; sh = ai > 0 ? Math.max(0, 1 - ai / 0.45) : 0;
+    txtA = ai > 0.05 ? Math.min(1, (ai - 0.05) / 0.12) : 0; pop = ai > 0.05 ? Math.max(0, 1 - (ai - 0.05) / 0.22) : 1;
+  } else {
+    const p = Math.min(1, el / MENU_TR.rogue.in); txtA = Math.max(0, 1 - p / 0.3); pop = 0;
+    k = 1 - easeIO(Math.max(0, (p - 0.15) / 0.85));
+  }
+  const ox = rand(-1, 1) * 16 * sh * u, oy = rand(-1, 1) * 12 * sh * u, half = H / 2 * k;
+  ctx.fillStyle = '#060906'; ctx.fillRect(-40, -40, W + 80, half + 42 + oy); ctx.fillRect(-40, H - half + oy - 1, W + 80, half + 42);
+  if (k > 0.02 && k < 1) { ctx.fillStyle = '#5ccf5c'; ctx.fillRect(0, half + oy - 3, W, 3); ctx.fillRect(0, H - half + oy, W, 3); }   // bordas das placas
+  if (flash > 0) { ctx.fillStyle = `rgba(233,196,106,${flash})`; ctx.fillRect(0, H / 2 + oy - 3 * u * (1 + flash * 4), W, 6 * u * (1 + flash * 4)); }   // racha de luz no impacto
+  if (txtA > 0) {
+    const sz = Math.round(Math.min(W * 0.085, 112 * u)), sc = 1 + pop * 0.7;
+    ctx.save(); ctx.globalAlpha = txtA; ctx.translate(W / 2 + ox, H / 2 + oy); ctx.scale(sc, sc);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `bold ${sz}px monospace`;
+    ctx.fillStyle = '#0c1a0e'; ctx.fillText('JACARÉLANDIA', 7 * u, 8 * u);
+    ctx.fillStyle = '#2c5a2a'; ctx.fillText('JACARÉLANDIA', 3.5 * u, 4 * u);
+    ctx.fillStyle = '#f4f1de'; ctx.fillText('JACARÉLANDIA', 0, 0);
+    ctx.restore(); ctx.textBaseline = 'alphabetic';
+  }
+  if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.55})`; ctx.fillRect(0, 0, W, H); }
 }
 function drawMenuTransition() {
   if (!menuTr.phase || jp.shot) return;                // foto da Jacarepédia (render() dentro do openJpedia): não mexe na transição
@@ -9684,7 +9726,7 @@ function drawMenuTransition() {
 }
 function menuAction(id) {
   if (id === 'story') openStory(); else if (id === 'jpedia') openJpedia(); else if (id === 'settings') openSettings();
-  else if (id === 'ranking') openRanking(); else if (id === 'patch') openPatchNotes(); else startMode(id);
+  else if (id === 'ranking') openRanking(); else if (id === 'patch') openPatchNotes(); else if (id === 'campBack') campLeave(); else startMode(id);
 }
 // =====================================================================
 // PATCH NOTES: versão atual e o que entrou em cada uma (abre por cima do menu)
@@ -10226,6 +10268,7 @@ function updateDev() {
 
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
+  if (load.on && mode === 'rogue' && (k === 'escape' || k === 'tab')) { e.preventDefault(); if (!e.repeat) campBack(); return; }   // Jacarélandia: volta ao menu
   if (k === 'tab') {                      // TAB: inventário (nunca troca o foco da página)
     e.preventDefault();
     if (mode !== 'menu' && !gameOver && !paused && !e.repeat) { inv.open = !inv.open; tips.usedTab = true; sfx.select(); }
@@ -10253,7 +10296,7 @@ window.addEventListener('keydown', e => {
   }
   devKey(k);
   if (pact.open && (k === '1' || k === '2')) { if (!pact.pick) pactChoose(pact.offer[k === '1' ? 0 : 1]); return; }   // noite na cabana: 1 esquerda, 2 direita
-  if (load.on && !paused && k !== 'escape' && k !== 'p') { if (k === 'enter') startLoadout(); else loadArrow(k); return; }   // loadout aberto (antes da abertura): ENTER começa
+  if (load.on && !paused) { if (k === 'enter') startLoadout(); else loadArrow(k); return; }   // loadout aberto (antes da abertura): ENTER começa
   if (cut.on && !paused) { if (['e', 'enter', ' '].includes(k)) cutAdvance(); if (k !== 'escape' && k !== 'p') return; }
   if (shop.open) {
     if (k === 'e' || k === 'escape') closeShop();
@@ -10276,7 +10319,7 @@ window.addEventListener('keydown', e => {
     else if (mode === 'rogue' && run.phase === 'shop') banner(shop.visited ? 'ENTRE EM CASA' : 'FALE COM O VELHO BILL', shop.visited ? 'vá até a porta e aperte E' : 'chegue perto do carrinho e aperte E', '#c39bd3', 2.2);
     return;
   }
-  if (load.on && !paused && k !== 'escape' && k !== 'p') { if (k === 'enter') startLoadout(); else loadArrow(k); return; }   // loadout: ENTER começa
+  if (load.on && !paused) { if (k === 'enter') startLoadout(); else loadArrow(k); return; }   // loadout: ENTER começa
   if (run.phase === 'cards' && cards.list.length && !paused && ['1', '2', '3'].includes(k)) { pickCard(+k - 1); return; }
   if (run.phase === 'cards' && cards.list.length && !paused && k === 'r') { const hc = hoveredIn(cardRects()); if (hc) rerollCards(hc.i); else sfx.deny(); return; }   // R: troca a carta embaixo do mouse
   if (k === 'escape' && build.on && !paused) { build.on = false; sfx.hover(); return; }   // sai do modo de montar cerca
@@ -16266,41 +16309,108 @@ function drawCards() {
 }
 
 // =====================================================================
-// Loadout: arma + corpo a corpo + bônus, numa tela só, antes da wave 1
+// JACARÉLANDIA: escolha de personagem num cenário próprio (não é a clareira da casa): mata do pântano à noite,
+// laguinho, a cabana reformada atrás e os 3 em volta de uma fogueira. Quem está em foco levanta; os outros ficam sentados.
+// Embaixo, a faixa com os banners (setinhas trocam o foco); à direita, o retrato grande, o nome e o equipamento
 // =====================================================================
-const load = { on: false, t: 0, sel: 'billy', exp: {} };
+const load = { on: false, t: 0, sel: 'billy', exp: {}, go: 0, sw: 1, dir: 1, cam: 0, fadeT0: -9, sparks: [], up: {} };
 const loadReady = () => !!load.sel;
-function openLoadout() { load.on = true; load.t = 0; load.exp = {}; load.sel = CHARS.length === 1 ? CHARS[0].id : null; mouse.down = false; mouse.pressed = false; sfx.select(); }   // começa sem personagem escolhido
-function loadRects() {                                          // um cartão por personagem, lado a lado
-  const W = canvas.width, H = canvas.height, gap = 20, n = CHARS.length;
-  const w = Math.min(340, (W - 40 - gap * (n - 1)) / n), h = Math.min(560, H - 210), x0 = (W - (w * n + gap * (n - 1))) / 2, y0 = Math.max(90, H / 2 - h / 2 - 34);
-  return CHARS.map((c, k) => ({ id: c.id, o: c, k, x: x0 + k * (w + gap), y: y0, w, h }));
+const CAMP_PORTRAIT = { billy: img('data:image/png;base64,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'), ricky: img('data:image/png;base64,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'), tony: img('data:image/png;base64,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') };   // sprites/interface/retratos/ (144x97, encostam embaixo à direita)
+// sprites/jogador/sentados.gif: 2 quadros 96x32 (sentado, em pé), uma célula 32x32 por personagem: Ricky, Frank, Tony
+const CAMP_POSE = [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAAFhklEQVR4AeyZXWgdVRDH5yaKgoLFpIjUWiUP8eu2NYgUibYPigWxFIqKpFCjKCqIUhXqx6sfD1oUxDetgqEoCKUgVFoEtWgRudZGIn0IWtsi0qbUB1HQNJ7fyZ1l9ty92btfXAob9n9nzszZM7vzP3PO7mZA6r++ZqAmoK/pF6kJqAnocwb6HL6ugJqAPmegz+HrCqgJ6HMG8oVfcKdZuGa+47ytgKGhoYUQ+VLQ9Syb4Jj+/sgqObz+Ng90NwJ+J7IfmQmo+KY77iCMp+1rXlknd+8dj0BbfR2D5DRokq0k4WNXrZC1X37jgY7NhchFQiYCuMGNEy1pNnd7oGNzwWMHNkXMkbHBGDbJqpPs0eYFsdFo48fHeTFn2MjQ3vXTTKw3CSf5SgpObHlJ6JkAboqEX9y8WqanH5TWt5OCjg2fxebXT4sCOxdZBAc/acROJ9kYPt90UBS0gfrQy8DkTTd0DEPyQyMkhLZe2j0RQBJJNAlnUJJ73zsnUD0JtC1wzE7tR5SC8fuTq5sZr9BAR6f/U7WobDDTWydO+qUmlEmD56mCngggmCYfHfwz/Zs8vmG+KyaeWvTRtwhI6NTgjCTJIuP2cO7C/LM3y8OzxySU4v4gxInYkacKUgnQ2U/CNRr6ySNHZeO6KxJBv7Wr70IUxvdbLhUZGZMkqcTYIKPB3mB9WfWBW8dk/o1NEsqFjx+RyVfvlOa9w1mH7OifSsDc3Fxj39SYX2r07A3rZ2TCzXDa+ENYYvDRLy+Grzsg3RARYwanUkyzsDqwcrkfI5QY1YauyLoMpRKgFaABmP3MbrDv0B+CX30qSbpCbXmkjhFKxjr92eUisy0Pm/TREiug8cB7EmLXiwfk3HetCPqUhAQ/nv2Ty+sZqQRw81QAmypgLzh8ZL8oeo5UUseIcLcsUQEebmyelIAlw5mLHDx6KeTpoWV+Odr2xBqRK1dGWLPssiIx0v8fwA3zBKRRbAVQBdjpg6waxLlk6+2LYdqz31fBosX/llkBfkD78/txYdlR4IKQ5i1/o+ZCzxWgo7P5Pv/oF7EK4MWM5GifqqUnoV0Bq3bfKKd+vjAKWWIFRGOqsv2DX+SZJz+Vc8dPedP2174SD2f3hhw/qQSQWCpgZCL+VMPs3/HYVv9GnCNurlNYDv/66GsBfuZTBWakcfe+UFUFvD131kSSiISY0TWSXtycueuRSgA3zR7ACJCwYvWofwJiD8DGWzGgH+3uKMcTxWlXwLGXL5Ll1/8rJJ8IFVQAb4F+L4CEt97dQhi/FHml/YM9z36QSoBWQDuOF8x+4Bvmh76mWaqqY6uMKiCoAiqAJSrqV/Aq2HzdEJAAopnPMrTzhTtE4fpER/tThe8fGbsoqQRwHus+ElAN+pxPm/UfcMNIbFVAk4oEw/ecEcWvLx3yb8oal4oo86McJADGZwMefG4vqq8CdGw8mmLkUZS3ZEPCkkQsSYAmlWWHpx8eQ/nmw55AMHR86FUmn/EBiUeSYL4BoZNodEjQD3O6KePjHgB9iwISeC8guSRedcb9cM8ZsZ8ilIS0F7OuBHDRJJoEUwHMfNZ6gvEuQPLR1Y4PYKsCbLwKkk0MEs+Sg87eoKCfJUGJoF9WsO5b6PmQAGhDBN+M+Hi386FrRV/GIAH/UugggMQDks+JJB8JuME9O4bFApsF/aqAjYGus11lGBMSIEoR+jO0/Qbs+lvpmrFDff67EfsCJAB6LVUFMQI08Tb5zGrATTMY0gJbP2CvAd1eA+0k2D5FdGa6hRmrQTWIe2HjqYhq2LbZfTIxHUI1RgBOlhSFJp6bwVcjyoDOeJWRwymNwTd/8N+QkIDlydkTjxgBJDpE4lm1MS0DSkwoO86LEdDhrQ2VZ6AmoOIUpw3/PwAAAP//WYK0MAAAAAZJREFUAwCLTUBurgtHnQAAAABJRU5ErkJggg=='), img('data:image/png;base64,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')];
+const CAMP_CELL = { ricky: 0, billy: 1, tony: 2 };
+const CAMP_FACE = { ricky: [10, 7, 16, 12], billy: [6, 6, 16, 12], tony: [5, 4, 16, 12] };   // recorte do rosto (quadro em pé) para os banners
+const CAMP_SEATS = { billy: { x: 0, y: -70 }, ricky: { x: -118, y: 8 }, tony: { x: 118, y: 8 } };   // px do cenário a partir da fogueira
+const campSeat = id => CAMP_SEATS[id] || { x: 0, y: 0 };
+const campU = () => Math.max(0.6, Math.min(canvas.width / 1280, canvas.height / 720));
+const campZ = () => canvas.height / 560;                         // zoom do cenário: ~560 px de altura em qualquer tela
+const campOrigin = () => ({ x: canvas.width / 2 - load.cam * campZ(), y: canvas.height * 0.55 });   // onde fica a fogueira na tela
+const campW2S = (x, y) => { const o = campOrigin(), z = campZ(); return { x: o.x + x * z, y: o.y + y * z }; };
+const campS2W = (x, y) => { const o = campOrigin(), z = campZ(); return { x: (x - o.x) / z, y: (y - o.y) / z }; };
+// versão pintada por cima (escurecida / silhueta), em cache. Nada de ctx.filter (derruba o FPS), e o cache vira
+// <img> (data URL): desenhar um canvas ou ImageBitmap a cada quadro custava ~25 ms aqui; uma imagem, 0,04 ms
+const bakeCache = new Map();
+function bakeOf(im, fill) {
+  if (!im || !im.complete || !im.width) return im;
+  let m = bakeCache.get(im); if (!m) bakeCache.set(im, m = {});
+  if (m[fill]) return m[fill];
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d');
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = fill; g.fillRect(0, 0, c.width, c.height);
+  const out = new Image(); out.src = c.toDataURL(); m[fill] = out;   // carrega em instantes (data URL); até lá não desenha
+  return out;
 }
-function loadStartBtn() { const r = loadRects()[0], w = 280, h = 52; return { id: 'start', x: canvas.width / 2 - w / 2, y: r.y + r.h + 26, w, h }; }
+const campDim = im => bakeOf(im, 'rgba(4,8,14,.45)');   // quem não está em foco
+function openLoadout() {
+  Object.assign(load, { on: true, t: 0, exp: {}, go: 0, sw: 1, dir: 1, sparks: [], cam: 0 });
+  load.sel = CHARS[0].id;                                   // sempre começa no Frank
+  for (const C of CHARS) load.up[C.id] = C.id === load.sel ? 1 : 0;
+  buildCampScene();
+  mouse.down = false; mouse.pressed = false;
+}
+function campLayout() {
+  const W = canvas.width, H = canvas.height, u = campU(), sy = H - Math.round(100 * u);
+  const bw = Math.round(76 * u), bh = Math.round(60 * u), gap = Math.round(12 * u), n = CHARS.length;
+  const total = n * bw + (n - 1) * gap, bx0 = Math.round(W / 2 - total / 2), by = sy + Math.round(22 * u), aw = Math.round(32 * u);
+  return {
+    u, sy,
+    banners: CHARS.map((c, k) => ({ id: c.id, k, x: bx0 + k * (bw + gap), y: by, w: bw, h: bh })),
+    prev: { id: 'prev', x: bx0 - gap - aw, y: by, w: aw, h: bh },
+    next: { id: 'next', x: bx0 + total + gap, y: by, w: aw, h: bh },
+    start: { id: 'start', x: W - Math.round(224 * u), y: by + bh / 2 - Math.round(24 * u), w: Math.round(200 * u), h: Math.round(48 * u) },
+  };
+}
+function campCharAt() {                                          // o mouse está em cima de um jacaré?
+  const m = campS2W(mouse.x, mouse.y);
+  for (const C of CHARS) { const s = campSeat(C.id); if (Math.abs(m.x - s.x) < 56 && m.y > s.y - 120 && m.y < s.y + 10) return C.id; }
+  return null;
+}
+function campPick(id) {
+  if (load.sel === id) { if (load.t > 0.5) startLoadout(); return; }   // clicar de novo no escolhido: começa
+  const i0 = CHARS.findIndex(c => c.id === load.sel), i1 = CHARS.findIndex(c => c.id === id);
+  load.dir = i1 > i0 ? 1 : -1; load.sel = id; load.sw = 0; sfx.select();
+}
 function updateLoadout(dt) {
-  load.t += dt;
-  for (const c of CHARS) { const tg = load.sel === c.id ? 1 : 0, v = load.exp[c.id] || 0; load.exp[c.id] = v + Math.sign(tg - v) * Math.min(Math.abs(tg - v), dt * 3.2); }   // abre/fecha a ficha (~0,3 s)
-  if (load.t > 0.3) hoverSfx(loadRects().concat([loadStartBtn()]), 'load:');
-  if (mouse.pressed && load.t > 0.3) {
-    const b = hoveredIn([loadStartBtn()]), r = hoveredIn(loadRects());
-    if (b && loadReady()) startLoadout(); else if (b) sfx.dry && sfx.dry();
-    else if (r) { if (load.sel === r.id && load.t > 0.5) startLoadout(); else { load.sel = r.id; sfx.select(); } }   // clicar de novo no escolhido: começa
+  load.t += dt; load.sw = Math.min(1, load.sw + dt * 4);
+  load.cam += (campSeat(load.sel).x * 0.15 - load.cam) * Math.min(1, dt * 4);   // a câmera puxa de leve para quem está em foco
+  for (const C of CHARS) { const tg = C.id === load.sel ? 1 : 0, v = load.up[C.id] || 0; load.up[C.id] = v + Math.sign(tg - v) * Math.min(Math.abs(tg - v), dt * 6); }   // levanta / senta
+  if (Math.random() < dt * 14) load.sparks.push({ x: rand(-12, 12), y: -40, vx: rand(-16, 16), vy: rand(-100, -50), life: rand(0.5, 1.3), age: 0 });
+  for (let i = load.sparks.length - 1; i >= 0; i--) { const p = load.sparks[i]; p.age += dt; p.x += p.vx * dt + Math.sin(p.age * 7 + i) * 0.4; p.y += p.vy * dt; if (p.age > p.life) load.sparks.splice(i, 1); }
+  if (load.go > 0) { load.go += dt; if (load.go >= 0.55) campBegin(); return; }   // escurecendo para começar
+  if (load.t < 0.3 || menuTr.phase) return;
+  const L = campLayout(), btns = [...L.banners, L.prev, L.next, L.start];
+  hoverSfx(btns, 'load:');
+  if (mouse.pressed) {
+    const b = hoveredIn(btns);
+    if (b === L.start) startLoadout();
+    else if (b === L.prev) loadArrow('arrowleft');
+    else if (b === L.next) loadArrow('arrowright');
+    else if (b) campPick(b.id);
+    else { const c = campCharAt(); if (c) campPick(c); }
   }
 }
-function loadArrow(k) {                                       // ← → (ou A/D): troca o personagem escolhido
-  const d = k === 'arrowleft' || k === 'a' ? -1 : k === 'arrowright' || k === 'd' ? 1 : 0; if (!d) return;
-  const i = CHARS.findIndex(c => c.id === load.sel); load.sel = CHARS[((i < 0 ? (d > 0 ? -1 : 0) : i) + d + CHARS.length) % CHARS.length].id; sfx.select();
+function loadArrow(k) {                                       // ← → (ou A/D): troca o foco
+  const d = k === 'arrowleft' || k === 'a' ? -1 : k === 'arrowright' || k === 'd' ? 1 : 0; if (!d || load.go > 0 || menuTr.phase) return;
+  const i = Math.max(0, CHARS.findIndex(c => c.id === load.sel));
+  load.sel = CHARS[(i + d + CHARS.length) % CHARS.length].id; load.dir = d; load.sw = 0; sfx.select();
 }
-function startLoadout() {
-  if (!load.on || load.t < 0.3 || !loadReady()) return;
+function startLoadout() {                                     // ENTER / COMEÇAR: escurece e entra no jogo
+  if (!load.on || load.t < 0.3 || !loadReady() || load.go > 0 || menuTr.phase) return;
+  load.go = 0.001; sfx.upgrade();
+}
+function campBack() {                                         // ESC / TAB: volta para o menu (escurece e clareia)
+  if (!load.on || load.go > 0 || menuTr.phase) return;
+  Object.assign(menuTr, { id: 'campBack', phase: 'out', t0: clock, cx: canvas.width / 2, cy: canvas.height / 2 }); sfx.select();
+}
+function campLeave() { load.on = false; load.go = 0; startMode('menu'); }
+function campBegin() {
   const C = CHAR_BY[load.sel];
-  load.on = false; intro.hold = false; if (intro.on) { player.y = houseRect().b - 40; intro.targetY = houseRect().b + player.h / 2 + 24; } run.arch = true;   // agora sim: começa a abertura
+  load.on = false; load.go = 0; load.fadeT0 = clock; intro.hold = false; if (intro.on) { player.y = houseRect().b - 40; intro.targetY = houseRect().b + player.h / 2 + 24; } run.arch = true;   // agora sim: começa a abertura
   run.char = C.id; run.gun = C.gun; run.melee = C.melee; run.buff = null; lsSet('gs_char', C.id);
   if (C.gun !== 'shotgun') {                            // começa com outra arma: a escopeta fica na loja do Bill
     shop.lv[C.gun] = 1; player.weapon = C.gun; player.ammo = 0; player.reserve = 0; player.reloading = false; player.mags[C.gun] = magOf(C.gun);
     if (C.gun === 'uzi') player.reserve9 = AMMO9.start * 4; else if (C.gun === 'revolvers') player.reserveR = AMMOR.start * 4;
   }
-  weaponPop = 1; player.meleeReadyPop = 1; player.roarCd = 0; player.dodgeCd = 0; sfx.upgrade();
+  weaponPop = 1; player.meleeReadyPop = 1; player.roarCd = 0; player.dodgeCd = 0;
 }
 // uma linha de texto com trechos coloridos, alinhada à esquerda
 function drawRichTextLeft(text, x, y, size, base, maxW = Infinity) {
@@ -16320,81 +16430,193 @@ function drawLoadGun(id, cx, cy, maxW) {                        // arma desenhad
   const k = Math.max(2, Math.min(5, Math.floor(maxW / im.width))), w = im.width * k, h = im.height * k;
   ctx.imageSmoothingEnabled = false; ctx.drawImage(im, Math.round(cx - w / 2), Math.round(cy - h / 2), w, h);
 }
-function drawLoadout() {
-  if (!load.on) return;
-  const W = canvas.width, rs = loadRects(), hov = hoveredIn(rs), a = Math.min(1, load.t / 0.3);
-  ctx.fillStyle = 'rgba(4,6,5,.93)'; ctx.fillRect(0, 0, W, canvas.height);
-  ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
-  ctx.font = 'bold 32px monospace'; ctx.fillStyle = '#000'; ctx.fillText('ESCOLHA SEU PERSONAGEM', W / 2 + 3, rs[0].y - 34);
-  ctx.fillStyle = '#e9c46a'; ctx.fillText('ESCOLHA SEU PERSONAGEM', W / 2, rs[0].y - 37);
-  for (const r of rs) {
-    const C = r.o, sel = load.sel === r.id, on = hov === r, col = C.col || '#e9c46a';
-    const ent = Math.max(0, Math.min(1, (load.t - r.k * 0.06) / 0.3)), y = r.y + (1 - ent) * 24;
-    ctx.globalAlpha = a * ent * (sel || on ? 1 : 0.8);
-    // fechado: só retrato e nome; escolhido: o cartão desce e mostra a ficha (armas, poder)
-    const ex = load.exp[r.id] || 0, ee = ease.io(ex), ph = Math.min(190, r.h * 0.34), hc = 16 + ph + 52, rh = Math.round(hc + (r.h - hc) * ee);
-    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(r.x + 5, y + 6, r.w, rh);
-    if (sel) { ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 26; }
-    { const g = ctx.createLinearGradient(0, y, 0, y + r.h); g.addColorStop(0, C.bg || '#18221a'); g.addColorStop(1, '#07090a'); ctx.fillStyle = g; ctx.fillRect(r.x, y, r.w, rh); }
-    if (sel) ctx.restore();
-    ctx.strokeStyle = sel ? col : on ? col + 'cc' : col + '66'; ctx.lineWidth = sel ? 4 : 2; ctx.strokeRect(r.x + 1.5, y + 1.5, r.w - 3, rh - 3);
-    if (ex < 0.02 && !sel) { ctx.textAlign = 'center'; ctx.font = 'bold 11px monospace'; ctx.fillStyle = col + (on ? 'ff' : '99'); ctx.fillText('▼', r.x + r.w / 2, y + rh - 6); }   // setinha: tem mais embaixo
-    // retrato em cima, com a arma na mão (só anda quando o cartão está escolhido)
-    const pw = r.w - 32, px = r.x + 16, py = y + 16;
-    { const g = ctx.createLinearGradient(0, py, 0, py + ph); g.addColorStop(0, C.bg2 || '#2c4a2a'); g.addColorStop(1, C.bg || '#0d1a0e'); ctx.fillStyle = g; ctx.fillRect(px, py, pw, ph); }
-    ctx.strokeStyle = col + '88'; ctx.lineWidth = 2; ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
-    ctx.imageSmoothingEnabled = false;
-    const LKc = C.id === 'ricky' ? RICKY : C.id === 'tony' ? TONY : null, BI = LKc ? LKc.body.side : bodyImg;
-    const L = (LKc ? LKc.legs : legImgs)[sel ? Math.floor(clock * 6) % 2 : 0];
-    const k = Math.max(3, Math.floor((ph - 30) / 26)), bw = (BI.width || 23) * k, bh = (BI.height || 20) * k, lx = C.id === 'ricky' ? 5 : C.id === 'tony' ? 6 : LEG_OFFSET.x, lr = C.id === 'ricky' ? 18 : C.id === 'tony' ? 20 : LEG_OFFSET.y;
-    const bob = sel ? Math.round(Math.abs(Math.sin(clock * 6 * Math.PI / 2)) * -k) : 0;
-    const bx = Math.round(px + pw / 2 - bw / 2), by = Math.round(py + ph - 18 - bh - 1 * k) + bob;
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(px + pw / 2, py + ph - 18 + k, bw * 0.4, 7, 0, 0, Math.PI * 2); ctx.fill();
-    const legs = () => { if (L && L.complete && L.width) ctx.drawImage(L, bx + lx * k, by - bob + lr * k, L.width * k, L.height * k); };
-    if (C.id === 'ricky') legs();                       // Ricky: perninhas atrás do rabo
-    if (BI.complete) ctx.drawImage(BI, bx, by, bw, bh);
-    if (C.id !== 'ricky') legs();
-    const held = C.id === 'billy' ? GUN_SPECS.shotgun.img : C.id === 'ricky' ? MELEE_ANIMS.katanaAzul[0] : MELEE_ANIMS.machadoBombeiro[0];
-    if (held && held.complete && held.width) {
-      const hw = held.width * k, hh = held.height * k;
-      if (C.id === 'billy') { ctx.save(); ctx.translate(Math.round(bx + bw * 0.66), Math.round(by + bh * 0.4)); ctx.scale(-1, 1); ctx.drawImage(held, 0, 0, hw, hh); ctx.restore(); }   // escopeta virada para a frente (ele olha para a esquerda)
-      else if (C.id === 'ricky') ctx.drawImage(held, Math.round(bx + bw * 0.3), Math.round(by + bh * 0.95 - hh), hw, hh);   // katana na frente do peito, lâmina para cima, sem tapar o rosto
-      else ctx.drawImage(held, Math.round(bx + bw * 0.12), Math.round(by + bh * 0.72 - hh), hw, hh);   // machado na mão, levantado
+// ---- cenário da Jacarélandia (px do cenário; origem na fogueira) ----
+const camp = { ground: null, gx: -960, gy: -640, trees: [], tufts: [], flies: [], house: null };
+const CAMP_HOUSE = { v: 0, x: -175, base: -96 };                // cabana sem placas de metal, atrás à esquerda
+const CAMP_POND = { x: 235, y: -150 };                           // laguinho atrás à direita
+function campRnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function buildCampScene() {
+  const R = campRnd(4242);
+  // chão: a textura da mata do próprio mapa, espelhada em mosaico (sem emenda), com uma clareira de terra batida e o laguinho
+  if (!camp.ground && map.ready && map.canvas) {
+    const GW = 480, GH = 300, c = document.createElement('canvas'); c.width = GW; c.height = GH; const g = c.getContext('2d');
+    const sx = 6, sy = 6, tw = 120, th = 80;                     // canto do mapa: só mata (a areia da clareira fica no meio)
+    for (let ty = 0; ty * th < GH; ty++) for (let tx = 0; tx * tw < GW; tx++) {
+      g.save(); g.translate(tx * tw + (tx % 2 ? tw : 0), ty * th + (ty % 2 ? th : 0)); g.scale(tx % 2 ? -1 : 1, ty % 2 ? -1 : 1);
+      g.drawImage(map.canvas, sx, sy, tw, th, 0, 0, tw, th); g.restore();
     }
-    // ficha embaixo
-    const tx = r.x + 18, tw = r.w - 36; let ly = py + ph + 34;
-    ctx.textAlign = 'left'; ctx.font = 'bold 26px monospace'; ctx.fillStyle = '#000'; ctx.fillText(C.name, tx + 2, ly + 2); ctx.fillStyle = sel ? '#fff' : '#f4f1de'; ctx.fillText(C.name, tx, ly);
-    const showInfo = ex > 0.02;
-    if (showInfo) { ctx.save(); ctx.beginPath(); ctx.rect(r.x, ly + 6, r.w, y + rh - ly - 8); ctx.clip(); ctx.globalAlpha *= Math.min(1, Math.max(0, (ex - 0.25) / 0.6)); ctx.translate(0, Math.round((1 - ee) * -30)); }
-    if (showInfo) {
-    ctx.font = 'italic 13px monospace'; ctx.fillStyle = '#b6c0b2';
-    { const words = C.quote.split(' '); let line = '', qy = ly + 22; for (const wd of words) { const t2 = line ? line + ' ' + wd : wd; if (ctx.measureText(t2).width > tw && line) { ctx.fillText(line, tx, qy); qy += 16; line = wd; } else line = t2; } if (line) ctx.fillText(line, tx, qy); ly = qy; }
-    const row = (txt, icon) => {                          // arma / corpo a corpo: só ícone e nome
-      ly += 10; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(tx, ly, tw, 40);
-      icon(tx + 30, ly + 20); ctx.textAlign = 'left';
-      ctx.font = 'bold 17px monospace'; ctx.fillStyle = '#f4f1de'; ctx.fillText(txt, tx + 64, ly + 26); ly += 40;
-    };
-    row(START_GUNS.find(g2 => g2.id === C.gun).title, (cx, cy) => drawLoadGun(C.gun, cx, cy, 46));
-    row(C.meleeName || MELEE_TYPES[C.melee].name[0] + MELEE_TYPES[C.melee].name.slice(1).toLowerCase(), (cx, cy) => drawMeleeKindIcon(C.melee, cx, cy, 2.4));
-    // poder: nome em cima e o ícone grande, em destaque
-    { const by2 = y + r.h - 16, ist = Math.max(64, Math.min(96, Math.floor((by2 - ly - 50) / 32) * 32)), icy = by2 - ist / 2 - 4, icx = r.x + r.w / 2;
-      ctx.textAlign = 'center'; ctx.font = 'bold 18px monospace'; ctx.fillStyle = '#000'; ctx.fillText(C.skillName.toUpperCase(), icx + 2, icy - ist / 2 - 12 + 2);
-      ctx.fillStyle = col; ctx.fillText(C.skillName.toUpperCase(), icx, icy - ist / 2 - 12);
-      const pul = sel ? 0.5 + 0.5 * Math.sin(clock * 4) : 0;
-      ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 14 + pul * 14; ctx.fillStyle = '#000'; ctx.fillRect(icx - ist / 2 - 4, icy - ist / 2 - 4, ist + 8, ist + 8); ctx.restore();
-      ctx.strokeStyle = sel ? '#fff' : col; ctx.lineWidth = 2; ctx.strokeRect(icx - ist / 2 - 3, icy - ist / 2 - 3, ist + 6, ist + 6);
-      drawSkillIcon(C, icx, icy, ist, true); }
-    ctx.restore(); }
-    if (sel) { ctx.textAlign = 'right'; ctx.font = 'bold 20px monospace'; ctx.fillStyle = '#fff'; ctx.fillText('✓', r.x + r.w - 12, y + 26); }
-    ctx.textAlign = 'center';
+    const fx = -camp.gx / SCALE, fy = -camp.gy / SCALE;          // fogueira em px do chão
+    { // tira as manchas vermelhas (marcas das árvores do mapa): copia a grama do lado
+      const d = g.getImageData(0, 0, GW, GH), px = d.data;
+      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = (y * GW + x) * 4; if (px[i] > px[i + 1] + 8) {
+        for (let t2 = 1; t2 < 12; t2++) { const j = (((y + t2 * 3) % GH) * GW + (x + t2 * 5) % GW) * 4; if (px[j] <= px[j + 1]) { px[i] = px[j]; px[i + 1] = px[j + 1]; px[i + 2] = px[j + 2]; break; } } } }
+      g.putImageData(d, 0, 0);
+    }
+    { // laguinho em pixel art: lama, água escura, beirada rasa, reflexos e vitórias-régias
+      const cx = fx + CAMP_POND.x / SCALE, cy = fy + CAMP_POND.y / SCALE, rx = 30, ry = 13;
+      const edge = a2 => 1 + 0.12 * Math.sin(a2 * 3 + 1) + 0.08 * Math.sin(a2 * 5 + 2);
+      for (let y = -ry - 4; y <= ry + 4; y++) for (let x = -rx - 5; x <= rx + 5; x++) {
+        const d = Math.hypot(x / rx, y / ry) / edge(Math.atan2(y / ry, x / rx));
+        const col = d < 0.72 ? '#173543' : d < 0.9 ? '#1f4a55' : d < 1 ? '#2f6560' : d < 1.16 ? (R() < 0.6 ? '#3b3020' : '#4a3c26') : null;
+        if (col) { g.fillStyle = col; g.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1); }
+      }
+      g.fillStyle = '#4f8f8a'; for (const [x, y, w] of [[-14, -4, 6], [4, -6, 4], [-4, 3, 7], [12, 2, 3]]) g.fillRect(Math.round(cx + x), Math.round(cy + y), w, 1);   // reflexos
+      for (const [x, y] of [[-20, 3], [16, -5], [9, 6], [-8, -7]]) {                                           // vitórias-régias
+        g.fillStyle = '#2f6b2a'; g.fillRect(Math.round(cx + x - 2), Math.round(cy + y - 1), 5, 3); g.fillRect(Math.round(cx + x - 1), Math.round(cy + y - 2), 3, 5);
+        g.fillStyle = '#4f9a3a'; g.fillRect(Math.round(cx + x - 1), Math.round(cy + y - 1), 3, 2); g.fillStyle = '#173543'; g.fillRect(Math.round(cx + x + 1), Math.round(cy + y), 1, 1);
+      }
+      g.fillStyle = '#e8a6c8'; g.fillRect(Math.round(cx + 16), Math.round(cy - 6), 1, 1);   // florzinha
+    }
+    const dirt = ['#5b4a2f', '#6b5839', '#4e3f27', '#7a6542'];   // terra batida em volta da fogueira (pontilhada)
+    for (let y = -40; y <= 40; y++) for (let x = -80; x <= 80; x++) { const d = Math.hypot(x / 72, y / 34); if (d < 1 && R() < 1.15 - d) { g.fillStyle = dirt[Math.floor(R() * dirt.length)]; g.fillRect(Math.round(fx + x), Math.round(fy - 6 + y), 1, 1); } }
+    const im = new Image(); im.src = c.toDataURL(); camp.ground = im;   // <img>: desenha rápido
   }
-  ctx.globalAlpha = a;
-  const B = loadStartBtn(), ready = loadReady(), on = ready && hoveredIn([B]) === B;
-  if (!ready) ctx.globalAlpha = a * 0.55;
-  ctx.fillStyle = on ? '#e9c46a' : ready ? 'rgba(20,16,12,.9)' : 'rgba(40,36,30,.8)'; ctx.fillRect(B.x, B.y, B.w, B.h);
-  ctx.strokeStyle = ready ? '#e9c46a' : '#6f6a5c'; ctx.lineWidth = 3; ctx.strokeRect(B.x + 1.5, B.y + 1.5, B.w - 3, B.h - 3);
-  ctx.font = 'bold 20px monospace'; ctx.fillStyle = on ? '#000' : ready ? '#f4f1de' : '#9a9486'; ctx.fillText('COMEÇAR', B.x + B.w / 2, B.y + B.h / 2 + 7);
-  ctx.globalAlpha = a; ctx.font = '13px monospace'; ctx.fillStyle = ready ? '#9aa894' : '#e9c46a'; if (!ready) ctx.fillText('clique num personagem para escolher', W / 2, B.y + B.h + 24);
+  if (!camp.trees.length) {
+    const T = (x, y) => camp.trees.push({ x, baseY: y, v: 1 + Math.floor(R() * 3), sc: 3, dead: false, phase: R() * 6.28, sway: 0, vel: 0, flip: R() < 0.5 });
+    for (const [x, y] of [[-455, -250], [-480, -125], [-445, 5], [-490, 130], [-430, 250], [-580, -40], [-600, 200],   // esquerda
+      [455, -255], [480, -120], [440, 10], [495, 140], [600, -60], [610, 230], [375, -285], [-560, -300], [570, -310]]) T(x + (R() - 0.5) * 30, y + (R() - 0.5) * 20);
+    for (let i = 0; i < 70; i++) { const x = (R() - 0.5) * 1500, y = -300 + R() * 600;
+      if (Math.hypot(x / 260, (y + 20) / 150) < 1 || Math.hypot((x - CAMP_POND.x) / 130, (y - CAMP_POND.y) / 80) < 1 || (x > -350 && x < 0 && y < -80)) continue;
+      camp.tufts.push({ x, y, big: R() < 0.35, im: null, flip: R() < 0.5, phase: R() * 6.28, bend: 0, vel: 0, touched: false }); }
+    for (let i = 0; i < 18; i++) camp.flies.push({ x: (R() - 0.5) * 1300, y: -280 + R() * 520, ph: R() * 6.28, sp: 0.4 + R() * 0.6, bl: 0.8 + R() * 1.4 });
+  }
+}
+// tronco onde cada um senta
+function campLog(x, y, w, h) {
+  const r = Math.round;
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y + h, w * 0.58, h * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2a1a10'; ctx.fillRect(r(x - w / 2), r(y), r(w), r(h));
+  ctx.fillStyle = '#4a2e1a'; ctx.fillRect(r(x - w / 2), r(y), r(w), r(h * 0.4));
+  ctx.fillStyle = '#7a5434'; ctx.fillRect(r(x - w / 2 - h * 0.15), r(y), r(h * 0.5), r(h)); ctx.fillRect(r(x + w / 2 - h * 0.35), r(y), r(h * 0.5), r(h));   // pontas cortadas
+  ctx.fillStyle = '#a07850'; ctx.fillRect(r(x - w / 2), r(y + h * 0.3), r(h * 0.2), r(h * 0.4)); ctx.fillRect(r(x + w / 2 - h * 0.15), r(y + h * 0.3), r(h * 0.2), r(h * 0.4));
+}
+// jacaré no tronco: sentado (quadro 1) ou em pé (quadro 2) quando está em foco
+function drawCampChar(id) {
+  const s = campSeat(id), k = SCALE, on = id === load.sel, up = load.up[id] || 0, cell = CAMP_CELL[id] * 32;
+  const P0 = CAMP_POSE[up > 0.5 ? 1 : 0], P = on ? P0 : campDim(P0);
+  campLog(s.x, s.y - 8 * k, 22 * k, 4 * k);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 11 * k, 2.5 * k, 0, 0, Math.PI * 2); ctx.fill();
+  if (!P || !P.width) return;
+  const hop = Math.sin(Math.min(1, up) * Math.PI) * 5 * (up > 0 && up < 1 ? 1 : 0), breathe = on && up >= 1 ? Math.round(0.5 + 0.5 * Math.sin(clock * 2.6)) : 0;
+  ctx.drawImage(P, cell, 0, 32, 32, Math.round(s.x - 16 * k), Math.round(s.y - 29 * k - hop + breathe), 32 * k, 32 * k);
+}
+function drawCampWorld() {
+  const W = canvas.width, H = canvas.height, z = campZ(), o = campOrigin();
+  ctx.fillStyle = '#0c140e'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.setTransform(z, 0, 0, z, Math.round(o.x), Math.round(o.y)); ctx.imageSmoothingEnabled = false;
+  if (camp.ground && camp.ground.width) ctx.drawImage(camp.ground, camp.gx, camp.gy, camp.ground.width * SCALE, camp.ground.height * SCALE);
+  const objs = [];
+  for (const t of camp.tufts) objs.push({ y: t.y - 36, draw: () => drawTuft(t) });
+  for (const t of camp.trees) objs.push({ y: t.baseY - 36, draw: () => drawTree(t) });
+  objs.push({ y: CAMP_HOUSE.base - 36, draw: () => {
+    const hd = HOUSE_DAY[CAMP_HOUSE.v], hn = HOUSE_NIGHT[CAMP_HOUSE.v], w = HOUSE_W * HOUSE_SCALE, h = HOUSE_H * HOUSE_SCALE, x = Math.round(CAMP_HOUSE.x - w / 2), y = Math.round(CAMP_HOUSE.base - h);
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 6, y + h - 6, w - 6, 12);
+    if (hd && hd.complete) ctx.drawImage(hd, x, y, w, h); if (hn && hn.complete) ctx.drawImage(hn, x, y, w, h); } });
+  objs.push({ y: -6, draw: () => drawBonfire({ x: 0, y: 0, ph: 0 }) });
+  for (const C of CHARS) objs.push({ y: campSeat(C.id).y, draw: () => drawCampChar(C.id) });
+  objs.sort((a, b) => a.y - b.y); for (const q of objs) q.draw();
+  ctx.restore();
+  // noite: escuro em volta, a fogueira e as janelas iluminam
+  const F = campW2S(0, -24), fl = 1 + 0.04 * Math.sin(clock * 9) + 0.03 * Math.sin(clock * 23);
+  const g = ctx.createRadialGradient(F.x, F.y, 70 * z, F.x, F.y, 720 * z * fl);
+  g.addColorStop(0, 'rgba(5,9,26,0)'); g.addColorStop(0.25, 'rgba(5,9,26,.38)'); g.addColorStop(0.6, 'rgba(4,7,22,.74)'); g.addColorStop(1, 'rgba(2,4,14,.9)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const g2 = ctx.createRadialGradient(F.x, F.y, 0, F.x, F.y, 300 * z * fl);
+  g2.addColorStop(0, 'rgba(255,150,50,.26)'); g2.addColorStop(0.5, 'rgba(255,110,30,.09)'); g2.addColorStop(1, 'rgba(255,90,20,0)');
+  ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+  const hx = CAMP_HOUSE.x - HOUSE_W * HOUSE_SCALE / 2, hy = CAMP_HOUSE.base - HOUSE_H * HOUSE_SCALE;
+  for (const [wx, wy] of HOUSE_WINDOWS) { const q = campW2S(hx + wx * HOUSE_SCALE, hy + wy * HOUSE_SCALE), r = 70 * z, gw = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+    gw.addColorStop(0, 'rgba(255,205,110,.22)'); gw.addColorStop(1, 'rgba(255,205,110,0)'); ctx.fillStyle = gw; ctx.fillRect(q.x - r, q.y - r, r * 2, r * 2); }
+  for (const f of camp.flies) {                                  // vagalumes
+    const a = Math.pow(Math.max(0, Math.sin(clock * f.bl + f.ph)), 3); if (a < 0.02) continue;
+    const q = campW2S(f.x + Math.sin(clock * f.sp + f.ph) * 30, f.y + Math.cos(clock * f.sp * 0.8 + f.ph) * 16), r = 14 * z;
+    const gf = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r); gf.addColorStop(0, `rgba(210,255,120,${0.5 * a})`); gf.addColorStop(1, 'rgba(210,255,120,0)');
+    ctx.fillStyle = gf; ctx.fillRect(q.x - r, q.y - r, r * 2, r * 2); ctx.fillStyle = `rgba(240,255,190,${a})`; ctx.fillRect(Math.round(q.x - z), Math.round(q.y - z), Math.ceil(2 * z), Math.ceil(2 * z));
+  }
+  for (const p of load.sparks) { const a = 1 - p.age / p.life, q = campW2S(p.x, p.y), sz = Math.max(2, Math.round((2 + 2 * a) * z));   // fagulhas
+    ctx.fillStyle = `rgba(255,${Math.round(150 + 70 * a)},60,${a})`; ctx.fillRect(Math.round(q.x), Math.round(q.y), sz, sz); }
+  ctx.restore();
+  { const C = CHAR_BY[load.sel], s = campSeat(load.sel), q = campW2S(s.x, s.y - 33 * SCALE), u = campU(), ay = q.y + Math.sin(clock * 5) * 4 * u, a = 8 * u;   // setinha em cima de quem está em foco
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(q.x - a + 2, ay + 2); ctx.lineTo(q.x + a + 2, ay + 2); ctx.lineTo(q.x + 2, ay + a + 2); ctx.fill();
+    ctx.fillStyle = C.col; ctx.beginPath(); ctx.moveTo(q.x - a, ay); ctx.lineTo(q.x + a, ay); ctx.lineTo(q.x, ay + a); ctx.fill(); }
+}
+// nome grande e estilizado: inclinado, contorno grosso, degradê na cor do personagem e um traço fino embaixo
+function drawCampName(name, col, xr, y, size) {
+  ctx.save(); ctx.font = `bold ${size}px monospace`; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+  const tw = ctx.measureText(name).width;
+  ctx.translate(xr - tw, y); ctx.transform(1, 0, -0.16, 1, 0, 0); ctx.rotate(-0.03);
+  ctx.globalAlpha *= 0.75; ctx.fillStyle = col; ctx.fillRect(size * 0.05, size * 0.16, tw, Math.max(2, Math.round(size * 0.045))); ctx.globalAlpha /= 0.75;   // traço sutil
+  ctx.lineWidth = size * 0.16; ctx.strokeStyle = '#000'; ctx.strokeText(name, 0, 0);
+  ctx.fillStyle = '#000'; ctx.fillText(name, size * 0.06, size * 0.07);
+  const g = ctx.createLinearGradient(0, -size * 0.75, 0, 0); g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#f4f1de'); g.addColorStop(1, col);
+  ctx.fillStyle = g; ctx.fillText(name, 0, 0);
+  ctx.restore();
+}
+function drawCampUI(L) {
+  const W = canvas.width, H = canvas.height, u = L.u, sy = L.sy, C = CHAR_BY[load.sel], col = C.col || '#e9c46a';
+  const sw = ease.io(load.sw), slide = (1 - sw) * 70 * u * load.dir;
+  ctx.imageSmoothingEnabled = false;
+  // retrato bem grande, encostado na direita
+  const P = CAMP_PORTRAIT[C.id];
+  if (P.complete && P.width) {
+    const ps = Math.max(3, Math.min(Math.round(H * 0.7 / P.height), Math.floor(W * 0.55 / P.width))), pw = P.width * ps, ph = P.height * ps, px = Math.round(W - pw + pw * 0.03 + slide), py = Math.round(sy + 6 * u - ph);
+    ctx.globalAlpha = sw; const sh = bakeOf(P, '#000'); if (sh && sh.width) ctx.drawImage(sh, px - Math.round(12 * u), py + Math.round(8 * u), pw, ph); ctx.drawImage(P, px, py, pw, ph); ctx.globalAlpha = 1;
+  }
+  // faixa preta de baixo, com a borda rasgada
+  ctx.fillStyle = '#050605'; ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, sy);
+  for (let x = 0; x <= W + 12; x += 12 * u) ctx.lineTo(x, sy - (Math.sin(x * 0.07) * 0.5 + Math.sin(x * 0.019 + 2) * 0.5 + 0.6) * 7 * u);
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  // nome embaixo do retrato, colado na faixa
+  ctx.save(); ctx.globalAlpha = sw; ctx.translate(Math.round(slide * 0.6), 0);
+  const xr = W - Math.round(40 * u), fs = Math.round(Math.min(78 * u, W * 0.052));
+  drawCampName(C.name, col, xr, sy - Math.round(16 * u), fs);
+  ctx.restore();
+  // equipamento: coluna na esquerda, de cima para baixo
+  ctx.save(); ctx.globalAlpha = sw; ctx.translate(Math.round(-slide * 0.6), 0);
+  const isz = Math.round(48 * u), fz = Math.round(19 * u), pad = Math.round(14 * u), stepI = Math.round(66 * u), ex = Math.round(48 * u);
+  const items = [
+    { t: START_GUNS.find(g2 => g2.id === C.gun).title, icon: (cx, cy) => drawLoadGun(C.gun, cx, cy, isz + 10 * u) },
+    { t: C.meleeName || MELEE_TYPES[C.melee].name[0] + MELEE_TYPES[C.melee].name.slice(1).toLowerCase(), icon: (cx, cy) => drawMeleeKindIcon(C.melee, cx, cy, 2.8 * u) },
+    { t: C.skillName, icon: (cx, cy) => drawSkillIcon(C, cx, cy, isz, true), c: col },
+  ];
+  items.forEach((it, i) => {
+    const ey = sy - Math.round(48 * u) - (items.length - 1 - i) * stepI;
+    it.icon(ex + isz / 2, ey); ctx.font = `bold ${fz}px monospace`; ctx.textAlign = 'left';
+    ctx.fillStyle = '#000'; ctx.fillText(it.t, ex + isz + pad + 2, ey + fz * 0.35 + 2); ctx.fillStyle = it.c || '#f4f1de'; ctx.fillText(it.t, ex + isz + pad, ey + fz * 0.35);
+  });
+  ctx.restore();
+  // banners: discretos, todos iguais, com um close no rosto do sprite
+  const hov = hoveredIn([...L.banners, L.prev, L.next, L.start]);
+  for (const b of L.banners) {
+    const on = b.id === load.sel, by = b.y - (on ? Math.round(6 * u) : 0), F = CAMP_FACE[b.id], P1 = on || hov === b ? CAMP_POSE[1] : campDim(CAMP_POSE[1]);
+    ctx.fillStyle = on ? '#1a1f1a' : '#0c100d'; ctx.fillRect(b.x, by, b.w, b.h);
+    if (P1 && P1.width) ctx.drawImage(P1, CAMP_CELL[b.id] * 32 + F[0], F[1], F[2], F[3], b.x + 2, by + 2, b.w - 4, b.h - 4);
+    ctx.strokeStyle = on ? '#f4f1de' : hov === b ? '#6f7a6a' : '#2b332c'; ctx.lineWidth = on ? 2 : 1; ctx.strokeRect(b.x + 0.5, by + 0.5, b.w - 1, b.h - 1);
+    if (on) { ctx.textAlign = 'center'; ctx.font = `bold ${Math.round(10 * u)}px monospace`; ctx.fillStyle = '#9aa894'; ctx.fillText(CHAR_BY[b.id].name, b.x + b.w / 2, b.y + b.h + 13 * u); }
+  }
+  for (const A of [L.prev, L.next]) {                           // setinhas
+    const on = hov === A, cx = A.x + A.w / 2, cy = A.y + A.h / 2, a = 10 * u, d = A === L.prev ? -1 : 1, nudge = on ? d * 3 * u : 0;
+    ctx.fillStyle = on ? '#e9c46a' : '#b8b4a6'; ctx.beginPath();
+    ctx.moveTo(cx + nudge + d * a, cy); ctx.lineTo(cx + nudge - d * a * 0.7, cy - a); ctx.lineTo(cx + nudge - d * a * 0.7, cy + a); ctx.closePath(); ctx.fill();
+  }
+  { const B = L.start, on = hov === B;                          // começar
+    ctx.fillStyle = on ? '#e9c46a' : 'rgba(20,16,12,.95)'; ctx.fillRect(B.x, B.y, B.w, B.h);
+    ctx.strokeStyle = '#e9c46a'; ctx.lineWidth = 2; ctx.strokeRect(B.x + 1, B.y + 1, B.w - 2, B.h - 2);
+    ctx.textAlign = 'center'; ctx.font = `bold ${Math.round(18 * u)}px monospace`; ctx.fillStyle = on ? '#000' : '#f4f1de'; ctx.fillText('COMEÇAR', B.x + B.w / 2, B.y + B.h / 2 + 6 * u);
+    ctx.font = `${Math.round(10 * u)}px monospace`; ctx.fillStyle = '#6f7a6a'; ctx.fillText('ENTER', B.x + B.w / 2, B.y + B.h + 13 * u); }
+  ctx.textAlign = 'left'; ctx.font = `${Math.round(11 * u)}px monospace`; ctx.fillStyle = '#5d665a';
+  ctx.fillText('ESC  voltar', Math.round(24 * u), L.banners[0].y + L.banners[0].h / 2 + 4 * u);
+}
+function drawLoadout() {
+  if (!load.on) {                                               // acabou de começar: a tela clareia
+    const f = 1 - (clock - load.fadeT0) / 0.6; if (f > 0) { ctx.fillStyle = `rgba(0,0,0,${f})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+    return;
+  }
+  const L = campLayout();
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  drawCampUI(L);
+  if (load.go > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, load.go / 0.5)})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   ctx.restore(); ctx.textAlign = 'left';
 }
 
@@ -17598,6 +17820,8 @@ function render() {
   ctx.fillStyle = '#10170f';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+  world: {
+  if (load.on) { drawCampWorld(); break world; }   // Jacarélandia: cenário próprio no lugar do mundo
   ctx.save();
   ctx.setTransform(ZOOM, 0, 0, ZOOM, -Math.round((cam.x + cam.sx) * ZOOM), -Math.round((cam.y + cam.sy) * ZOOM));
   const vw = viewW(), vh = viewH();
@@ -17717,9 +17941,12 @@ function render() {
   if (mode !== 'menu') { drawStaminaBar(); drawReloadHint(); }
   ctx.restore();
   drawEnemyEyes();
+  }
 
   if (mode === 'menu') {
     if (jp.shot) { /* foto do cenário para a Jacarepédia: só o mundo */ } else if (story.open) drawStory(); else if (jp.open) drawJpedia(); else { drawMenu(); if (setUI.open) drawSettings(); }
+  } else if (load.on) {
+    drawLoadout();                       // Jacarélandia: só o pântano e a faixa de escolha (sem HUD)
   } else {
     drawEventFx();                       // eventos de wave (calor, lua, neblina, eclipse)
     drawBiomeFx();                       // tom do bioma e o nome quando muda
