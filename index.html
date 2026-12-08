@@ -8923,7 +8923,7 @@ function startMode(m) {
   Object.assign(tips, { t: 0, usedRun: false, usedMelee: false, usedRoar: false });
   run.teeth = 0; teeth.length = 0; toothPop = 0;
   run.pendingBiome = null; run.tailCuts = 0; run.tailN = 0; run.tailSold = []; run.tailSeen = 0; run.billGift = false; run.tailRewards = [...TAIL_REWARDS].sort(() => Math.random() - 0.5).slice(0, TAIL_MAX); tailDrop = null; pup.on = false;
-  run.evoSeen = new Set(); run.eliteSeen = false; run.eliteWave = -99; run.adapt = 0; if (m === 'rogue') rollDebuts(); run.sides = null; run.relief = false; run.go = null; clockT = 0; flashT = 0; player.coffeeT = 0; player.pepperT = 0; giftToast.t = 9; evoToast.t = 0; sidesWarn.t = 0;
+  run.evoSeen = new Set(); run.eliteSeen = false; run.eliteWave = -99; run.adapt = 0; if (m === 'rogue') rollDebuts(); run.sides = null; run.relief = false; run.go = null; run.bossRun = null; run.bossWinT = 0; bossWin = null; run.metaK = 0; clockT = 0; flashT = 0; player.coffeeT = 0; player.pepperT = 0; giftToast.t = 9; evoToast.t = 0; sidesWarn.t = 0;
   Object.assign(shop, { visit: 0, bought: {}, seen: new Set(), seenVisit: new Set(), relicOffer: null, relicLock: null, sel: {}, antonyDead: false, rod: 0, open: false, lv: shopLv0(), inv: { dynamite: 0, pepper: 0, ice: 0, fence: 0 }, tab: 'armas', msg: '', msgT: 0 });
   house.hp = Math.min(house.hp, houseMax());   // relíquias da partida anterior (Tábuas de Ipê) já zeradas
   mines.length = 0; throwables.length = 0; ally.active = false; traps.length = 0; bonfires.length = 0; turret.bolts.length = 0; flames.length = 0; eflames.length = 0; burningTrees.clear(); ally.scared = false; ally.talk = null;
@@ -9734,8 +9734,22 @@ function menuAction(id) {
 // =====================================================================
 // PATCH NOTES: versão atual e o que entrou em cada uma (abre por cima do menu)
 // =====================================================================
-const GAME_VERSION = '0.43';
+const GAME_VERSION = '0.44';
 const PATCH_NOTES = [   // name: título da versão; title: resumo embaixo
+  { v: '0.44', name: 'A Jacarélandia', title: 'A cidade dos jacarés: andável, viva e crescendo com você', items: [
+    'Menu novo: a Jacarélandia, com os 3 jacarés sentados na fogueira. JOGAR abre a escolha de personagem no tronco.',
+    'Cidade andável: depois de escolher, você anda com o seu jacaré (WASD, Shift corre), com as mãozinhas e olhando para o mouse.',
+    'Pontos da cidade: a casa (começa a partida), a Jacarépedia no livro, o quadro de missões, o Velho Bill e a carroça.',
+    'Progresso salvo no banco: cada jogador tem a própria Jacarélandia.',
+    'A primeira partida vai direto para casa. Depois dela a cidade abre com Jacarépedia, Bill, quadro de missões e mesa de conquistas.',
+    'Compras na carroça aparecem na cidade: o filhote de Açu dormindo, o primo Antony encostado na árvore (com falas) e os castores.',
+    'Mesa de conquistas: 18 conquistas para conferir num quadro só, com aviso discreto ao desbloquear.',
+    'Boss Run: chegue num chefão e a caixa com o crânio aparece. Reenfrente os chefões com uma build pronta e ganhe uma tela própria de vitória.',
+    'Cutscenes curtas na primeira vez que cada coisa nova chega na cidade, com o Bill comentando.',
+    'Fim de jogo: agora os botões são JACARÉLANDIA e MENU PRINCIPAL.',
+    'Lampiões, luz nos cantos escuros, jacarés respirando na fogueira e um Bill um pouco menor.',
+    'Correção: manchas azuis no chão da cidade.',
+  ] },
   { v: '0.43', name: 'O Incêndio Final', title: 'Chefões, músicas e eventos da Queimada', items: [
     'Queimada: Jaré e Gavial Armado, músicas novas, fogo nas árvores e um inimigo novo a cada 3 waves.',
     '10 eventos novos na Cheia e na Queimada.',
@@ -9880,14 +9894,174 @@ function nickImproprio(n) {
   });
 }
 // =====================================================================
+// METAPROGRESSÃO INDIVIDUAL (Supabase): o que cada jogador já desbloqueou na Jacarélandia e as conquistas.
+// flags (texto: run1, shop1, b_acu = chegou no Açu, k_acu = venceu o Açu, c_billy = jogou de Frank, a_k100 = conquista)
+// + números (totais e máximos). Fica no navegador e o banco junta (nunca apaga nem diminui nada).
+// =====================================================================
+const META_KEY = 'gs_meta';
+const meta = { flags: new Set(), stats: {}, sendT: 0, toast: [], drawn: -1 };
+try { const j = JSON.parse(lsGet(META_KEY) || '{}'); for (const f of j.flags || []) meta.flags.add(f); Object.assign(meta.stats, j.stats || {}); } catch (e) {}
+const metaHas = f => meta.flags.has(f);
+const metaSave = () => lsSet(META_KEY, JSON.stringify({ flags: [...meta.flags], stats: meta.stats }));
+const metaSoon = s => { if (!(meta.sendT > 0)) meta.sendT = s; };
+function metaFlag(f) { if (meta.flags.has(f)) return; meta.flags.add(f); metaSave(); metaSoon(2); metaCheck(); }
+function metaStat(k, v, add) {
+  const o = meta.stats[k] || 0, n = Math.round(add ? o + v : Math.max(o, v)); if (n === o) return;
+  meta.stats[k] = n; metaSave(); metaSoon(3); metaCheck();
+}
+async function metaSync() {                                    // abertura: junta o que está no banco com o local e devolve tudo
+  try {
+    const r = await sbRpc('get_progress', { p_token: lbToken() }), row = r && r[0];
+    if (row) { for (const f of row.flags || []) meta.flags.add(f); for (const k in row.stats || {}) meta.stats[k] = Math.max(meta.stats[k] || 0, +row.stats[k] || 0); metaSave(); }
+  } catch (e) {}
+  metaCheck(true); metaSend();
+}
+async function metaSend() { meta.sendT = 0; try { await sbRpc('save_progress', { p_token: lbToken(), p_flags: [...meta.flags], p_stats: meta.stats }); } catch (e) {} }
+// fim de wave / fim de partida: soma os abates novos, maior wave, dentes de uma vez
+function metaRunTick() {
+  if (mode !== 'rogue') return;
+  const k = (run.kills || 0) - (run.metaK || 0); if (k > 0) { run.metaK = run.kills; metaStat('kills', k, true); }
+  metaStat('teeth', run.teeth || 0);
+}
+function metaRunEnd() {
+  if (mode !== 'rogue') return;
+  metaRunTick();
+  if (!run.bossRun) { metaStat('runs', 1, true); metaFlag('run1'); }
+}
+function metaBuy(id) { metaStat('buys', 1, true); metaFlag('shop1'); if (['pup', 'antony', 'lateMend'].includes(id)) metaFlag('p_' + id); }   // p_: aparece na Jacarélandia
+const metaBosses = () => BOSS_RUN.filter(b => metaHas('b_' + b[0]));
+// qual chefão vem numa wave de chefão
+const bossIdAt = n => nbBossFor(n) || (isAnaWave(n) ? 'ana' : isCucaWave(n) ? 'cuca' : biomeOfWave(n) === 1 ? 'nilo' : 'acu');
+// ---- conquistas (18): mesa ao lado do quadro de missões ----
+const ACH = [
+  { id: 'run1',  nome: 'PRIMEIRA NOITE',   desc: 'termine a primeira partida',          st: 'runs',  max: 1 },
+  { id: 'k100',  nome: 'CAÇADOR',          desc: 'derrote 100 jacarés',                 st: 'kills', max: 100 },
+  { id: 'k1000', nome: 'EXTERMINADOR',     desc: 'derrote 1.000 jacarés',               st: 'kills', max: 1000 },
+  { id: 'k5000', nome: 'LENDA DO PÂNTANO', desc: 'derrote 5.000 jacarés',               st: 'kills', max: 5000 },
+  { id: 'w10',   nome: 'SOBREVIVENTE',     desc: 'chegue na wave 10',                   st: 'wave',  max: 10 },
+  { id: 'w25',   nome: 'VETERANO',         desc: 'chegue na wave 25',                   st: 'wave',  max: 25 },
+  { id: 'w50',   nome: 'IMORTAL',          desc: 'chegue na wave 50',                   st: 'wave',  max: 50 },
+  { id: 'buy1',  nome: 'FREGUÊS DO BILL',  desc: 'compre algo na carroça do Bill',      st: 'buys',  max: 1 },
+  { id: 'teeth', nome: 'DENTUÇO',          desc: 'tenha 300 dentes de uma vez',         st: 'teeth', max: 300 },
+  { id: 'acu',   nome: 'REI DESTRONADO',   desc: 'derrote o Jacaré Açu',                fl: 'k_acu' },
+  { id: 'cuca',  nome: 'QUEBRA-FEITIÇO',   desc: 'derrote a Cuca',                      fl: 'k_cuca' },
+  { id: 'nilo',  nome: 'CAÇADOR DO NILO',  desc: 'derrote o Crocodilo do Nilo',         fl: 'k_nilo' },
+  { id: 'ana',   nome: 'NÓ DESATADO',      desc: 'derrote a Anaconda',                  fl: 'k_ana' },
+  { id: 'jare',  nome: 'CINZA NAS CINZAS', desc: 'derrote o Jaré',                      fl: 'k_jare' },
+  { id: 'gavial',nome: 'BICO QUEBRADO',    desc: 'derrote o Gavial Armado',             fl: 'k_gavial' },
+  { id: 'trio',  nome: 'TRIO DO PÂNTANO',  desc: 'jogue com os 3 jacarés',              cnt: () => CHARS.filter(c => metaHas('c_' + c.id)).length, max: 3 },
+  { id: 'jpd',   nome: 'ENCICLOPÉDIA',     desc: 'descubra 20 bichos na Jacarépedia',   cnt: () => jpd.seen.size, max: 20 },
+  { id: 'rev',   nome: 'REVANCHE',         desc: 'vença um chefão no Boss Run',         st: 'bossWins', max: 1 },
+];
+const achProg = a => a.fl ? [metaHas(a.fl) ? 1 : 0, 1] : [Math.min(a.max, a.cnt ? a.cnt() : meta.stats[a.st] || 0), a.max];
+const achDone = a => metaHas('a_' + a.id) || (p => p[0] >= p[1])(achProg(a));
+function metaCheck(quiet) {                                    // conquista nova: grava e mostra um aviso
+  for (const a of ACH) if (!metaHas('a_' + a.id) && (p => p[0] >= p[1])(achProg(a))) {
+    meta.flags.add('a_' + a.id); metaSave(); metaSoon(2);
+    if (!quiet) { meta.toast.push({ a, t: 0 }); sfx.upgrade && sfx.upgrade(); }
+  }
+}
+function updateMeta(dt) {
+  if (meta.sendT > 0 && (meta.sendT -= dt) <= 0) metaSend();
+  const T = meta.toast[0]; if (T && !paused && (T.t += dt) > 3.6) meta.toast.shift();
+}
+function drawAchIcon(x, y, s, on) {                            // trofeuzinho em pixel (dourado ou apagado)
+  const r = Math.round, p = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(r(x + a * s), r(y + b * s), Math.ceil(w * s), Math.ceil(h * s)); };
+  const G = on ? ['#7a4a10', '#e9b949', '#fff1a8'] : ['#1a1712', '#4a443a', '#6a6253'];
+  p(1, 0, 8, 1, G[0]); p(0, 1, 10, 1, G[0]); p(1, 1, 8, 4, G[1]); p(0, 1, 1, 3, G[1]); p(9, 1, 1, 3, G[1]); p(2, 5, 6, 1, G[1]);
+  p(2, 1, 1, 3, G[2]); p(4, 6, 2, 2, G[1]); p(3, 8, 4, 1, G[0]); p(2, 9, 6, 1, G[1]);
+}
+function drawMetaToast() {                                     // conquista: discreto, embaixo à esquerda (igual ao "cauda coletada")
+  const T = meta.toast[0]; if (!T || meta.drawn === clock) return; meta.drawn = clock;
+  const t = T.t, a = Math.max(0, Math.min(1, t / 0.25, (3.6 - t) / 0.6)), u = HU(), H = canvas.height;
+  ctx.save(); ctx.font = `bold ${Math.round(14 * u)}px monospace`;
+  const txt = 'conquista: ' + T.a.nome.toLowerCase(), h = Math.round(44 * u), w = Math.round(52 * u + ctx.measureText(txt).width + 14 * u), x = 12;
+  const y = H - Math.round(118 * u) - h * 2 - 14 - 8 * (1 - Math.min(1, t / 0.25));   // em cima do lugar do "cauda coletada"
+  ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(10,8,4,.78)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = 'rgba(255,209,102,.7)'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  drawAchIcon(x + 10 * u, y + (h - 28 * u) / 2, 2.8 * u, true);
+  ctx.fillStyle = '#ffd166'; ctx.textAlign = 'left'; ctx.fillText(txt, x + Math.round(48 * u), y + h / 2 + 5);
+  ctx.restore();
+}
+// ---- Boss Run: a caixa com o crânio reabre as lutas contra os chefões que você já encontrou ----
+const BOSS_RUN = [['acu', 11], ['cuca', 22], ['nilo', 33], ['ana', 44], ['jare', 55], ['gavial', 66]];   // [chefão, wave dele na partida]
+function bossRunStart(id) {                                    // começa direto na noite antes do chefão, com a build que a partida teria dado até ali
+  const w = (BOSS_RUN.find(b => b[0] === id) || BOSS_RUN[0])[1];
+  intro.on = false; intro.hold = false; cut.on = false; cut.bars = 0;
+  setBiome(biomeOfWave(w), false); run.wave = w - 1; run.phase = 'break'; run.phaseT = 3; run.bossRun = id; run.bossWinT = 0;
+  cards.super = false;
+  for (let i = 0; i < Math.min(40, w - 1); i++) { rollCardList(); const u = cards.list.length && pick(cards.list); if (u) lv[u.id]++; }
+  for (let i = 0; i < Math.floor((w - 1) / BOSS.every); i++) { const sup = SUPER_UPGRADES.filter(u => lv[u.id] < u.max); if (sup.length) lv[pick(sup).id]++; }
+  cards.list = [];
+  player.x = house.x; player.y = houseRect().b + 70;
+  if (house.active) house.hp = houseMax();
+  player.ammo = ammoMax(); player.reserve = reserveMax(); refillAltMags(); player.stam = staminaMax();
+  nightK = nightPrev = nightTarget();
+  banner('BOSS RUN', 'build pronta: as cartas que a partida teria dado até aqui', '#e63946', 3);
+}
+// tela de vitória do Boss Run: a luta segue 2 s, escurece, mostra o chefão derrotado e o botão de voltar
+const BW = { delay: 2, fade: 0.9, out: 0.6 };
+let bossWin = null, hubFadeT = 0;
+function updateBossWin(dt) {
+  const B = bossWin; B.t += dt;
+  if (B.out) { if ((B.out += dt) > BW.out) { bossWin = null; bossRunExit(); hubFadeT = 0.9; mouse.pressed = false; } return true; }
+  if (B.t < BW.delay) return false;                            // ainda no mundo: o chefão caindo
+  const ready = B.t > BW.delay + BW.fade + 0.4, k = B.btn, hit = k && mouse.x >= k.x && mouse.x < k.x + k.w && mouse.y >= k.y && mouse.y < k.y + k.h;
+  if (ready && ((mouse.pressed && hit) || keys.has('enter') || keys.has('e') || keys.has(' '))) { B.out = 0.0001; sfx.select && sfx.select(); keys.delete('e'); keys.delete('enter'); keys.delete(' '); }
+  mouse.pressed = false;
+  return true;
+}
+function drawBossWin() {
+  const W = canvas.width, H = canvas.height, r = Math.round, cl = v => Math.max(0, Math.min(1, v));
+  if (!bossWin) { if (hubFadeT > 0) { ctx.fillStyle = `rgba(0,0,0,${cl(hubFadeT / 0.9)})`; ctx.fillRect(0, 0, W, H); } return; }
+  const B = bossWin, a = cl((B.t - BW.delay) / BW.fade); if (a <= 0) return;
+  const u = Math.min(W / 1280, H / 720) * 1.1, cx = W / 2, c = cl((B.t - BW.delay - BW.fade * 0.6) / 0.6), e = 1 - Math.pow(1 - c, 3);
+  ctx.save();
+  ctx.fillStyle = `rgba(8,4,3,${a})`; ctx.fillRect(0, 0, W, H);
+  if (c > 0) {
+    ctx.globalAlpha = c;
+    const bg = ctx.createRadialGradient(cx, H * 0.42, 0, cx, H * 0.42, Math.max(W, H) * 0.6); bg.addColorStop(0, '#3a1a10'); bg.addColorStop(1, 'rgba(8,4,3,0)');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.translate(cx, H * 0.42); ctx.rotate(clock * 0.15); ctx.fillStyle = 'rgba(255,209,102,.06)';   // raios girando atrás do chefão
+    for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-60 * u, -Math.max(W, H)); ctx.lineTo(60 * u, -Math.max(W, H)); ctx.fill(); }
+    ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${r(18 * u)}px monospace`; ctx.fillStyle = '#e63946'; ctx.fillText('BOSS RUN', cx, r(H * 0.12));
+    ctx.font = `bold ${r(46 * u)}px monospace`; ctx.fillStyle = '#2a1206'; ctx.fillText('CHEFÃO DERROTADO', cx + 4, r(H * 0.12 + 58 * u - (1 - e) * 30 + 4));
+    ctx.fillStyle = '#ffd166'; ctx.fillText('CHEFÃO DERROTADO', cx, r(H * 0.12 + 58 * u - (1 - e) * 30));
+    const bw = 300 * u, bh = 220 * u, box = { x: cx - bw / 2, y: H * 0.42 - bh / 2, w: bw, h: bh };
+    try { drawJpEnemy(B.id, box, true, 0.95, 5); } catch (err) {}
+    const d = (JPEDIA.boss || []).find(q => q.t === B.id);
+    ctx.font = `bold ${r(28 * u)}px monospace`; ctx.fillStyle = '#f3dfb0'; ctx.fillText((d ? d.nome : B.id).toUpperCase(), cx, r(box.y + bh + 40 * u));
+    ctx.font = `${r(16 * u)}px monospace`; ctx.fillStyle = '#c9b58a';
+    ctx.fillText(`tempo ${fmtTime(B.time || 0)}   ·   ${B.kills || 0} abates   ·   vitórias no Boss Run: ${(meta.stats && meta.stats.bossWins) || 1}`, cx, r(box.y + bh + 72 * u));
+    const w = r(Math.min(420, W * 0.4)), h = r(58 * u), x = r(cx - w / 2), y = r(H - 120 * u), hov = mouse.x >= x && mouse.x < x + w && mouse.y >= y && mouse.y < y + h;
+    ctx.globalAlpha = c * cl((B.t - BW.delay - BW.fade - 0.2) / 0.4);
+    ctx.fillStyle = hov ? '#e63946' : 'rgba(60,10,10,.9)'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = hov ? '#fff3d6' : '#e63946'; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+    ctx.font = `bold ${r(20 * u)}px monospace`; ctx.fillStyle = '#f4f1de'; ctx.fillText('VOLTAR PARA A JACARÉLANDIA', cx, y + h / 2 + 7 * u);
+    ctx.font = `${r(13 * u)}px monospace`; ctx.fillStyle = '#8a7a5a'; ctx.fillText('clique, E ou ENTER', cx, y + h + 24 * u);
+    B.btn = { x, y, w, h };
+  }
+  ctx.restore();
+  if (B.out) { ctx.fillStyle = `rgba(0,0,0,${cl(B.out / BW.out)})`; ctx.fillRect(0, 0, W, H); }
+  ctx.textAlign = 'left';
+}
+function bossRunExit() {                                       // venceu: volta para a Jacarélandia, na frente da caixa
+  const c = run.char; startMode('rogue');
+  if (CHAR_BY[c]) load.sel = c;
+  hubEnter(); hub.x = HUB.skull.x - 70; hub.y = HUB.skull.y + 50; hubCam(0, true);
+}
+// =====================================================================
 // ABERTURA: carrega o banco (ranking e jacarepédia) com um aviso discreto e pede um clique em CONTINUAR
 // (o clique também libera o áudio: a música do menu entra junto)
 // =====================================================================
-const boot = { on: true, t: 0, ready: false, out: 0, steps: { ranking: false, jacarepedia: false, imagens: false, cenarios: false } };
+const boot = { on: true, t: 0, ready: false, out: 0, steps: { ranking: false, jacarepedia: false, progresso: false, imagens: false, cenarios: false } };
 function bootStart() {
   const done = k => () => { boot.steps[k] = true; };
   lbMenuLoad().finally(done('ranking'));
   jpdSync().finally(done('jacarepedia'));
+  metaSync().finally(done('progresso'));
   setTimeout(() => { for (const k in boot.steps) boot.steps[k] = true; }, 8000);   // sem conexão: libera do mesmo jeito
 }
 setTimeout(bootStart, 0);
@@ -9941,7 +10115,7 @@ function drawBoot() {
   ctx.restore(); ctx.textAlign = 'left';
 }
 function lbGameOver() {
-  if (mode !== 'rogue' || (run.wave || 0) < 1) return;
+  if (mode !== 'rogue' || (run.wave || 0) < 1 || run.bossRun) return;   // Boss Run não entra no ranking
   if (lbNick()) {                                      // já registrado: envia sozinho e mostra a posição
     lbSubmit(lbNick()).then(row => {
       if (!row) return;
@@ -9974,7 +10148,7 @@ function pauseButtons() {
   return [
     { id: 'resume',   label: 'CONTINUAR',      sub: '', x, y: y0, w, h },
     { id: 'settings', label: 'CONFIGURAÇÕES',  sub: '', x, y: y0 + h + 10, w, h },
-    { id: 'restart',  label: 'RECOMEÇAR',      sub: '', x, y: y0 + (h + 10) * 2, w, h },
+    { id: 'restart',  label: mode === 'rogue' ? 'JACARÉLANDIA' : 'RECOMEÇAR', sub: '', x, y: y0 + (h + 10) * 2, w, h },   // partida: desiste e volta para a cidade
     { id: 'menu',     label: 'MENU PRINCIPAL', sub: '', x, y: y0 + (h + 10) * 3, w, h },
   ];
 }
@@ -10002,7 +10176,7 @@ function pauseAction(id) {
   if (id === 'volUp') return setMusicLevel(musicLevel + 0.1);
   if (id === 'settings') return openSettings();
   if (id === 'resume') setPaused(false);
-  else if (id === 'restart') startMode(mode);
+  else if (id === 'restart') { if (mode === 'rogue') { metaRunTick(); goHub(); } else startMode(mode); }
   else if (id === 'menu') startMode('menu');
 }
 
@@ -10784,6 +10958,7 @@ function startWave() {
   spawnBeavers();   // Carpinteiro: um castor por nível
   if (mode === 'rogue' && shop.lv.rlCanteen && house.active && house.hp > 0) { house.hp = Math.min(houseMax(), house.hp + houseMax() * 0.05); house.heal = Math.max(house.heal || 0, 0.5); }   // Cantil
   if (mode === 'rogue' && run.pendingBiome == null && biomeOfWave(run.wave) !== biomeI && !(biome().theme && biomeOfWave(run.wave) === 0)) setBiome(biomeOfWave(run.wave), true);   // segurança (ex.: painel dev); o normal é trocar dentro de casa depois do Açu
+  if (mode === 'rogue' && !run.bossRun) metaStat('wave', dispWave(run.wave));
   run.sides = mode === 'rogue' && !isBossWave(run.wave) ? rollSides(run.wave) : null; sidesWarn.t = run.sides ? 5 : 0;
   run.cfg = waveConfig(run.wave);
   run.lateK = lateHpK(run.wave); run.ttkSum = 0; run.ttkN = 0;
@@ -10825,6 +11000,7 @@ function startWave() {
   if (isBossWave(run.wave)) {                          // JACARÉ AÇU: só ele, chegando pela direita
     run.event = null; run.toSpawn = 0;
     run.tanksLeft = run.rangesLeft = run.rushersLeft = run.healersLeft = 0;
+    metaFlag('b_' + bossIdAt(run.wave));                // chegou no chefão: a caixa do crânio libera ele no Boss Run
     const nbId = nbBossFor(run.wave);   // Queimada, Místico e Assombrado: chefões próprios
     if (nbId) nbSpawn(nbId);
     else if (isAnaWave(run.wave)) spawnAna();               // a anaconda fecha a Cheia (o nome aparece quando ela chega na clareira)
@@ -10867,6 +11043,7 @@ function adaptUpdate() {
   run.adapt = sgn ? Math.max(-1, Math.min(1, (run.adapt || 0) + (sgn > 0 ? ADAPT.up : ADAPT.down) * sgn)) : (run.adapt || 0) * ADAPT.decay;
 }
 function finishWave() {
+  if (mode === 'rogue') { metaRunTick(); if (isBossWave(run.wave)) metaFlag('k_' + bossIdAt(run.wave)); }
   run.lostFrac = mode === 'rogue' && house.active ? Math.max(0, (run.hp0 ?? house.hp) - house.hp) / houseMax() : 0;   // antes de qualquer cura (aposta do Bill)
   if (mode === 'rogue' && !isBossWave(run.wave) && run.wave >= ADAPT.from) adaptUpdate();
   if (mode === 'rogue' && !isBossWave(run.wave)) threatUpdate();   // antes da recarga das waves 5/10/15
@@ -10878,7 +11055,8 @@ function finishWave() {
   run.phase = 'cards';                 // jogo congela até escolher um upgrade
   run.phaseT = ROGUE.breakTime;
   run.epicNext = run.node === 'hunt' || run.node === 'trophy';   // venceu A CAÇADA: a escolha vem com cartas épicas
-  if (mode === 'rogue' && run.node === 'calm') run.phase = 'break'; else openCards();   // PORTA TRANCADA: sem carta de upgrade
+  if (run.bossRun) { run.phase = 'won'; run.bossWinT = clock; metaStat('bossWins', 1, true); bossWin = { id: run.bossRun, t: 0, out: 0, time: run.time, kills: run.kills, btn: null }; }   // Boss Run: venceu, volta para a Jacarélandia
+  else if (mode === 'rogue' && run.node === 'calm') run.phase = 'break'; else openCards();   // PORTA TRANCADA: sem carta de upgrade
   const restock = mode === 'rogue' && !isBossWave(run.wave) && dispWave(run.wave) % 5 === 0;   // a cada 5 waves: munição toda cheia e casa 100%
   if (restock) restockAll();
   if (mode === 'rogue' && run.wave === SCENERY_REBUILD) restoreScenery();   // depois da wave 15 o cenário destruído volta (árvores e tufos)
@@ -11061,6 +11239,7 @@ function drawTrip() {
   }
 }
 function updateWaves(dt) {
+  if (run.phase === 'won') return;                // Boss Run vencido: só espera voltar para a Jacarélandia
   if (evoToast.t > 0 && run.phase !== 'cards' && !shop.open) evoToast.t -= dt;
   if (sidesWarn.t > 0 && run.phase === 'fight') sidesWarn.t -= dt;
   if (run.phase !== 'cards') checkEvoUnlocks();
@@ -11259,7 +11438,7 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 const billWord = t => { const w = (CHAR_BY[run.char] || CHARS[0]).billCall || 'garoto'; return String(t).replace(/garoto/g, w).replace(/Garoto/g, w[0].toUpperCase() + w.slice(1)).replace(/GAROTO/g, w.toUpperCase()); };
 function billSay(text, dur = 3.5) { text = billWord(text); bill.talk = { text, shown: 0, t: 0, dur, blip: 0 }; }
 // ponto onde ele para: carrinho encostado do lado direito da casa
-const billSpotX = () => house.x + HOUSE_W * HOUSE_SCALE / 2 + BILL.spot.gap + CART.w * CART.sc + CART.gap * CART.sc + BILL.w * BILL.sc / 2;
+const billSpotX = () => load.on && load.walk ? HUB.bill.x : house.x + HOUSE_W * HOUSE_SCALE / 2 + BILL.spot.gap + CART.w * CART.sc + CART.gap * CART.sc + BILL.w * BILL.sc / 2;
 function billArrive() {
   Object.assign(bill, { active: true, state: 'arrive', x: WORLD_W + 160, y: house.y + BILL.spot.dy, dir: -1, walk: 0, talk: null, laugh: 0 });
   bill.firstMeet = !billMet();
@@ -11442,7 +11621,12 @@ function drawBill() {
     ctx.translate(Math.round(bill.x), Math.round(bill.y + billBob()));
     ctx.rotate(moving ? bill.dir * 0.08 : 0);
     ctx.scale(bill.dir === 1 ? -1 : 1, 1);
-    ctx.drawImage(fr, -w / 2, -h, w, h);
+    if (moving || !load.on) ctx.drawImage(fr, -w / 2, -h, w, h);
+    else {                                                     // parado na Jacarélandia: respira (o tronco desce 1 px)
+      const sp = Math.round(fr.height * 0.55), b = Math.sin(clock * 2.2) > 0.2 ? S : 0;
+      ctx.drawImage(fr, 0, sp, fr.width, fr.height - sp, -w / 2, -h + sp * S, w, (fr.height - sp) * S);
+      ctx.drawImage(fr, 0, 0, fr.width, sp, -w / 2, -h + b, w, sp * S);
+    }
     ctx.restore();
   }
   // carrinho (rodas giram andando)
@@ -13776,7 +13960,7 @@ function shopService(id) {
   if (run.teeth < price) { shop.msg = pick(BILL_BROKE); shop.msgT = 2.4; shop.shake = 1; sfx.deny(); return; }
   run.teeth -= price; toothPop = 1; shop.bought['svc:' + id] = true;
   S.run(); shop.flash = 'svc:' + id; shop.flashT = clock; shop.msg = S.msg; shop.msgT = 2.2;
-  sfx.buy();
+  sfx.buy(); metaBuy();
 }
 const shopRefill = () => shopService('ammo');
 function shopBuyAlt(it) {
@@ -13786,7 +13970,7 @@ function shopBuyAlt(it) {
   if (run.teeth < price) { shop.msg = pick(BILL_BROKE); shop.msgT = 2.4; shop.shake = 1; sfx.deny(); return; }
   run.teeth -= price; toothPop = 1;
   shop.flash = it.id; shop.flashT = clock; shop.msg = pick(BILL_BYE); shop.msgT = 2;
-  sfx.buy(); A.buy();
+  sfx.buy(); A.buy(); metaBuy(it.id);
 }
 function shopBuy(row) {
   const it = row.it, ok2 = shopCan(it);
@@ -13797,7 +13981,7 @@ function shopBuy(row) {
   if (it.max && !(it.id === 'fenceRing' && fenceMaxed())) shop.bought[it.id] = true;
   shop.flash = it.id; shop.flashT = clock; shop.msg = pick(BILL_BYE); shop.msgT = 2;
   sfx.buy();
-  it.buy();
+  it.buy(); metaBuy(it.id);
 }
 function updateShop(dt) {
   shop.t += dt; shop.msgT -= dt; shop.shake *= Math.exp(-10 * dt);
@@ -14493,8 +14677,12 @@ function update(dt) {
   if (!map.ready) return;
 
   clock += dt; windClock += dt * (1 + (RAIN.windSpeed - 1) * windK());
+  updateMeta(dt);
+  if (hubFadeT > 0) hubFadeT = Math.max(0, hubFadeT - dt);
+  if (bossWin && !paused && !gameOver && updateBossWin(dt)) return;   // Boss Run vencido: tela própria, depois volta para a Jacarélandia
   if (gameOver && run.go && !paused) {               // fim: explosões pela casa enquanto ela desaba
     const G = run.go; G.t += dt;
+    if (!G.metaDone) { G.metaDone = true; metaRunEnd(); }        // metaprogressão: partida terminada
     if (G.t < GO.show && house.active !== false) {   // desabando: entulho voando e fumaça subindo sem parar
       const R = houseRect();
       if (Math.random() < dt * 40) particles.push({ x: rand(R.l, R.r), y: rand(R.t - 20, R.b), vx: rand(-220, 220), vy: rand(-380, -100), life: rand(0.6, 1.2), age: 0, size: rand(4, 9), color: ['#7a3b2e', '#4a2a20', '#2f2f3a', '#9c5a3c'][Math.floor(Math.random() * 4)], drag: 2, gravity: 700 });
@@ -14505,7 +14693,7 @@ function update(dt) {
     if (mouse.pressed) {                             // clique: pula a sequência; com os botões na tela, escolhe
       mouse.pressed = false;
       const b = G.btns && G.btns.find(q => mouse.x >= q.x && mouse.x < q.x + q.w && mouse.y >= q.y && mouse.y < q.y + q.h);
-      if (b) { sfx.hover && sfx.hover(); startMode(b.id === 'menu' ? 'menu' : mode); return; }
+      if (b) { sfx.hover && sfx.hover(); if (b.id === 'hub') goHub(); else startMode(b.id === 'menu' ? 'menu' : mode); return; }
       if (G.t > GO.show && G.t < GO.show + goSeqEnd()) G.t = GO.show + goSeqEnd();
     }
     if (G.t < GO.booms && !G.swallow && (G.boomT -= dt) <= 0) {
@@ -16370,6 +16558,7 @@ function campPick(id) {
 }
 function updateLoadout(dt) {
   load.t += dt; load.sw = Math.min(1, load.sw + dt * 4);
+  updateHubBeavers(dt);
   hubCam(dt);                                                   // a câmera puxa de leve para quem está em foco (andando: segue o jacaré)
   for (const C of CHARS) { const tg = !load.walk && C.id === load.sel ? 1 : 0, v = load.up[C.id] || 0; load.up[C.id] = v + Math.sign(tg - v) * Math.min(Math.abs(tg - v), dt * 6); }   // levanta / senta
   if (Math.random() < dt * 14) load.sparks.push({ x: rand(-12, 12), y: -40, vx: rand(-16, 16), vy: rand(-100, -50), life: rand(0.5, 1.3), age: 0 });
@@ -16395,6 +16584,7 @@ function loadArrow(k) {                                       // ← → (ou A/D
 }
 function startLoadout() {                                     // ENTER / ESCOLHER: o jacaré levanta e sai andando pela Jacarélandia
   if (!load.on || load.walk || load.t < 0.3 || !loadReady() || load.go > 0 || menuTr.phase) return;
+  if (!hubOpen()) { load.go = 0.001; sfx.upgrade(); return; }   // primeira partida: a cidade ainda não abre, vai direto para casa
   hubEnter();
 }
 function campBack() {                                         // ESC / TAB: volta para o menu (escurece e clareia)
@@ -16414,7 +16604,8 @@ function campBegin() {
   const C = CHAR_BY[load.sel];
   load.walk = false; bill.active = false; bill.talk = null;
   load.on = false; load.go = 0; load.fadeT0 = clock; intro.hold = false; if (intro.on) { player.y = houseRect().b - 40; intro.targetY = houseRect().b + player.h / 2 + 24; } run.arch = true;   // agora sim: começa a abertura
-  campGear(C);
+  campGear(C); metaFlag('c_' + C.id);
+  if (hub.bossPick) { bossRunStart(hub.bossPick); hub.bossPick = null; }   // Boss Run escolhido na caixa do crânio
 }
 // uma linha de texto com trechos coloridos, alinhada à esquerda
 function drawRichTextLeft(text, x, y, size, base, maxW = Infinity) {
@@ -16443,11 +16634,13 @@ const CAMP_POND = { x: 235, y: -150 };                           // laguinho atr
 const HUB_SPR = [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAACUklEQVR4nGNgGAWjYBSMglEwcgEjw+AD/6noRoJmMTEMQpBmacjgqmFDFbNA5oDMGwop4D+d7QP7nYVhEAFYrCsKfgXT999zo8jDxNHlkMWx6YOpgYnvvnEELs5CQaxQPfWAHNnRlclAS1BRNh2Fz0LI8zOfBjBcvPmAYZrTBYY1RkYMuqqGDOor58LloQFBbPIlGGiv755hUPEIZ6AF+Hj7LkbqYMKi7j/MQ/1h1gxpUusZpjqeZ/j//z9D8NmzDGor5oDZIHz69h+welAhAxPDhkHmoJuNDWBLurQGTNgE0UvgM3f+gjE6G10tSNwnywCuBlkdNnMHA2DCJnj3xw8U/oVLu+HsnYu78RrYUHSWoaHPmGH+YxOC5qID9MKMFgDdDiZsipQ5OFD4KUEeDCYqzGB2dWMFnI0NgDwvH8rIoK+uAGbjM3cgsgC6HSzEaIIlZZDHkdnoACS2ZdoFOD9tGmmOo0cKIKsluBMp2SNnB3SgrGgKxuhsYgE9UgB6ILNgU4SeV0HJHjk74AJ375/GysZl7kAAorKAMgcHwz0GBobrj78xTAjHXXKD5BkYIAYSVocwdzAVgiz4FM86fp6B4TiRJhOrbpABFlwSA1FnD5paYDdSZ4GeAJY87+xYSTc7WbAJ4us/UwrA2QpP7OR0XCOqN0hIHiaHqwdJMAtoynIxUBvACkNcYCBSHhPD4AGMsN4i2ogQIwUYfUQIRQ5nCoAkFepXSQPR2yMEWLAJgvINLbIALQJ1OGWBAQEs5BZYwwUwDtDoLONgmRdgGOkAAAVp+YPDckmIAAAAAElFTkSuQmCC'), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAACmElEQVR4nGNgGAWjYBSMghEMGBkGEfj///9/bOKMjIyMtDKLhWGQAXS/4vAH1cxiYhgEABRbyDGWZmnI4KphgyFPCoDpBZkDMg+bWQyDJQuAHENGKqfUTnB2YCE1D1GaN/EBWKwrCn4F0/ffc6PIw8TR5ZDFsemDqYGJ775xBC7Ogs0h8OSBx38gJcQEEimBBnJkR1cmAy1BRdl0FD4LMgfZQzB3znwawHDx5gOGaU4XGNYYGTHoqhoyqK+cC5eHJiWiLEcONFwB8fruGQYVj3AGWoCPt+9ipA4mdEUgd8Hc1h9mzZAmtZ5hquN5sOODz55lUFsxB+YRhtO3/4DVggoZmBg2DDIH3WxsAFvSpTVgwiaIXAKDwJk7f8EYnY2uFiTuk2UAV4OsDpu5gwEwYRO8++MHCv/Cpd1w9s7F3XgNbCg6y9DQZ8ww/7EJQXPRAXphRguAbgcTNkXKHBwo/JQgDwYTFWYwu7qxAs7GBkCelw9lZNBXVwCz8Zk7EFkA3Q4WYjTBkjLI48hsdAAS2zLtApyfNo00x9EjBZDVEtyJlOyRswM6UFY0BWN0NrGAHikAPZBZsClCz6ugZI+cHXCBu/dPY2XjMncgAFFZQJmDg+EeAwPD9cffGCaE4y65QfIMDBADCatDmDuYCkEWfIpnHT/PwHCcSJOJVTfIAAsuiYGoswdNLbAbqbNATwBLnnd2rKSbnSzYBJH7z9QG4GyFJ3ZyOq4R1RskJA+Tw9WDJJgFNGW5GKgNYIUhLjAQKY+JYZAAWMcJfUQIXyeLEEYfEUKXw5kCIEnlK90KOVjXeNAMiioKfqVJFqBFoA6bLDBQgIXcAmu4AMaBGJ2FjchiEcewH5daIuwgyiwWbI4bSEBN+4kxCwAjVcYNB7hXjAAAAABJRU5ErkJggg==')];
 const HUB = {
   door: { x: CAMP_HOUSE.x + HOUSE_DOOR_X * HOUSE_SCALE, y: CAMP_HOUSE.base + 14 },
-  board: { x: -360, y: 70 },
+  board: { x: -495, y: -118 },
   book: { x: 470, y: -400 },
-  bill: { x: 640, y: 120 }, billK: 1,                            // Bill e carroça no tamanho do jogo
+  bill: { x: 640, y: 120 }, billK: 0.88,                         // Bill e carroça um pouco menores que no jogo
   field: { x0: 570, x1: 840, y0: -560, y1: -420 },
   scare: [[650, -480], [760, -465]],
+  ach: { x: -458, y: 74 }, skull: { x: 705, y: -340 },          // mesa de conquistas (ao lado do quadro) e caixa do crânio (Boss Run)
+  pup: { x: -330, y: 150 }, antony: { x: 816, y: 318 },          // filhote dormindo e o primo descansando
   spawn: { billy: { x: 80, y: -78 }, ricky: { x: -160, y: 84 }, tony: { x: 160, y: 84 } },   // na frente do tronco de cada um
   bounds: { x0: -920, x1: 920, y0: -600, y1: 530 },
 };
@@ -16457,12 +16650,16 @@ const HUB_BILL = [
   'a cada 5 waves eu passo lá com o carrinho. junte dentes, garoto!',
   'aquele livro lá em cima anota cada bicho que você encontra no pântano',
   'o quadro de missões anda vazio... o pântano está quieto demais hehehe',
+  'na mesa ao lado do quadro ficam as suas conquistas. tem muita coisa vazia ali ainda hehehe',
   'dente de jacaré é a única moeda que o velho bill aceita hehehe',
 ];
+const HUB_SPR2 = [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAACMUlEQVR4nO2YPUvDQBjHr+HAooM4OErVoNax2KVY3PwKLg7dCh0c+i1Ehw4OglsGB/0EgpsoWRRHX9sq7oqDUqfIE3rlerknuUt7bcT8IOReHu7yv5fnuRwhKSkpKf+YDJf2xtz/WKB8ploqkNW5ST999/bdZ8jKeUQbHfsj95YMGS/OQFPxoys7FWIa58AhxB1ImCjI69wck4mFUsDwp+2S7Nq2hw0Clc3Q9JJNTPH51NQxDwjjBPXgbaCeAWXwQD02CBbW8/PZSe9jWVpWpmurCwgAUUwYE/TQqPlv773VJ/714rL38G1gUKxi1i4G0rIyXdu4gKDlrhAQxNIYuY2yUrsUq+C3gWxLYPVRtnFQEczsclxaBSvpW0AXtu9VsbDQlZQt8OjsK73D4B1j6EGoWiqQ3b2a8SgAYbB+eiX2L8P39uDsosBmnTnGlfqhtD8r6Vtgcb4IISzg2WVCxZkWxKsdhJK2Bexsltj5MicCFxM2iK2X678bBYDNvFpYw2gh5VT1bD8ump2O0faprHBUIUsFbOkaGwAHflQkwOoQ//D4FQN1Yl5mJ9ZFAZFpGGB/n5mE3wd4ja31oXSEhV0qjnb7Y4oszHz5bwafx9Iywto5v8dD2iihfIZ9nIHLitje3LRjpmIBzBKLnRCDuzM1yNWVB6LBm8dxaDr+IhRXcQDa3VUAH4vFTl2Ssty1DkJkeBeWAznakW8B00Q5ThGT/ihqdkxcWY+ij5SUFKLML6VJb0oTXOZnAAAAAElFTkSuQmCC'), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAACcElEQVR4nO2Zv08CMRTHe6SJRAfj4GgQiYqjkYVI3PwXXBzYTBgc+C+MDgwOJm4MDvoXmLgZDYvG0Z+Axl3joMHpzLvwSCl9pT3ujjPwSY7rtY9rv/3x3l2PsTFjxowyDvy4rusOrQGO47VhWHChIZFXHlS/mwwg1dFcvNjJr7KVuUkvff/+02WI+SKyjY39ce1uIGEoCG10AwgmYKfqBC43urhbZGFTPawyVtPb6IShILwGm9btCZtI53tsf5s1r5zqBK4aoenFDAuLr+e6sa1KGAoSEW2gHIE8OKAcO0EmQVX+cn7aaSymVXm2traAABCFwlDQY6Xknd2PRpf4t8urziHeg4JTBbOZXE9alWdr6xcQtNQWAoIwTZHaKBjdl1MF4jJQLQmqvJ+tH0wEo11KSJuQiPsSsAXXvSkJKnTFZQk8VQ+MzjpExyjjwE87PHjPAXv7pdCjAITB8tm155WpBxRsEwDOrh/UqKNjXC4fKetLxH0JLMznWHJtu8ezq4TKIy2Kp+BxXwKZZJJlsgVBBC1G14mN15v/GwWAzaxZWKNoEPnc9Nl+WNRbrVDvz1WZUYUsE6ipG1oHVOFFRQHMDvkNT5wxUCZfq+zksn5AZAoC6u3TkUNOlJiEwcrWeiB1UWGXy73d/Jxi6Zlv74yI11Rahe4+Fw90SIsSLl5g40w2K6Ly5mE7Zi5nwChh7IQYDCM1yNYVzDgQDd7cj0Oz8RdaaoYd0GzPAmhsY8DNS9y1ict0t3oQcoPbsOyk/TjayJdAkFvW4v9xNvRznDJh+iNtGNSFKD/Y1hHWtwoyDLoRfBuxqWPYH0zGsBHhD7+m0Y5WhOEuAAAAAElFTkSuQmCC')];   // sprites/cenario/jacarelandia/conquistas.gif
 const hub = { x: 0, y: 0, near: null, line: 0, hint: 0, board: false, boardT: 0, water: 0, wadeT: 0, fx: [] };
 // sprites/jogador/maos.gif: mãozinhas 4x4 (Ricky, Frank, Tony), balançam enquanto anda
 const HUB_HANDS = img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAECAYAAAC6Jt6KAAAARUlEQVR4nGNkgID/UBoEGPHxmUCc6LyHDMmz4WL/jWd4M0Qd9Yfz5ynLM1ywt4JrYODQlUMykIFBXZcFhW8kI02c9dj4AEB0EmvOp61CAAAAAElFTkSuQmCC');
 const HUB_HAND_I = { ricky: 0, billy: 1, tony: 2 };
+const HUB_HAND_DY = { tony: 3.5 };                              // Tony: as mãos da cidade descem até a cintura (no jogo sobem com a arma)
+const GUN_NOHANDS = img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAICAYAAADjoT9jAAAAkklEQVR4nGNkwAGEhYX/45IjBTDiMthLUpThzuefDJFNMxhM9VTAcqcv3YGz0QG6HIjfWBTFwILNYBAAGY6sGBsbBJbXZSDYUBrkKLgP0A2GGX7ryycGcgDInG3PX4PZb9++ZQT7QI2HD8NwkCQ5FmxjYPiPrJcJWZJSwxmgrkbmw+MA2VvkGo4VgOKAWkkSGwAA/HVLeK3TPsgAAAAASUVORK5CYII=');   // escopeta.png sem as mãos (apoiada na árvore do Antony)
 const HUB_PUDDLES = [{ x: -540, y: -70, rx: 74, ry: 28 }, { x: 430, y: 245, rx: 82, ry: 30 }, { x: -120, y: 335, rx: 62, ry: 24 },
   { x: 660, y: -230, rx: 64, ry: 25 }, { x: -700, y: 380, rx: 70, ry: 27 }, { x: 110, y: -300, rx: 56, ry: 22 }, { x: -380, y: 230, rx: 52, ry: 20 }];   // poças rasas: dá para andar por dentro
 const hubWaterAt = (x, y) => HUB_PUDDLES.some(P => Math.hypot((x - P.x) / P.rx, (y - P.y) / P.ry) < 0.9) ? 1 : 0;
@@ -16472,7 +16669,10 @@ function buildCampScene() {
   // chão: a textura da mata do próprio mapa, espelhada em mosaico (sem emenda), com uma clareira de terra batida e o laguinho
   if (!camp.ground && map.ready && map.canvas) {
     const GW = 480, GH = 300, c = document.createElement('canvas'); c.width = GW; c.height = GH; const g = c.getContext('2d');
-    const sx = 6, sy = 6, tw = 120, th = 80;                     // canto do mapa: só mata (a areia da clareira fica no meio)
+    const tw = 120, th = 80, MW = map.canvas.width, MH = map.canvas.height, tc = document.createElement('canvas'); tc.width = tw; tc.height = th; const tg = tc.getContext('2d');
+    const wet = (x0, y0) => { tg.clearRect(0, 0, tw, th); tg.drawImage(map.canvas, x0, y0, tw, th, 0, 0, tw, th); const d = tg.getImageData(0, 0, tw, th).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 2] > d[i + 1] + 4 && d[i + 2] > d[i]) n++; return n; };
+    let sx = 6, sy = 6, best = 1e9;                              // o canto do mapa mais seco (alguns pântanos têm água no canto: virava mancha azul na cidade)
+    for (const [x0, y0] of [[6, 6], [MW - tw - 6, 6], [6, MH - th - 6], [MW - tw - 6, MH - th - 6], [Math.round(MW / 2 - tw / 2), 6], [6, Math.round(MH / 2 - th / 2)]]) { const n = wet(x0, y0); if (n < best) { best = n; sx = x0; sy = y0; } }
     for (let ty = 0; ty * th < GH; ty++) for (let tx = 0; tx * tw < GW; tx++) {
       g.save(); g.translate(tx * tw + (tx % 2 ? tw : 0), ty * th + (ty % 2 ? th : 0)); g.scale(tx % 2 ? -1 : 1, ty % 2 ? -1 : 1);
       g.drawImage(map.canvas, sx, sy, tw, th, 0, 0, tw, th); g.restore();
@@ -16480,8 +16680,8 @@ function buildCampScene() {
     const fx = -camp.gx / SCALE, fy = -camp.gy / SCALE;          // fogueira em px do chão
     { // tira as manchas vermelhas (marcas das árvores do mapa): copia a grama do lado
       const d = g.getImageData(0, 0, GW, GH), px = d.data;
-      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = (y * GW + x) * 4; if (px[i] > px[i + 1] + 8) {
-        for (let t2 = 1; t2 < 12; t2++) { const j = (((y + t2 * 3) % GH) * GW + (x + t2 * 5) % GW) * 4; if (px[j] <= px[j + 1]) { px[i] = px[j]; px[i + 1] = px[j + 1]; px[i + 2] = px[j + 2]; break; } } } }
+      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = (y * GW + x) * 4; if (px[i] > px[i + 1] + 8 || px[i + 2] > px[i + 1] + 4 && px[i + 2] > px[i]) {   // vermelho (árvores) ou azul (água)
+        for (let t2 = 1; t2 < 40; t2++) { const j = (((y + t2 * 3) % GH) * GW + (x + t2 * 5) % GW) * 4; if (px[j] <= px[j + 1] && px[j + 2] <= px[j + 1]) { px[i] = px[j]; px[i + 1] = px[j + 1]; px[i + 2] = px[j + 2]; break; } } } }
       g.putImageData(d, 0, 0);
     }
     { // laguinho em pixel art: lama, água escura, beirada rasa, reflexos e vitórias-régias
@@ -16542,7 +16742,8 @@ function campFree(x, y) {                                      // lugar livre pa
   const F = HUB.field, H = CAMP_HOUSE, hw = HOUSE_W * HOUSE_SCALE / 2;
   return !(Math.hypot(x / 260, (y + 20) / 150) < 1 || Math.hypot((x - CAMP_POND.x) / 130, (y - CAMP_POND.y) / 80) < 1
     || (x > H.x - hw - 20 && x < H.x + hw + 20 && y > H.base - 150 && y < H.base + 20)
-    || (x > F.x0 - 30 && x < F.x1 + 30 && y > F.y0 - 30 && y < F.y1 + 20) || (x > HUB.bill.x - 240 && x < HUB.bill.x + 60 && y > HUB.bill.y - 50 && y < HUB.bill.y + 30)
+    || (x > F.x0 - 30 && x < F.x1 + 30 && y > F.y0 - 30 && y < F.y1 + 20) || Math.hypot((x - HUB.ach.x) / 90, (y - HUB.ach.y + 10) / 50) < 1 || Math.hypot((x - HUB.skull.x) / 80, (y - HUB.skull.y + 10) / 50) < 1
+    || Math.hypot((x - HUB.antony.x) / 80, (y - HUB.antony.y) / 50) < 1 || Math.hypot((x - HUB.pup.x) / 70, (y - HUB.pup.y) / 40) < 1 || (x > HUB.bill.x - 240 && x < HUB.bill.x + 60 && y > HUB.bill.y - 50 && y < HUB.bill.y + 30)
     || Math.hypot(x - HUB.book.x, y - HUB.book.y) < 80 || Math.hypot(x - HUB.board.x, y - HUB.board.y) < 80 || HUB_PUDDLES.some(P => Math.hypot((x - P.x) / (P.rx + 30), (y - P.y) / (P.ry + 20)) < 1));
 }
 const hubCart = () => { const c = cartPos(); return { x: bill.x + (c.x - bill.x) * HUB.billK, y: bill.y }; };   // carroça na escala menor
@@ -16553,8 +16754,13 @@ function hubSolids() {                                         // onde o jacaré
   S.push({ x: CAMP_POND.x, y: CAMP_POND.y, rx: 118, ry: 50 });
   for (const t of camp.trees) S.push({ x: t.x, y: t.baseY - 8, r: 24 });
   S.push({ x0: HUB.book.x - 48, x1: HUB.book.x + 48, y0: HUB.book.y - 34, y1: HUB.book.y - 2 });
-  S.push({ x: HUB.board.x - 46, y: HUB.board.y - 6, r: 10 }, { x: HUB.board.x + 46, y: HUB.board.y - 6, r: 10 });
+  S.push({ x0: HUB.board.x - 56, x1: HUB.board.x + 56, y0: HUB.board.y - 30, y1: HUB.board.y - 2 });   // o quadro inteiro (não dá para atravessar)
   for (const [x, y] of HUB.scare) S.push({ x, y: y - 4, r: 18 });
+  if (hubOpen()) S.push({ x0: HUB.ach.x - 54, x1: HUB.ach.x + 54, y0: HUB.ach.y - 30, y1: HUB.ach.y - 4 });
+  if (hubSkull()) S.push({ x0: HUB.skull.x - 42, x1: HUB.skull.x + 42, y0: HUB.skull.y - 28, y1: HUB.skull.y - 4 });
+  if (hubHas('antony')) S.push({ x: HUB.antony.x, y: HUB.antony.y - 8, r: 24 }, { x: HUB.antony.x - 82, y: HUB.antony.y + 10, r: 14 });
+  if (hubHas('pup')) S.push({ x: HUB.pup.x, y: HUB.pup.y - 6, r: 28 });
+  S.push({ x: 385, y: -398, r: 14 }, { x: 800, y: -336, r: 14 });   // lampiões
   const t = 7;
   S.push({ x0: F.x0, x1: F.x1, y0: F.y0 - t, y1: F.y0 + t }, { x0: F.x0, x1: F.x1, y0: F.y1 - t, y1: F.y1 + t }, { x0: F.x0 - t, x1: F.x0 + t, y0: F.y0, y1: F.y1 }, { x0: F.x1 - t, x1: F.x1 + t, y0: F.y0, y1: F.y1 });
   const cw = CART.w * CART.sc * K, cx = HUB.bill.x - (BILL.w * BILL.sc / 2 + CART.gap * CART.sc + CART.w * CART.sc / 2) * K;   // carroça (à esquerda do Bill) e o Bill
@@ -16563,17 +16769,20 @@ function hubSolids() {                                         // onde o jacaré
 const hubClamp = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
 function hubCam(dt, snap) {
   const z = campZ(), hw = canvas.width / 2 / z;
-  const tx = load.walk ? hubClamp(hub.x, camp.gx + hw, -camp.gx - hw) : campSeat(load.sel).x * 0.15;
-  const ty = load.walk ? hubClamp(hub.y - 40, camp.gy + canvas.height * 0.55 / z, 560 - canvas.height * 0.45 / z) : 0;
-  const k = snap ? 1 : Math.min(1, dt * (load.walk ? 6 : 4));
+  const fx = hub.cut ? hub.cut.cam.x : hub.x, fy = hub.cut ? hub.cut.cam.y : hub.y;   // cutscene: a câmera vai até a novidade
+  const tx = load.walk ? hubClamp(fx, camp.gx + hw, -camp.gx - hw) : campSeat(load.sel).x * 0.15;
+  const ty = load.walk ? hubClamp(fy - 40, camp.gy + canvas.height * 0.55 / z, 560 - canvas.height * 0.45 / z) : 0;
+  const k = snap ? 1 : Math.min(1, dt * (hub.cut ? 2.6 : load.walk ? 6 : 4));
   load.cam += (tx - load.cam) * k; load.camY = (load.camY || 0) + (ty - (load.camY || 0)) * k;
 }
 function hubEnter() {                                          // o escolhido levanta do tronco e sai andando
   const C = CHAR_BY[load.sel], sp = HUB.spawn[C.id] || { x: 0, y: 90 };
+  hubSolids(); camp.beavers = null;
   run.char = C.id; load.walk = true; hub.x = sp.x; hub.y = sp.y; hub.hint = 0; hub.near = null; hub.board = false; hub.water = 0; hub.fx.length = 0;
   Object.assign(player, { facing: sp.x < 0 ? -1 : 1, aim: Math.PI / 2, moveX: 0, walkFrame: 'stand', bob: 1, walking: false, idleT: 0 });
   Object.assign(bill, { active: true, state: 'idle', x: HUB.bill.x, y: HUB.bill.y, dir: -1, walk: 0, talk: null, laugh: 0, firstMeet: false });
-  mouse.pressed = false; sfx.upgrade();
+  mouse.pressed = false; sfx.upgrade(); hub.atk = null;
+  hubIntroStart();                                               // tem coisa nova na cidade: mostra uma por uma
 }
 function hubLeave() {
   player.running = false; if (menuTr.phase || load.go > 0) return; load.walk = false; hub.board = false; bill.active = false; bill.talk = null; load.sw = 0; sfx.select(); }   // ESC: volta a escolher o jacaré
@@ -16591,22 +16800,30 @@ function hubCollide() {
 function hubNear() {                                           // o ponto de interesse mais perto (ou nenhum)
   const c = hubCart(), d = (x, y) => Math.hypot(hub.x - x, hub.y - y);
   const o = [['door', d(HUB.door.x, HUB.door.y), 90], ['book', d(HUB.book.x, HUB.book.y), 110], ['board', d(HUB.board.x, HUB.board.y), 105],
-    ['bill', Math.min(d(bill.x, bill.y), d(c.x, c.y)), 120]].filter(q => q[1] < q[2]).sort((a, b) => a[1] - b[1]);
+    ['bill', Math.min(d(bill.x, bill.y), d(c.x, c.y)), 120], ['ach', hubOpen() ? d(HUB.ach.x, HUB.ach.y) : 1e9, 105], ['skull', hubSkull() ? d(HUB.skull.x, HUB.skull.y) : 1e9, 100], ['antony', hubHas('antony') ? d(HUB.antony.x, HUB.antony.y) : 1e9, 110]].filter(q => q[1] < q[2]).sort((a, b) => a[1] - b[1]);
   return o.length ? o[0][0] : null;
 }
 function hubInteract() {
   const n = hub.near; if (!n || load.go > 0 || menuTr.phase || jp.open || hub.board) return;
   if (n === 'door') { load.go = 0.001; sfx.upgrade(); }       // entra em casa: começa a partida
   else if (n === 'book') openJpedia();
-  else if (n === 'board') { hub.board = true; hub.boardT = 0; mouse.pressed = false; sfx.select(); }
-  else if (n === 'bill') { const tk = bill.talk; if (tk && tk.shown < tk.text.length) tk.shown = tk.text.length; else billSay(HUB_BILL[hub.line++ % HUB_BILL.length], 6); }
+  else if (n === 'board' || n === 'ach' || n === 'skull') { hub.board = n === 'skull' ? 'boss' : n; hub.boardT = 0; hub.bossHov = null; mouse.pressed = false; sfx.select(); }
+  else if (n === 'bill') { const tk = bill.talk, L = hubBillLines(); if (tk && tk.shown < tk.text.length) tk.shown = tk.text.length; else billSay(L[hub.line++ % L.length], 6); }
+  else if (n === 'antony') hubAntonySay();
 }
 function hubBoardClose() { hub.board = false; mouse.pressed = false; sfx.select(); }
 function updateHub(dt) {
-  hub.hint += dt; updateBill(dt);
+  hub.hint += dt; updateBill(dt); updateHubTalk(dt);
+  if (hub.cut) { updateHubCut(dt); updateWalk(dt, false, 0, 0, 0); return; }   // cutscene do que é novo
   if (jp.open) { updateJpedia(dt); updateWalk(dt, false, 0, 0, 0); return; }
   if (hub.board) {                                             // quadro de missões aberto: clique fecha
     hub.boardT += dt; updateWalk(dt, false, 0, 0, 0);
+    if (hub.board === 'boss') {                                  // Boss Run: clique num chefão encontrado começa a luta
+      const b = hubBossRects().find(q => mouse.x >= q.x && mouse.x < q.x + q.w && mouse.y >= q.y && mouse.y < q.y + q.h), id = b && b.ok ? b.id : null;
+      if (id && id !== hub.bossHov) sfx.hover(); hub.bossHov = id;
+      if (mouse.pressed && hub.boardT > 0.2) { if (id) hubBossPick(id); else if (!b) hubBoardClose(); mouse.pressed = false; }
+      return;
+    }
     if (mouse.pressed && hub.boardT > 0.2) hubBoardClose();
     return;
   }
@@ -16651,6 +16868,7 @@ function drawHubFx() {
 function hubKey(k, e) {                                        // teclas na Jacarélandia (escolha e andando)
   if (k === 'tab') e.preventDefault();
   if (jp.open) { if (k !== 'tab') jpKey(k); return true; }
+  if (hub.cut) { if (!e.repeat) { if (k === 'escape') hubCutNext(true); else if (['e', 'enter', ' '].includes(k)) hubCutClick(); } if (k === ' ') e.preventDefault(); return true; }
   if (hub.board) { if (['escape', 'e', 'enter', ' '].includes(k) && !e.repeat) hubBoardClose(); return true; }
   if (k === 'escape' || k === 'tab') { if (!e.repeat) { if (load.walk) hubLeave(); else campBack(); } return true; }
   if (load.walk) { if (['e', 'enter', ' '].includes(k) && !e.repeat) hubInteract(); if (k === ' ') e.preventDefault(); return true; }
@@ -16705,7 +16923,7 @@ function drawHubPlayer() {                                     // o jogador de v
     const view = playerView(), f = player.facing === 1 ? 1 : -1, ph = player.walking ? player.walkDist / WALK.stepLen * Math.PI : 0;
     const sw = player.walking ? Math.sin(ph) : 0, idle = player.walking ? 0 : Math.sin(clock * 2.4) * 1.5;
     const G = GUN_HAND_CHAR[run.char] || { x: 0, y: 0 }, by = (player.bob ?? 1) * SCALE;
-    const cx = hub.x + G.x * SCALE * f, hy = hub.y - player.h / 2 + (GUN_HAND.y + G.y + 0.5) * SCALE + by + idle;   // na altura das mãos do jogo
+    const cx = hub.x + G.x * SCALE * f, hy = hub.y - player.h / 2 + (GUN_HAND.y + G.y + (HUB_HAND_DY[run.char] || 0) + 0.5) * SCALE + by + idle;   // na altura das mãos do jogo
     const k = SCALE;
     let back = [], front = [];
     if (view === 'side') { back = [[cx - f * 2 * k - sw * 3 * k * f, hy - k + Math.abs(sw) * k]]; front = [[cx + f * 3 * k + sw * 3 * k * f, hy + Math.abs(sw) * -k]]; }
@@ -16722,8 +16940,16 @@ function drawHouseOutline() {                                  // perto da porta
   for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) ctx.drawImage(wh, x + dx, y + dy, w, h);
 }
 function hubObjs(objs) {
-  objs.push({ y: HUB.book.y, draw: () => drawHubSpr(0, HUB.book.x, HUB.book.y, load.walk && hub.near === 'book') });
-  objs.push({ y: HUB.board.y, draw: () => drawHubSpr(1, HUB.board.x, HUB.board.y, load.walk && hub.near === 'board') });
+  if (hubOpen() && !hubHidden('book')) objs.push({ y: HUB.book.y, draw: () => drawHubSpr(0, HUB.book.x, HUB.book.y, load.walk && hub.near === 'book') });
+  if (hubOpen()) {
+    if (!hubHidden('board')) objs.push({ y: HUB.board.y, draw: () => drawHubSpr(1, HUB.board.x, HUB.board.y, load.walk && hub.near === 'board') });
+    if (!hubHidden('ach')) objs.push({ y: HUB.ach.y, draw: () => drawHubSprB(0, HUB.ach.x, HUB.ach.y, load.walk && hub.near === 'ach') });
+  }
+  if (hubSkull() && !hubHidden('skull')) objs.push({ y: HUB.skull.y, draw: () => drawHubSprB(1, HUB.skull.x, HUB.skull.y, load.walk && hub.near === 'skull') });
+  if (hubHas('pup') && !hubHidden('pup')) objs.push({ y: HUB.pup.y, draw: drawHubPup });
+  if (hubHas('antony') && !hubHidden('antony')) objs.push({ y: HUB.antony.y, draw: drawHubAntony });
+  if (hubHas('lateMend') && !hubHidden('beavers')) for (const b of hubBeavers()) objs.push({ y: b.y, draw: () => drawBeaver(b) });
+  for (const [x, y] of hubLamps()) objs.push({ y, draw: () => drawHubLamp(x, y) });
   for (const sg of hubFence()) objs.push({ y: Math.max(sg.ay, sg.by), draw: () => drawFenceSeg(sg) });
   HUB.scare.forEach(([x, y], i) => objs.push({ y, draw: () => drawHubScare(x, y, i) }));
   if (bill.active) { objs.push({ y: bill.y, draw: drawHubBill }); const L = hubLantern(); objs.push({ y: L.y, draw: () => drawHubLantern(L.x, L.y) }); }
@@ -16734,7 +16960,9 @@ function hubLights(z) {                                        // luzes somadas 
   const glow = (wx, wy, R, a, col) => { const q = campW2S(wx, wy), r = R * z, g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
     g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.fillRect(q.x - r, q.y - r, r * 2, r * 2); };
   if (bill.active) { const L = hubLantern(); glow(L.x + 12, L.y - 84, 220, 0.22, '255,200,110'); }
-  glow(HUB.book.x, HUB.book.y - 60, 170, 0.12, '255,200,130');
+  if (hubOpen()) glow(HUB.book.x, HUB.book.y - 60, 170, 0.12, '255,200,130');
+  for (const [x, y] of hubLamps()) glow(x, y - 34, 240, 0.3 + Math.sin(clock * 7 + x) * 0.02, '255,200,110');   // lampiões
+  if (hubSkull()) glow(HUB.skull.x, HUB.skull.y - 50, 150, 0.1, '255,120,90');   // a caixa do crânio: brilho avermelhado
   if (load.walk) glow(hub.x, hub.y - 50, 170, 0.13, '255,230,180');   // o jacaré sempre um pouco iluminado
 }
 function drawHubBoard() {                                      // quadro de missões: madeira rústica com um bilhete pregado
@@ -16771,24 +16999,242 @@ function drawHubUI() {                                         // Jacarélandia 
   { const q = campW2S(HUB.door.x, HUB.door.y + 38);           // aviso sutil embaixo da porta
     ctx.globalAlpha = hub.near === 'door' ? 0.85 : 0.45; ctx.font = `${Math.round(13 * u)}px monospace`; ctx.textAlign = 'center';
     ctx.lineWidth = Math.max(3, 4 * u); ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText('entre em casa para começar', q.x, q.y); ctx.fillStyle = '#e9dfc0'; ctx.fillText('entre em casa para começar', q.x, q.y); ctx.globalAlpha = 1; }
-  const tk = bill.talk;                                          // balão do Bill
-  if (tk && tk.shown > 0) {
-    const q = campW2S(bill.x, bill.y - (BILL.h + 1) * BILL.sc * HUB.billK - 6), fz = Math.round(16 * u), lh = Math.round(21 * u), pad = Math.round(12 * u);
-    ctx.font = `bold ${fz}px monospace`;
-    const lines = wrapLines(tk.text, Math.min(380 * u, W - 60)), bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2, bh = lines.length * lh + pad * 2 - 4;
-    const bx = Math.round(Math.max(10, Math.min(W - bw - 10, q.x - bw / 2))), by = Math.round(Math.max(10, q.y - bh - 16 * u)), tx = Math.max(bx + 16, Math.min(bx + bw - 16, q.x));
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(bx + 4, by + 5, bw, bh);
-    ctx.fillStyle = '#fff6e0'; ctx.fillRect(bx, by, bw, bh); ctx.beginPath(); ctx.moveTo(tx - 9 * u, by + bh - 1); ctx.lineTo(tx + 9 * u, by + bh - 1); ctx.lineTo(tx, by + bh + 13 * u); ctx.fill();
-    ctx.fillStyle = '#2a1a10'; ctx.textAlign = 'left'; let left = Math.floor(tk.shown);
-    lines.forEach((l, i) => { ctx.fillText(l.slice(0, Math.max(0, left)), bx + pad, by + pad + fz * 0.85 + i * lh); left -= l.length + 1; });
-  }
-  if (hub.near && !hub.board && !jp.open && load.go <= 0 && !(hub.near === 'bill' && bill.talk)) {   // "E" sutil em cima do ponto
-    const A = { door: [HUB.door.x, CAMP_HOUSE.base - 112], book: [HUB.book.x, HUB.book.y - 138], board: [HUB.board.x, HUB.board.y - 138], bill: [bill.x, bill.y - (BILL.h + 1) * BILL.sc * HUB.billK - 18] }[hub.near];
+  if (!hub.cut && bill.talk && bill.talk.shown > 0) hubBubble(campW2S(bill.x, bill.y - (BILL.h + 1) * BILL.sc * HUB.billK - 6), bill.talk);   // balão do Bill
+  if (hub.atk && hub.atk.shown > 0) hubBubble(campW2S(HUB.antony.x, HUB.antony.y - 122), hub.atk);
+  if (hub.cut) { drawHubCut(); return; }
+  if (hub.near && !hub.board && !jp.open && load.go <= 0 && !(hub.near === 'bill' && bill.talk) && !(hub.near === 'antony' && hub.atk)) {   // "E" sutil em cima do ponto
+    const A = { door: [HUB.door.x, CAMP_HOUSE.base - 112], book: [HUB.book.x, HUB.book.y - 138], board: [HUB.board.x, HUB.board.y - 138], ach: [HUB.ach.x, HUB.ach.y - 108], skull: [HUB.skull.x, HUB.skull.y - 112], antony: [HUB.antony.x, HUB.antony.y - 132], bill: [bill.x, bill.y - (BILL.h + 1) * BILL.sc * HUB.billK - 18] }[hub.near];
     const q = campW2S(A[0], A[1]), kw = Math.round(22 * u), x = Math.round(q.x - kw / 2), y = Math.round(q.y - kw + Math.sin(clock * 4) * 2 * u);
     ctx.globalAlpha = 0.85; ctx.fillStyle = 'rgba(5,6,5,.75)'; ctx.fillRect(x, y, kw, kw); ctx.strokeStyle = 'rgba(244,241,222,.7)'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 0.5, y + 0.5, kw - 1, kw - 1);
     ctx.fillStyle = '#f4f1de'; ctx.font = `bold ${Math.round(14 * u)}px monospace`; ctx.textAlign = 'center'; ctx.fillText('E', x + kw / 2, y + kw / 2 + 5 * u); ctx.globalAlpha = 1;
   }
-  if (hub.board) drawHubBoard();
+  if (hub.board === 'ach') drawHubAch(); else if (hub.board === 'boss') drawHubBoss(); else if (hub.board) drawHubBoard();
+}
+// ---- metaprogressão na Jacarélandia: mesa de conquistas, caixa do crânio (Boss Run), filhote, Antony e castores ----
+const hubOpen = () => metaHas('run1');                         // depois da primeira partida: livro, Bill, quadro e mesa
+const hubSkull = () => metaBosses().length > 0;                // chegou em algum chefão: a caixa com o crânio
+function drawHubSprB(cell, x, y, on) {                          // mesa de conquistas (0) ou caixa do crânio (1); perto: contorno branco
+  const im = HUB_SPR2[on ? 1 : 0]; if (!im.complete || !im.width) return;
+  const k = SCALE;
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y - 4 * k, 15 * k, 3 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(im, cell * 32, 0, 32, 32, Math.round(x - 16 * k), Math.round(y - 29 * k), 32 * k, 32 * k);
+}
+function drawHubPup() {                                        // o filhote dormindo (respira em 2 quadros) com os "z"
+  const S = PUP.sc, P = HUB.pup, im = PUP_SLEEP[Math.floor(clock * 2) % 2];
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 2, 30, 5, 0, 0, Math.PI * 2); ctx.fill();
+  if (im.complete) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(P.x), Math.round(P.y)); ctx.drawImage(im, -22.5 * S, -20 * S, im.width * S, im.height * S); ctx.restore(); }
+  ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
+  for (let i = 0; i < 2; i++) { const k = (clock * 0.45 + i * 0.5) % 1; ctx.globalAlpha = Math.sin(k * Math.PI) * 0.8; ctx.fillStyle = '#c9d8ff'; ctx.fillText('z', P.x + 22 + k * 14, P.y - 40 - k * 30); }
+  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+}
+function hubBeavers() {                                        // castores dando a volta nas árvores (devagar, param de vez em quando)
+  if (camp.beavers) return camp.beavers;
+  const near = (x, y) => camp.trees.reduce((b, t) => !b || Math.hypot(t.x - x, t.baseY - y) < Math.hypot(b.x - x, b.baseY - y) ? t : b, null);
+  return camp.beavers = [[-260, 340, 1], [330, 330, -1], [-560, -250, 1]].map(([x, y, d], i) => ({ tree: near(x, y), a: i * 2, d, t: 0, ph: i * 1.7, st: 'walk', flip: false, pop: 0, x: 0, y: 0, restT: 3 + i * 2 }));
+}
+function updateHubBeavers(dt) {
+  if (!hubHas('lateMend') || !camp.trees || !camp.trees.length) return;
+  for (const b of hubBeavers()) {
+    b.t += dt;
+    if ((b.restT -= dt) <= 0) { b.st = b.st === 'walk' ? 'rest' : 'walk'; b.restT = b.st === 'walk' ? rand(5, 9) : rand(2, 4); if (b.st === 'walk' && Math.random() < 0.3) b.d *= -1; }
+    if (b.st === 'walk') b.a += b.d * dt * 0.55;
+    const T = b.tree; b.x = T.x + Math.cos(b.a) * 74; b.y = T.baseY + 6 + Math.sin(b.a) * 30;
+    b.flip = -Math.sin(b.a) * b.d > 0;
+  }
+}
+// ---- modais: conquistas e Boss Run (mesmo quadro de madeira das missões) ----
+function hubPanel(title, sub) {                                // moldura de madeira centralizada; devolve a área de dentro
+  const W = canvas.width, H = canvas.height, u = campU(), t = Math.min(1, hub.boardT / 0.22), e = 1 - Math.pow(1 - t, 3), r = Math.round;
+  ctx.fillStyle = `rgba(0,0,0,${0.62 * e})`; ctx.fillRect(0, 0, W, H);
+  const bw = r(Math.min(W * 0.86, 1040 * u)), bh = r(Math.min(H * 0.84, 620 * u)), x = r(W / 2 - bw / 2), y = r(H / 2 - bh / 2 + (1 - e) * 40 * u);
+  ctx.globalAlpha = e;
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x + r(10 * u), y + r(12 * u), bw, bh);
+  ctx.fillStyle = '#1a0f08'; ctx.fillRect(x, y, bw, bh); ctx.fillStyle = '#5a3a20'; ctx.fillRect(r(x + 4 * u), r(y + 4 * u), r(bw - 8 * u), r(bh - 8 * u));
+  const p = r(14 * u), ix = x + p, iy = y + p, iw = bw - p * 2, ih = bh - p * 2, n = 8, ph = ih / n;
+  for (let i = 0; i < n; i++) { ctx.fillStyle = i % 2 ? '#7a5434' : '#835b38'; ctx.fillRect(ix, r(iy + i * ph), iw, Math.ceil(ph)); ctx.fillStyle = '#4a2e1a'; ctx.fillRect(ix, r(iy + (i + 1) * ph - 2 * u), iw, r(2 * u)); }
+  for (const [ax, ay] of [[x + 9 * u, y + 9 * u], [x + bw - 13 * u, y + 9 * u], [x + 9 * u, y + bh - 13 * u], [x + bw - 13 * u, y + bh - 13 * u]]) { ctx.fillStyle = '#9aa0a6'; ctx.fillRect(r(ax), r(ay), r(5 * u), r(5 * u)); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `bold ${r(34 * u)}px monospace`; ctx.fillStyle = '#2a1608'; ctx.fillText(title, W / 2 + 2 * u, y + p + 30 * u + 3 * u); ctx.fillStyle = '#e9c46a'; ctx.fillText(title, W / 2, y + p + 30 * u);
+  if (sub) { ctx.font = `bold ${r(13 * u)}px monospace`; ctx.fillStyle = '#f3dfb0'; ctx.fillText(sub, W / 2, y + p + 60 * u); }
+  ctx.fillStyle = 'rgba(233,223,192,.7)'; ctx.font = `bold ${r(12 * u)}px monospace`; ctx.fillText(hub.board === 'boss' ? 'clique num chefão para lutar de novo   ·   ESC fecha' : 'ESC ou clique para fechar', W / 2, y + bh - p - 12 * u);
+  ctx.textBaseline = 'alphabetic';
+  return { x: ix, y: iy + r(78 * u), w: iw, h: ih - r(78 * u) - r(30 * u), u, e };
+}
+function drawHubAch() {
+  const done = ACH.filter(achDone).length, A = hubPanel('CONQUISTAS', `${done} de ${ACH.length}`), u = A.u, r = Math.round;
+  const cols = 3, rows = Math.ceil(ACH.length / cols), g = r(10 * u), cw = (A.w - g * (cols + 1)) / cols, ch = (A.h - g * (rows - 1)) / rows;
+  ACH.forEach((a, i) => {
+    const x = r(A.x + g + (i % cols) * (cw + g)), y = r(A.y + Math.floor(i / cols) * (ch + g)), on = achDone(a), [c, m] = achProg(a);
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 3, y + 4, r(cw), r(ch));
+    ctx.fillStyle = on ? '#fde8bd' : '#c9b08a'; ctx.fillRect(x, y, r(cw), r(ch));
+    if (!on) { ctx.fillStyle = 'rgba(40,24,12,.25)'; ctx.fillRect(x, y, r(cw), r(ch)); }
+    const s = Math.min(ch * 0.62, 46 * u) / 10; drawAchIcon(x + 10 * u, y + (ch - 10 * s) / 2, s, on);
+    const tx = x + 10 * u + 10 * s + 10 * u, fz = Math.max(9, Math.min(15 * u, ch * 0.28));
+    ctx.textAlign = 'left'; ctx.font = `bold ${r(fz)}px monospace`; ctx.fillStyle = on ? '#3a2414' : '#3e2a18'; ctx.fillText(a.nome, tx, y + ch * 0.36);
+    ctx.font = `${r(fz * 0.78)}px monospace`; ctx.fillStyle = on ? '#6a4a2a' : '#4e3a26'; ctx.fillText(a.desc, tx, y + ch * 0.62, cw - (tx - x) - 8 * u);
+    if (m > 1) {                                                // progresso
+      const bw = cw - (tx - x) - 14 * u, by = y + ch * 0.76;
+      ctx.fillStyle = 'rgba(40,24,12,.35)'; ctx.fillRect(r(tx), r(by), r(bw), r(5 * u)); ctx.fillStyle = on ? '#7bd04a' : '#e9b949'; ctx.fillRect(r(tx), r(by), r(bw * Math.min(1, c / m)), r(5 * u));
+      ctx.font = `bold ${r(fz * 0.66)}px monospace`; ctx.textAlign = 'right'; ctx.fillStyle = '#6a4a2a'; ctx.fillText(`${Math.min(c, m).toLocaleString('pt-BR')}/${m.toLocaleString('pt-BR')}`, x + cw - 10 * u, y + ch * 0.36); ctx.textAlign = 'left';
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+function hubBossRects() {                                      // os 6 chefões em 3 x 2 (mesma conta do desenho)
+  const W = canvas.width, H = canvas.height, u = campU(), r = Math.round;
+  const bw = r(Math.min(W * 0.86, 1040 * u)), bh = r(Math.min(H * 0.84, 620 * u)), p = r(14 * u);
+  const A = { x: r(W / 2 - bw / 2) + p, y: r(H / 2 - bh / 2) + p + r(78 * u), w: bw - p * 2, h: bh - p * 2 - r(78 * u) - r(30 * u) };
+  const cols = 3, g = r(16 * u), cw = (A.w - g * (cols + 1)) / cols, ch = (A.h - g) / 2;
+  return BOSS_RUN.map(([id], i) => ({ id, ok: metaHas('b_' + id), x: r(A.x + g + (i % cols) * (cw + g)), y: r(A.y + Math.floor(i / cols) * (ch + g)), w: r(cw), h: r(ch) }));
+}
+function drawHubBoss() {
+  const n = metaBosses().length, A = hubPanel('BOSS RUN', `${n} de ${BOSS_RUN.length} chefões encontrados   ·   começa na noite do chefão com uma build pronta`), u = A.u, r = Math.round;
+  for (const b of hubBossRects()) {
+    const hov = b.ok && hub.bossHov === b.id, d = (JPEDIA.boss || []).find(q => q.t === b.id), beat = metaHas('k_' + b.id);
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(b.x + 4, b.y + 5, b.w, b.h);
+    ctx.fillStyle = b.ok ? (hov ? '#3a2416' : '#24160c') : '#140c06'; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = hov ? '#ffd166' : b.ok ? '#8a6a48' : '#3a2a1a'; ctx.lineWidth = hov ? 3 : 2; ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+    const box = { x: b.x + 8 * u, y: b.y + 8 * u, w: b.w - 16 * u, h: b.h - 44 * u };
+    try { if (b.ok) drawJpEnemy(b.id, box, hov, 0.82, 2.2); else drawJpSil(b.id, box, 0.82, 2.2); } catch (err) {}
+    ctx.textAlign = 'center'; ctx.font = `bold ${r(16 * u)}px monospace`; ctx.fillStyle = b.ok ? (hov ? '#ffd166' : '#f3dfb0') : '#5a4a3a';
+    ctx.fillText(b.ok ? (d ? d.nome.toUpperCase() : b.id.toUpperCase()) : '???', b.x + b.w / 2, b.y + b.h - 16 * u);
+    if (beat) { ctx.font = `bold ${r(11 * u)}px monospace`; ctx.fillStyle = '#7bd04a'; ctx.textAlign = 'right'; ctx.fillText('DERROTADO', b.x + b.w - 10 * u, b.y + 20 * u); }
+    if (!b.ok) { ctx.font = `bold ${r(11 * u)}px monospace`; ctx.fillStyle = '#5a4a3a'; ctx.textAlign = 'center'; ctx.fillText('chegue nele numa partida', b.x + b.w / 2, b.y + 22 * u); }
+  }
+  ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+}
+function hubBossPick(id) { hub.board = false; hub.bossPick = id; load.go = 0.001; mouse.pressed = false; sfx.upgrade(); }
+// ---- Jacarélandia (rodada 2 da metaprogressão): lampiões, primo Antony encostado na árvore, cutscene do que é novo ----
+const hubHas = k => metaHas('p_' + k);                         // comprou esse item na carroça do Bill (filhote, Antony, castores)
+const HUB_LAMP = img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsklEQVQ4jWNgoBAw4pH7T4x6FnymZ2ZlMXx484JBQESCYfq0aVjVMOEz4MObFwzLV61j+PDmBU41FHsBlwH/GRggXoABJC+g6MFpQGRYEIbg8lXrMPTgDINlUS8ZBEQkGBbNecIgICLBsCzqJVZ1OA344/SbgYGBgYFlHysKn2gDGBggsfDH6TfeWMBrgICIBJyGuYRoA1j2scJtJjUd/EeOPnQAjU64PqwG4NSN3+IBAgAS/DeSfFIEzgAAAABJRU5ErkJggg==');                              // sprites/cenario/jacarelandia/lampiao.png
+const hubLamps = () => [[385, -392], [800, -330], ...(hubHas('antony') && !hubHidden('antony') ? [[HUB.antony.x - 82, HUB.antony.y + 16]] : [])];
+function drawHubLamp(x, y) {
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y - 2, 20, 5, 0, 0, Math.PI * 2); ctx.fill();
+  if (HUB_LAMP.complete && HUB_LAMP.width) ctx.drawImage(HUB_LAMP, Math.round(x - 8 * SCALE), Math.round(y - 14 * SCALE), 16 * SCALE, 16 * SCALE);
+}
+function hubAntonyTree() {                                     // a árvore onde o primo encosta
+  if (camp.antTree !== undefined) return camp.antTree;
+  return camp.antTree = (camp.trees || []).reduce((b, t) => !b || Math.hypot(t.x - 880, t.baseY - 300) < Math.hypot(b.x - 880, b.baseY - 300) ? t : b, null);
+}
+function drawHubAntony() {                                     // encostado na árvore, de braços soltos; a escopeta fica apoiada no tronco
+  const S = SCALE, A = HUB.antony, fr = walkFrame(Math.sin(clock * 1.5) > 0.55 ? 'breath' : 'stand'); if (!fr) return;
+  const w = player.w, h = player.h, T = hubAntonyTree();
+  if (T && GUN_NOHANDS.complete) {
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(T.x - 30), Math.round(T.baseY + 6)); ctx.rotate(-1.36);
+    ctx.drawImage(antonyTint(GUN_NOHANDS), 0, -GUN_H * S / 2, GUN_W * S, GUN_H * S); ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(A.x, A.y - 2, w * 0.35, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(A.x), Math.round(A.y)); ctx.rotate(0.09);   // inclinado para trás, na árvore
+  if (SPRITE_FACES !== -1) ctx.scale(-1, 1);                   // olha para a cidade (esquerda)
+  ctx.drawImage(antonyTint(fr), -w / 2, -h - S, w, h + S);
+  const hy = -h / 2 + (GUN_HAND.y + 0.5) * S + (frameTop(fr) - 1) * S, i = HUB_HAND_I.billy, hs = antonyTint(HUB_HANDS);   // o primo é o Billy recolorido: mãos sempre as dele
+  if (hs && hs.width) for (const [hx, hy2] of [[-2.5 * S, hy - S], [3 * S, hy]]) ctx.drawImage(hs, i * 4, 0, 4, 4, Math.round(hx - 2 * S), Math.round(hy2 - 2 * S), 4 * S, 4 * S);
+  ctx.restore();
+}
+const HUB_ANTONY = [
+  'e aí, primo! tô só descansando um pouquinho... a noite foi longa',
+  'esses jacarés não dão folga, né? ainda bem que a gente é da mesma família hehe',
+  'minha escopeta tá ali na árvore. se apertar, me chama na carroça do bill',
+  'dizem que o açu tem um irmão albino... eu é que não quero conhecer',
+  'cuidado com as poças, primo. eu já perdi uma bota ali',
+  'se o bill te cobrar caro, fala que é meu primo. não adianta nada, mas fala',
+];
+function hubAntonySay() {
+  const tk = hub.atk; if (tk && tk.shown < tk.text.length) { tk.shown = tk.text.length; return; }
+  hub.atk = { text: HUB_ANTONY[(hub.aline = (hub.aline || 0) + 1) % HUB_ANTONY.length], shown: 0, t: 0, dur: 5 };
+}
+function updateHubTalk(dt) {                                    // fala do Antony (máquina de escrever, igual à do Bill)
+  const tk = hub.atk; if (!tk) return;
+  if (Math.hypot(hub.x - HUB.antony.x, hub.y - HUB.antony.y) > 420) { hub.atk = null; return; }
+  const b0 = Math.floor(tk.shown); tk.shown = Math.min(tk.text.length, tk.shown + BILL.textSpeed * dt);
+  if (Math.floor(tk.shown) > b0 && Math.floor(tk.shown) % 2 === 0 && tk.text[Math.floor(tk.shown) - 1] !== ' ') sfx.talk();
+  if (tk.shown >= tk.text.length && (tk.t += dt) > tk.dur) hub.atk = null;
+}
+function hubBubble(q, tk) {                                     // balão de fala (Bill e Antony)
+  const W = canvas.width, u = campU(), fz = Math.round(16 * u), lh = Math.round(21 * u), pad = Math.round(12 * u);
+  ctx.font = `bold ${fz}px monospace`;
+  const lines = wrapLines(tk.text, Math.min(380 * u, W - 60)), bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2, bh = lines.length * lh + pad * 2 - 4;
+  const bx = Math.round(Math.max(10, Math.min(W - bw - 10, q.x - bw / 2))), by = Math.round(Math.max(10, q.y - bh - 16 * u)), tx = Math.max(bx + 16, Math.min(bx + bw - 16, q.x));
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(bx + 4, by + 5, bw, bh);
+  ctx.fillStyle = '#fff6e0'; ctx.fillRect(bx, by, bw, bh); ctx.beginPath(); ctx.moveTo(tx - 9 * u, by + bh - 1); ctx.lineTo(tx + 9 * u, by + bh - 1); ctx.lineTo(tx, by + bh + 13 * u); ctx.fill();
+  ctx.fillStyle = '#2a1a10'; ctx.textAlign = 'left'; let left = Math.floor(tk.shown);
+  lines.forEach((l, i) => { ctx.fillText(l.slice(0, Math.max(0, left)), bx + pad, by + pad + fz * 0.85 + i * lh); left -= l.length + 1; });
+}
+function hubBillLines() {                                       // o que o Bill comenta (mais coisas conforme a cidade cresce)
+  return [...HUB_BILL,
+    ...(hubHas('pup') ? ['o filhote dorme o dia todo... igualzinho a você depois de uma noite de jacarés hehehe'] : []),
+    ...(hubHas('antony') ? ['seu primo vive encostado naquela árvore. trabalhar que é bom, nada hehehe'] : []),
+    ...(hubHas('lateMend') ? ['os castores roem tudo que veem. ainda bem que não gostam de carroça'] : []),
+    ...(hubSkull() ? ['aquela caixa com o crânio te leva de volta pros chefões. coragem, garoto!'] : [])];
+}
+// ---- cutscene: cada coisa nova aparece na Jacarélandia uma vez só (com o comentário do Bill) ----
+const HUB_INTRO = [   // [id, liberado?, para onde a câmera vai, fala do Bill]
+  ['bill',    () => hubOpen(),         () => ({ x: Math.max(HUB.bill.x - 140, bill.x - 140), y: HUB.bill.y }), 'ora, ora! o velho bill montou acampamento aqui na jacarélandia. quando quiser prosa, é só chegar perto hehehe'],
+  ['book',    () => hubOpen(),         () => HUB.book,  'aquele livro é a jacarépedia. cada bicho que você encarar fica anotado nele'],
+  ['board',   () => hubOpen(),         () => HUB.board, 'o quadro de missões ainda tá vazio... mas logo aparece serviço pra você, garoto'],
+  ['ach',     () => hubOpen(),         () => HUB.ach,   'e naquela mesa ficam as suas conquistas. vamos ver do que você é capaz hehehe'],
+  ['pup',     () => hubHas('pup'),     () => HUB.pup,   'olha quem veio morar aqui: o filhote de açu! deixa ele dormir, viu?'],
+  ['antony',  () => hubHas('antony'),  () => HUB.antony, 'seu primo antony apareceu também. folgado como sempre, encostado na árvore hehehe'],
+  ['beavers', () => hubHas('lateMend'), () => { const b = hubBeavers()[0]; return b && b.tree ? { x: b.tree.x, y: b.tree.baseY } : HUB.antony; }, 'os castores vieram junto! adoram dar volta nas árvores daqui'],
+  ['skull',   () => hubSkull(),        () => HUB.skull, 'essa caixa guarda o crânio dos chefões que você já encontrou. abre se quiser revanche hehehe'],
+];
+function hubHidden(id) {                                        // ainda não apareceu na cutscene
+  const C = hub.cut; if (!C) return false;
+  const k = C.steps.findIndex(s => s.id === id); return k >= 0 && (k > C.i || (k === C.i && !C.popped));
+}
+function hubIntroStart() {
+  const steps = HUB_INTRO.filter(s => s[1]() && !metaHas('v_' + s[0])).map(s => ({ id: s[0], at: s[2], line: s[3] }));
+  hub.cut = steps.length ? { steps, i: 0, t: 0, popped: false, done: 0, cam: { x: hub.x, y: hub.y } } : null;
+  if (hub.cut) { if (steps[0].id === 'bill') bill.active = false; hubCutStep(); }
+}
+function hubCutStep() {
+  const C = hub.cut, s = C.steps[C.i]; C.t = 0; C.popped = false; C.done = 0; bill.talk = null;
+  if (s.id === 'bill') Object.assign(bill, { active: true, state: 'arrive', x: HUB.bill.x + 760, y: HUB.bill.y, dir: -1, walk: 0, talk: null, laugh: 0, firstMeet: false, dustT: 0 });
+}
+function hubCutNext(all) {                                      // próxima (ou pula tudo com ESC)
+  const C = hub.cut; if (!C) return;
+  for (let k = C.i; k < (all ? C.steps.length : C.i + 1); k++) metaFlag('v_' + C.steps[k].id);
+  bill.talk = null; mouse.pressed = false;
+  if (all || ++C.i >= C.steps.length) { hub.cut = null; if (bill.active && bill.state === 'arrive') { bill.state = 'idle'; bill.x = HUB.bill.x; } if (hubOpen()) bill.active = true; return; }
+  hubCutStep();
+}
+function hubCutClick() {
+  const C = hub.cut, tk = bill.talk; if (!C) return;
+  if (tk && tk.shown < tk.text.length) tk.shown = tk.text.length; else if (C.popped) hubCutNext(); else C.t = Math.max(C.t, 0.9);
+}
+function hubPuff(x, y) {                                        // aparece numa nuvem de poeira
+  hub.fx.push({ ring: true, x, y, t: 0, life: 0.6, r: 60 });
+  for (let i = 0; i < 16; i++) hub.fx.push({ dust: true, x: x + rand(-40, 40), y: y - rand(0, 50), vx: rand(-90, 90), vy: rand(-80, -10), t: 0, life: rand(0.4, 0.7), sz: rand(8, 14) });
+}
+function updateHubCut(dt) {
+  const C = hub.cut, s = C.steps[C.i]; C.t += dt;
+  const p = s.at(); C.cam.x = p.x; C.cam.y = p.y;
+  const arrived = s.id !== 'bill' || bill.state === 'idle';
+  if (!C.popped && C.t > 1 && arrived) { C.popped = true; if (s.id !== 'bill') { hubPuff(p.x, p.y); sfx.upgrade(); } billSay(s.line, 99); }
+  const tk = bill.talk;
+  if (C.popped && tk && tk.shown >= tk.text.length && (C.done += dt) > 3) hubCutNext();
+  if (mouse.pressed) { mouse.pressed = false; hubCutClick(); }
+}
+function drawHubCut() {                                         // faixas de cinema e a legenda do Bill embaixo
+  const W = canvas.width, H = canvas.height, u = campU(), r = Math.round, bar = r(46 * u);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+  const tk = bill.talk; if (!tk || !hub.cut.popped) return;
+  const fz = r(17 * u), lh = r(23 * u), pad = r(14 * u), bw = r(Math.min(W - 40, 760 * u));
+  ctx.font = `bold ${fz}px monospace`;
+  const lines = wrapLines(tk.text, bw - pad * 2), bh = lines.length * lh + pad * 2 + r(18 * u), bx = r(W / 2 - bw / 2), by = H - bar - bh - r(14 * u);
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(bx + 4, by + 5, bw, bh); ctx.fillStyle = 'rgba(16,10,6,.9)'; ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = 'rgba(195,155,211,.8)'; ctx.lineWidth = 2; ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
+  ctx.textAlign = 'left'; ctx.font = `bold ${r(12 * u)}px monospace`; ctx.fillStyle = '#c39bd3'; ctx.fillText('VELHO BILL', bx + pad, by + pad + 6 * u);
+  ctx.font = `bold ${fz}px monospace`; ctx.fillStyle = '#f4f1de'; let left = Math.floor(tk.shown);
+  lines.forEach((l, i) => { ctx.fillText(l.slice(0, Math.max(0, left)), bx + pad, by + pad + r(18 * u) + fz * 0.85 + i * lh); left -= l.length + 1; });
+  ctx.textAlign = 'right'; ctx.font = `${r(11 * u)}px monospace`; ctx.fillStyle = 'rgba(233,223,192,.6)'; ctx.fillText('clique para continuar · ESC pula', W - 16 * u, H - bar / 2 + 4 * u);
+  ctx.textAlign = 'left';
+}
+function goHub() {                                              // fim de jogo: volta para a Jacarélandia com o mesmo jacaré
+  const c = run.char; startMode('rogue');
+  if (!hubOpen()) return;
+  if (CHAR_BY[c]) load.sel = c;
+  hubEnter(); hubCam(0, true);
 }
 // tronco onde cada um senta
 function campLog(x, y, w, h) {
@@ -16808,7 +17254,11 @@ function drawCampChar(id) {
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 11 * k, 2.5 * k, 0, 0, Math.PI * 2); ctx.fill();
   if (!P || !P.width) return;
   const hop = Math.sin(Math.min(1, up) * Math.PI) * 5 * (up > 0 && up < 1 ? 1 : 0), breathe = on && up >= 1 ? Math.round(0.5 + 0.5 * Math.sin(clock * 2.6)) : 0;
-  ctx.drawImage(P, cell, 0, 32, 32, Math.round(s.x - 16 * k), Math.round(s.y - 29 * k - hop + breathe), 32 * k, 32 * k);
+  const px = Math.round(s.x - 16 * k), py = Math.round(s.y - 29 * k - hop + breathe);
+  if (up > 0) { ctx.drawImage(P, cell, 0, 32, 32, px, py, 32 * k, 32 * k); return; }
+  const b = Math.sin(clock * 2 + CAMP_CELL[id] * 2.1) > 0.25 ? k : 0;   // sentado: respira (cabeça e tronco descem 1 px)
+  ctx.drawImage(P, cell, 21, 32, 11, px, py + 21 * k, 32 * k, 11 * k);
+  ctx.drawImage(P, cell, 0, 32, 21, px, py + b, 32 * k, 21 * k);
 }
 function drawCampWorld() {
   const W = canvas.width, H = canvas.height, z = campZ(), o = campOrigin();
@@ -16833,7 +17283,17 @@ function drawCampWorld() {
   const F = campW2S(0, -24), fl = 1 + 0.04 * Math.sin(clock * 9) + 0.03 * Math.sin(clock * 23);
   const g = ctx.createRadialGradient(F.x, F.y, 70 * z, F.x, F.y, (load.walk ? 1150 : 720) * z * fl);
   g.addColorStop(0, 'rgba(5,9,26,0)'); g.addColorStop(0.25, 'rgba(5,9,26,.38)'); g.addColorStop(0.6, 'rgba(4,7,22,.74)'); g.addColorStop(1, 'rgba(2,4,14,.9)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (load.walk) {                                               // andando: o escuro tem buracos de luz (lampiões, canto do livro/caixa e o primo)
+    const D = camp.darkC || (camp.darkC = document.createElement('canvas')); if (D.width !== W || D.height !== H) { D.width = W; D.height = H; }
+    const d = D.getContext('2d'); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, W, H); d.fillStyle = g; d.fillRect(0, 0, W, H);
+    d.globalCompositeOperation = 'destination-out';
+    const hole = (wx, wy, R, a) => { const q = campW2S(wx, wy), r = R * z, h = d.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+      h.addColorStop(0, `rgba(0,0,0,${a})`); h.addColorStop(0.55, `rgba(0,0,0,${a * 0.6})`); h.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = h; d.fillRect(q.x - r, q.y - r, r * 2, r * 2); };
+    for (const [x, y] of hubLamps()) hole(x, y - 30, 340, 0.85);
+    hole(620, -400, 480, 0.55);                                  // canto do livro, do campo de treino e da caixa
+    if (hubHas('antony')) hole(HUB.antony.x - 30, HUB.antony.y - 40, 360, 0.65);   // o primo encostado na árvore
+    ctx.drawImage(D, 0, 0);
+  } else { ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const g2 = ctx.createRadialGradient(F.x, F.y, 0, F.x, F.y, 300 * z * fl);
   g2.addColorStop(0, 'rgba(255,150,50,.26)'); g2.addColorStop(0.5, 'rgba(255,110,30,.09)'); g2.addColorStop(1, 'rgba(255,90,20,0)');
@@ -16917,7 +17377,7 @@ function drawCampUI(L) {
   { const B = L.start, on = hov === B;                          // começar
     ctx.fillStyle = on ? '#e9c46a' : 'rgba(20,16,12,.95)'; ctx.fillRect(B.x, B.y, B.w, B.h);
     ctx.strokeStyle = '#e9c46a'; ctx.lineWidth = 2; ctx.strokeRect(B.x + 1, B.y + 1, B.w - 2, B.h - 2);
-    ctx.textAlign = 'center'; ctx.font = `bold ${Math.round(18 * u)}px monospace`; ctx.fillStyle = on ? '#000' : '#f4f1de'; ctx.fillText('ESCOLHER', B.x + B.w / 2, B.y + B.h / 2 + 6 * u);
+    ctx.textAlign = 'center'; ctx.font = `bold ${Math.round(18 * u)}px monospace`; ctx.fillStyle = on ? '#000' : '#f4f1de'; ctx.fillText(hubOpen() ? 'ESCOLHER' : 'JOGAR', B.x + B.w / 2, B.y + B.h / 2 + 6 * u);
     ctx.font = `${Math.round(10 * u)}px monospace`; ctx.fillStyle = '#6f7a6a'; ctx.fillText('ENTER', B.x + B.w / 2, B.y + B.h + 13 * u); }
   ctx.textAlign = 'left'; ctx.font = `${Math.round(11 * u)}px monospace`; ctx.fillStyle = '#5d665a';
   ctx.fillText('ESC  voltar', Math.round(24 * u), L.banners[0].y + L.banners[0].h / 2 + 4 * u);
@@ -16934,6 +17394,7 @@ function drawLoadout() {
   if (jp.open) { ctx.restore(); drawJpedia(); ctx.save(); }
   if (load.go > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, load.go / 0.5)})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   ctx.restore(); ctx.textAlign = 'left';
+  drawMetaToast();
 }
 
 // painel de sinergias (direita, em cima): cada tag que você tem, com os bônus ligados
@@ -17521,7 +17982,7 @@ function drawGameOverRun() {
   // botões (só depois de tudo aparecer)
   const bk = goReveal(G, 'btns', goSeqEnd(), t, () => sfx.upgrade && sfx.upgrade());
   if (bk >= 0) {
-    const bw = Math.min(260, W * 0.24), bh = 56, by = H - 82, bs = [{ id: 'reset', label: 'RESETAR', x: cx - bw - 12 }, { id: 'menu', label: 'MENU PRINCIPAL', x: cx + 12 }];
+    const bw = Math.min(260, W * 0.24), bh = 56, by = H - 82, bs = [{ id: mode === 'rogue' ? 'hub' : 'reset', label: mode === 'rogue' ? 'JACARÉLANDIA' : 'RESETAR', x: cx - bw - 12 }, { id: 'menu', label: 'MENU PRINCIPAL', x: cx + 12 }];
     G.btns = [];
     for (const b of bs) {
       const hov = mouse.x >= b.x && mouse.x < b.x + bw && mouse.y >= by && mouse.y < by + bh;
@@ -18283,6 +18744,7 @@ function render() {
     drawTeethHud();
     drawTailToast();                     // cauda coletada (discreto)
     drawRelicToast();                    // relíquia ganha na noite da cabana
+    drawMetaToast();                     // conquista desbloqueada
     drawAllyToast();                     // Antony morreu
     drawRunHud();
     drawBossBar();
@@ -18303,6 +18765,7 @@ function render() {
     drawGameOver();
     drawPause();
   }
+  drawBossWin();                       // Boss Run vencido (e o escurecer de chegada na cidade)
   drawMenuTransition();
   drawCrosshair();
   drawFps();

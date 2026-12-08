@@ -1646,7 +1646,20 @@ O patch v0.43 passa a se chamar **O Incêndio Final**. Ele só traz os 2 chefõe
   - Ícones na loja.
   - Sem erros novos no console. O localStorage foi restaurado.
 
-## Jacarélandia: botão Jogar e escolha de personagem na fogueira (dentro da v0.43)
+## v0.44 A Jacarélandia
+
+Patch novo, todo sobre a cidade dos jacarés. Os detalhes de cada parte estão nas seções logo abaixo.
+
+- O menu virou a Jacarélandia: os 3 jacarés na fogueira, e JOGAR abre a escolha de personagem no tronco.
+- A cidade é andável: casa, Jacarépedia no livro, quadro de missões, Velho Bill com a carroça, lampiões e luz nos cantos escuros.
+- Metaprogressão individual salva no banco (`supabase/progresso.sql`). A primeira partida vai direto para casa, e depois a cidade cresce com o que você faz:
+  - as compras na carroça aparecem na cidade (filhote, primo Antony, castores);
+  - a mesa tem 18 conquistas;
+  - a caixa do crânio libera o Boss Run, que tem uma tela própria de vitória.
+- Uma cutscene curta mostra cada coisa nova uma vez só, com o Bill comentando.
+- No fim de jogo, os botões viraram JACARÉLANDIA e MENU PRINCIPAL.
+
+## Jacarélandia: botão Jogar e escolha de personagem na fogueira (v0.44)
 
 - **Botão Jogar:** toca um SFX de impacto (`sfx.impact`: puxada de ar + estrondo grave com cauda). A música do menu corta na hora.
   - Transição nova (`kind: 'jland'`, `drawJland`): duas placas batem no meio da tela, um clarão e a tela treme.
@@ -1695,7 +1708,7 @@ Medido com o bot de simulação (27 partidas com escopeta, uzi e revólveres e a
 - Patch notes: entrou um item "Balanço geral" na 0.43 (sem patch novo; `GAME_VERSION` continua 0.43).
 - Testado no navegador: os valores novos carregam, o Açu nasce com 11000 e a Cuca com 10000, a sintaxe está ok e o localStorage não foi tocado.
 
-## Jacarélandia andável: o mapa da cidade (dentro da v0.43)
+## Jacarélandia andável: o mapa da cidade (v0.44)
 
 - Depois de escolher o jacaré (ENTER, ESCOLHER ou clicar de novo nele), ele levanta do tronco e você anda com ele pelo cenário da Jacarélandia (WASD ou setas, Shift anda mais rápido). O tronco dele fica vazio e os outros dois continuam sentados na fogueira.
   - O jogador é o sprite de verdade do jogo (`drawPlayer`), desenhado nos px do cenário. A câmera segue o jacaré e para nas bordas do chão.
@@ -1720,6 +1733,52 @@ Medido com o bot de simulação (27 partidas com escopeta, uzi e revólveres e a
   - Mãozinhas mais baixas, na altura das mãos do jogo (barriga), em vez do peito.
 - ESC andando volta para a escolha do jacaré; ESC na escolha volta ao menu. TAB não abre nada aqui.
 - Testado no navegador (1600x900): contorno em cada ponto, quadro de missões abrindo e fechando, conversa com o Bill, Jacarepédia, porta começando a abertura e ESC voltando para a escolha e o menu. Sem erros no console.
+
+## Metaprogressão individual: a Jacarélandia cresce com você (v0.44)
+
+Cada jogador tem o próprio progresso: o que já desbloqueou na Jacarélandia, os chefões que encontrou e as conquistas. Fica salvo no navegador (`gs_meta`) e no banco, pelo mesmo token secreto do ranking (funciona sem apelido).
+
+- **Banco:** `supabase/progresso.sql` cria a tabela `progress` (trancada, RLS sem políticas) e as funções `save_progress` e `get_progress`.
+  - O banco só soma: flags novas entram e os números só sobem; nada é apagado.
+  - Cole o arquivo no Supabase > SQL Editor > Run. Enquanto ele não roda, o jogo funciona só com o salvamento local (as chamadas falham em silêncio).
+  - A abertura carrega o progresso junto com o ranking e a Jacarépedia.
+- **Primeira partida:** a Jacarélandia ainda não é andável. O botão vira **JOGAR** e o jacaré vai direto para casa.
+- **Depois da primeira partida (game over):** a cidade abre para andar, com a Jacarépedia (livro), o Velho Bill, o quadro de missões e a mesa de conquistas.
+- **Depois da primeira compra na carroça do Bill:**
+  - O filhote de Açu aparece dormindo do lado esquerdo da cabana.
+  - O primo Antony aparece deitado, cochilando, no canto inferior direito, com a arma no chão.
+  - Três castores dão a volta devagar em algumas árvores e param de vez em quando.
+- **Caixa com crânio de jacaré (Boss Run):** aparece no canto superior direito, embaixo do campo de treino, depois de chegar em qualquer chefão numa partida.
+  - Ao abrir, mostra os 6 chefões (Açu, Cuca, Nilo, Anaconda, Jaré e Gavial). Os ainda não encontrados ficam em silhueta, com "???".
+  - Clicar num chefão encontrado começa a luta: direto na noite antes dele, no cenário dele, com uma build pronta (as cartas que a partida teria dado até ali, mais as SUPER dos chefões anteriores), casa cheia e munição cheia.
+  - Venceu: aparece a tela de vitória (veja a rodada 4) e o botão volta para a Jacarélandia, na frente da caixa. Perdeu: game over normal. Boss Run não entra no ranking.
+- **Mesa de conquistas** (ao lado do quadro de missões): um modal só, com as 18 conquistas e barra de progresso nas que contam.
+  - As 18: Primeira Noite, Caçador (100 abates), Exterminador (1.000), Lenda do Pântano (5.000), Sobrevivente (wave 10), Veterano (25), Imortal (50), Freguês do Bill, Dentuço (300 dentes de uma vez), Rei Destronado (Açu), Quebra-Feitiço (Cuca), Caçador do Nilo, Nó Desatado (Anaconda), Cinza nas Cinzas (Jaré), Bico Quebrado (Gavial), Trio do Pântano (jogar com os 3), Enciclopédia (20 bichos na Jacarépedia) e Revanche (vencer no Boss Run).
+  - Conquista nova mostra um aviso "CONQUISTA DESBLOQUEADA" no alto da tela, no jogo e na cidade.
+- **Ajustes (rodada 2):**
+  - Filhote, Antony e castores só aparecem se você comprou cada um na carroça do Bill (antes bastava qualquer compra).
+  - Fim de jogo: os botões agora são **JACARÉLANDIA** e **MENU PRINCIPAL**. JACARÉLANDIA volta andando pela cidade com o mesmo jacaré; não dá mais para recomeçar direto. Na pausa, RECOMEÇAR virou JACARÉLANDIA (desiste da partida e volta para a cidade).
+  - **Cutscene do que é novo:** ao chegar na Jacarélandia, cada coisa liberada aparece uma vez só, uma de cada vez, com faixas de cinema, a câmera indo até ela, uma nuvem de poeira e o comentário do Velho Bill numa legenda embaixo. Clique ou E avança, ESC pula tudo.
+    - O Bill chega andando com a carroça. Depois vêm Jacarépedia, quadro de missões, mesa, filhote, Antony, castores e a caixa do crânio.
+    - O que já foi mostrado fica salvo (flags `v_...` no progresso e no banco).
+  - O Bill tem falas novas sobre o filhote, o Antony, os castores e a caixa, conforme eles aparecem.
+  - **Primo Antony** agora fica em pé encostado numa árvore do canto inferior direito, com as mãozinhas do jogador recoloridas. A escopeta fica apoiada no tronco. Dá para conversar com ele (E), com 6 falas.
+  - **Lampiões** (`sprites/cenario/jacarelandia/lampiao.png`): um ao lado do Antony e dois perto do livro e da caixa do crânio, cada um com luz própria.
+  - Quadro de missões e mesa de conquistas foram para o lado esquerdo da casa. O quadro inteiro é sólido, não dá mais para atravessar. O filhote foi para o lugar antigo do quadro.
+  - Aviso de conquista discreto, no estilo do "cauda coletada": caixinha escura com borda dourada embaixo à esquerda.
+  - **Bug do chão azul:** o chão da cidade copiava um canto do mapa do menu, e alguns cenários têm água ali, o que virava manchas azuis espelhadas em volta da fogueira. Agora ele usa o canto mais seco do mapa e troca o azul que sobrar por grama.
+- **Ajustes (rodada 3):**
+  - O escuro da noite agora tem "buracos" de luz: em volta de cada lampião, em todo o canto do livro, do campo e da caixa do crânio, e no canto do primo Antony. Essas áreas ficaram bem mais claras e fáceis de entender.
+  - A mesa de conquistas voltou para o lugar antigo, embaixo do quadro de missões. O quadro continua ao lado esquerdo da casa, e o filhote foi para perto da mesa, sem ficar em cima de nada.
+- **Ajustes (rodada 4):**
+  - A escopeta encostada na árvore do Antony não tem mais as mãos desenhadas nela.
+  - As mãos do Antony são sempre as do Billy recoloridas (ele é o Billy com outra cor). Antes elas mudavam de cor quando você trocava de personagem.
+  - Tony Croc: na cidade, as mãos descem até a cintura. No jogo continuam altas, junto da arma.
+  - **Tela de vitória do Boss Run:** ao matar o chefão, a luta continua por 2 s e a tela escurece. Aparece uma tela própria com "CHEFÃO DERROTADO", o chefão animado com raios girando atrás, o nome dele, o tempo, os abates e as vitórias no Boss Run. O botão **VOLTAR PARA A JACARÉLANDIA** (clique, E ou ENTER) escurece a tela de novo, e a cidade clareia na frente da caixa do crânio. Antes a volta era automática depois de 6 s.
+  - Idle simples: os jacarés sentados na fogueira respiram, com cabeça e tronco descendo 1 px, cada um no seu ritmo. O Velho Bill parado na cidade também respira.
+  - O Velho Bill e a carroça ficaram um pouco menores na cidade (88%).
+  - A mesa de conquistas foi um pouco para a direita.
+- **Testado no navegador:** primeira partida indo direto para casa, mesa e modal de conquistas, caixa do crânio e modal do Boss Run, Boss Run do Nilo (wave 33, Cheia, build pronta) e do Açu com vitória voltando para a cidade e a conquista Revanche, filhote, Antony e castores. Sem erros no console (fora o 404 das funções do banco que ainda não existem).
 
 ## Ajustes da v0.43 (rodada final)
 
