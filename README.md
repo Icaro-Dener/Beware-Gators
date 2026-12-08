@@ -1778,6 +1778,10 @@ Cada jogador tem o próprio progresso: o que já desbloqueou na Jacarélandia, o
   - Idle simples: os jacarés sentados na fogueira respiram, com cabeça e tronco descendo 1 px, cada um no seu ritmo. O Velho Bill parado na cidade também respira.
   - O Velho Bill e a carroça ficaram um pouco menores na cidade (88%).
   - A mesa de conquistas foi um pouco para a direita.
+- **Ajustes (rodada 5):**
+  - **Pernas de frente e de costas** (`sprites/jogador/pernas-frente-costas.gif`): olhando para cima ou para baixo, os três jacarés usam pernas próprias, na partida e na cidade. Parado ficam as duas pernas juntas; andando, os dois passos alternam a cada pisada. Antes, Billy e Tony usavam as pernas de lado nessas direções. O encaixe é por personagem e direção (`LEGS_UD.x`): o corpo do Billy de frente fica 1 px mais à esquerda, e as pernas acompanham para não ficarem tortas.
+  - **Câmera da cidade segue o mouse**, com o mesmo avanço e a mesma suavidade da partida. Fica parada com o quadro, a Jacarépedia ou uma cutscene abertos.
+  - **Movimento igual ao da partida:** cada jacaré anda na velocidade dele (o Tony é um pouco mais lento) e a corrida com Shift gasta fôlego. A barrinha aparece embaixo do jacaré e, se o fôlego acabar, ele só volta a correr depois de recuperar.
 - **Testado no navegador:** primeira partida indo direto para casa, mesa e modal de conquistas, caixa do crânio e modal do Boss Run, Boss Run do Nilo (wave 33, Cheia, build pronta) e do Açu com vitória voltando para a cidade e a conquista Revanche, filhote, Antony e castores. Sem erros no console (fora o 404 das funções do banco que ainda não existem).
 
 ## Ajustes da v0.43 (rodada final)
@@ -1802,3 +1806,16 @@ Cada jogador tem o próprio progresso: o que já desbloqueou na Jacarélandia, o
   - a Jacarepédia abre em 0 ms;
   - os retratos dos 8 inimigos foram conferidos;
   - a cerca queimando mostra as chamas.
+
+## Pernas de frente/costas e mão do Ricky (dentro da v0.43)
+
+- **Pernas (`sprites/jogador/pernas-frente-costas.gif`):** pernas de frente e de costas dos 3 jacarés, com um quadro parado e dois passos.
+  - No Ricky, os sprites eram iguais aos do jogo.
+  - No Frank e no Tony, o primeiro passo estava cortado em 9 px e perdia o contorno preto da direita. Agora os sprites têm 10 px, como no GIF, no mesmo encaixe (`LEGS_UD`).
+  - Parado, o jogo usa o quadro em pé; andando, alterna os dois passos.
+- **Mão do Ricky no tamanho padrão:** as armas e os golpes dele continuam em 3/4 (`GUN_SCALE_CHAR`), mas agora a mão é separada do sprite e desenhada em tamanho cheio, em volta do próprio centro (`handParts`). A separação pega a mão verde dos sprites das armas e a azul da katana, junto com o contorno.
+- Testado no navegador:
+  - Uzi para os dois lados, antes e depois;
+  - katana;
+  - pernas do Frank e do Tony paradas e nos dois passos;
+  - sem erros no console.

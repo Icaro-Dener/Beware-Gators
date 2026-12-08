@@ -15486,12 +15486,46 @@ function handSwap(im, who = curChar().id === 'tony' ? 'tony' : 'ricky') {
 function drawGun() {
   if (curChar().id !== 'ricky' && curChar().id !== 'tony') return drawGunBase();
   const sk = GUN_SCALE_CHAR[curChar().id]; if (sk) { const h = hand(); ctx.save(); ctx.translate(h.x, h.y); ctx.scale(sk, sk); ctx.translate(-h.x, -h.y); }
-  try { drawGunSwap(); } finally { if (sk) ctx.restore(); }
+  try { drawGunSwap(sk); } finally { if (sk) ctx.restore(); }
 }
 const GUN_SCALE_CHAR = { ricky: 0.75 };                          // Ricky é mais miúdo: arma e golpe desenhados em 3/4
-function drawGunSwap() {
+// Ricky: a arma é desenhada em 3/4, mas a mão (verde + contorno) volta ao tamanho padrão, crescendo em volta do próprio centro
+const handPartCache = new WeakMap();
+const HAND_KEYS_RICKY = Object.assign({}, HAND_SWAPS.ricky, ...Object.values(HAND_SWAPS.ricky).map(c => ({ [c.join(',')]: c })));   // mão verde (armas) ou já azul (katana do Ricky)
+function handParts(im) {
+  if (!im || typeof im !== 'object' || !(im.width > 0) || im.complete === false) return null;
+  let r = handPartCache.get(im); if (r) return r;
+  const w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, w, h).data, K = HAND_KEYS_RICKY, isH = new Uint8Array(w * h);
+  let n = 0, sx = 0, sy = 0;
+  for (let p = 0; p < w * h; p++) if (d[p * 4 + 3] && K[d[p * 4] + ',' + d[p * 4 + 1] + ',' + d[p * 4 + 2]]) { isH[p] = 1; n++; sx += p % w; sy += (p / w) | 0; }
+  if (!n) { handPartCache.set(im, r = { none: true }); return r; }
+  const HD = g.createImageData(w, h), RD = g.createImageData(w, h);
+  for (let p = 0; p < w * h; p++) {
+    if (!d[p * 4 + 3]) continue;
+    const x = p % w, y = (p / w) | 0; let edge = false;
+    if (!isH[p] && d[p * 4] + d[p * 4 + 1] + d[p * 4 + 2] < 120)   // contorno escuro encostado na mão
+      for (let oy = -1; oy <= 1 && !edge; oy++) for (let ox = -1; ox <= 1; ox++) { const q = (y + oy) * w + x + ox; if (x + ox >= 0 && x + ox < w && y + oy >= 0 && y + oy < h && isH[q]) { edge = true; break; } }
+    const T = isH[p] || edge ? HD : RD; for (let k = 0; k < 4; k++) T.data[p * 4 + k] = d[p * 4 + k];
+    if (edge) for (let k = 0; k < 4; k++) RD.data[p * 4 + k] = d[p * 4 + k];   // o contorno fica também na arma (a mão maior cobre)
+  }
+  const mk = D => { const q = document.createElement('canvas'); q.width = w; q.height = h; q.getContext('2d').putImageData(D, 0, 0); return q; };
+  r = { hand: mk(HD), rest: mk(RD), cx: sx / n + 0.5, cy: sy / n + 0.5 }; handPartCache.set(im, r); return r;
+}
+function drawGunSwap(sk) {
   const di = ctx.drawImage;                                     // tudo que a arma desenha passa pela troca de cor da mão
-  ctx.drawImage = function (im, ...a) { return di.call(this, handSwap(im), ...a); };
+  ctx.drawImage = function (im, ...a) {
+    if (sk && curChar().id === 'ricky' && (a.length === 2 || a.length === 4)) {
+      const P = handParts(im);
+      if (P && !P.none) {
+        const [dx, dy, dw = im.width, dh = im.height] = a, px = dx + P.cx * dw / im.width, py = dy + P.cy * dh / im.height;
+        di.call(this, handSwap(P.rest), dx, dy, dw, dh);
+        this.save(); this.translate(px, py); this.scale(1 / sk, 1 / sk); this.translate(-px, -py); di.call(this, handSwap(P.hand), dx, dy, dw, dh); this.restore();
+        return;
+      }
+    }
+    return di.call(this, handSwap(im), ...a);
+  };
   try { drawGunBase(); } finally { ctx.drawImage = di; }
 }
 function drawGunBase() {
@@ -15681,6 +15715,11 @@ function drawPlayerAnaPose() {                                  // agarrado / se
   const pg = poisonGlow(); if (pg > 0) { ctx.globalAlpha = pg; ctx.drawImage(tintOf(im, '#5fe03a'), -w / 2, -h, w, h); }
   ctx.restore();
 }
+// pernas de frente e de costas (sprites/jogador/pernas-frente-costas.gif): [parado, passo A, passo B], 9x5; dy: ajuste de altura por personagem
+const LEGS_UD = { x: { ricky: { down: 7, up: 7 }, billy: { down: 6, up: 7 }, tony: { down: 7, up: 7 } },   // encaixe embaixo do corpo de cada um (o Billy de frente é 1 px mais à esquerda)
+  ricky: Object.assign([img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAFCAYAAACXU8ZrAAAAO0lEQVR4nGNkYGBgEBYW/g+icQEmGCOg4w0YY+PDFeEDLDDGj8uPGJ5eugmXuLt0N4O0njqmSTBBdDYANa4RHnFBddYAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAFCAYAAACXU8ZrAAAARklEQVR4nGMUFhb+z4AHvH37lpEJxPCIPsegq7scLhHQ8QaMYYAFROxYagTXhc1kFpAEuuCPy48YOHTl4HywdegAWQGIDwAbNRWyyIt3CQAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAFCAYAAACXU8ZrAAAAR0lEQVR4nGNkYGBgEBYW/g+icQEmGCOg4w0Yw4Cu7nIGj+hzYDYLNp1v375lvHw58v/lyxA+iqIflx+hKMSwDgQ4dOWwugkAiSMUdPl2wWgAAAAASUVORK5CYII=')], { dy: 0 }),
+  billy: Object.assign([img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAFCAYAAAB8ZH1oAAAARklEQVR42mMUFhb+z0AAvH37lpGJgYGBwX2TDYP7JhsUSXQxJmy6sZnKwsDAwHDz8h+G19dZUSSOrGJkENX8jWkisiA2PgDBqhUxu5piYgAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAFCAYAAAB8ZH1oAAAAU0lEQVR42mNkYGBgEBYW/s9AADDBGAqtFgzcMbYoku6bbBjcN9kwMDAwMLDABB9Un2BgYGBgePv2LSM2W1iQJdHBzct/GNR1WVCtxgZgihgYGBgAFo0RdD5nl3IAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAFCAYAAAB8ZH1oAAAAS0lEQVR42mMUFhb+z0AAvH37lpGJgYGBwX2TDYP7JhsUSe4YWwaFVgs4nwWbbgYGBgaGJYf/f0UShyu8efkPdg1QwARjqOuy4HUnANrBE+S1pDMgAAAAAElFTkSuQmCC')], { dy: -1 }),
+  tony: Object.assign([img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAFCAYAAAB8ZH1oAAAASklEQVR42mMUFhb+z0AAvH37lpGJgYGBYa+OOsNeHXUUSXQxJmy6sZnKwsDAwHDuyVOGix8+MjAwMMMl5l+5xqAvwI9pIrIgNj4AhBsTk78d5ecAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAFCAYAAAB8ZH1oAAAAVklEQVR42mNkYGBgEBYW/s9AADDBGN0CPAwxDH9RJPfqqDPs1VFnYGBgYGCBCZZ++MLAwMDM8PbtW0ZstrAwMDDAJdHBuSdPGYxkpFGtxgZgihgYGBgAVCMR86+RHV8AAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAFCAYAAAB8ZH1oAAAAS0lEQVR42mMUFhb+z0AAvH37lpGJgYGBYa+OOsNeHXUUyRiGvwzdAjxwPgs23QwMDAxLhIX/L/nwBVPhuSdPsWqAASYYw0hGGq87AUiEFQ9DUrf0AAAAAElFTkSuQmCC')], { dy: -1 }) };
 function drawPlayer() {
   const px = Math.round(player.x), py = Math.round(player.y);
   ctx.fillStyle = 'rgba(0,0,0,.28)';
@@ -15688,13 +15727,14 @@ function drawPlayer() {
   ctx.ellipse(px, py + player.h / 2 - 2, player.w * 0.35, 6, 0, 0, Math.PI * 2);
   ctx.fill();
   const view = playerView(), LK = charLook(), V = LK ? { body: LK.body[view] } : pdirSprites(view);
-  const legIm = (LK ? (LK.legsUD && view !== 'side' ? LK.legsUD : LK.legs) : legImgs)[player.walkFrame === 'pass' ? 0 : 1];
+  const UDL = view !== 'side' ? LEGS_UD[curChar().id] : null;   // de frente/costas: pernas próprias (parado ou alternando os passos a cada pisada)
+  const legIm = UDL ? UDL[player.walking ? 1 + Math.floor((player.walkDist + WALK.stepLen) / (2 * WALK.stepLen)) % 2 : 0] : (LK ? LK.legs : legImgs)[player.walkFrame === 'pass' ? 0 : 1];
   if (!V || !legIm.complete) return;
   const white = player.hurt > 0.5, by = player.bob ?? 1, top = -player.h - SCALE;
   const sideR = LK && LK.bodyR && view === 'side' && player.facing !== SPRITE_FACES;   // Ricky virado para a direita: sprite próprio (olho fechado)
   const bodyIm = sideR ? LK.bodyR : !LK && view === 'side' && player.blinkT > 0 && blinkImg.complete ? blinkImg : V.body;
   if (!bodyIm.complete && bodyIm.complete !== undefined) return;
-  const extra = ((bodyIm.height || PLAYER_SPR.h) - PLAYER_SPR.h) * SCALE, legX = LK ? (LK.legXv && LK.legXv[view]) ?? LK.legX : LEG_OFFSET.x, legY = LK ? top - extra + SCALE + LK.legRel * SCALE : top + (LEG_OFFSET.y + 1) * SCALE;   // piscar: só tem sprite de lado
+  const extra = ((bodyIm.height || PLAYER_SPR.h) - PLAYER_SPR.h) * SCALE, legX = UDL ? LEGS_UD.x[curChar().id][view] : LK ? (LK.legXv && LK.legXv[view]) ?? LK.legX : LEG_OFFSET.x, legY = (LK ? top - extra + SCALE + LK.legRel * SCALE : top + (LEG_OFFSET.y + 1) * SCALE) + (UDL ? UDL.dy * SCALE : 0);   // piscar: só tem sprite de lado
   const flipBody = view === 'side' && player.facing !== SPRITE_FACES && !sideR;
   ctx.save();
   ctx.translate(px, py + player.h / 2);                 // pivô nos pés: inclina sem tirar os pés do chão
@@ -16770,16 +16810,17 @@ const hubClamp = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
 function hubCam(dt, snap) {
   const z = campZ(), hw = canvas.width / 2 / z;
   const fx = hub.cut ? hub.cut.cam.x : hub.x, fy = hub.cut ? hub.cut.cam.y : hub.y;   // cutscene: a câmera vai até a novidade
-  const tx = load.walk ? hubClamp(fx, camp.gx + hw, -camp.gx - hw) : campSeat(load.sel).x * 0.15;
-  const ty = load.walk ? hubClamp(fy - 40, camp.gy + canvas.height * 0.55 / z, 560 - canvas.height * 0.45 / z) : 0;
-  const k = snap ? 1 : Math.min(1, dt * (hub.cut ? 2.6 : load.walk ? 6 : 4));
+  const free = load.walk && !hub.cut && !hub.board && !jp.open, lx = free ? (mouse.x - canvas.width / 2) / z * CAM.lead : 0, ly = free ? (mouse.y - canvas.height / 2) / z * CAM.lead : 0;   // o mouse puxa a câmera, igual ao jogo
+  const tx = load.walk ? hubClamp(fx + lx, camp.gx + hw, -camp.gx - hw) : campSeat(load.sel).x * 0.15;
+  const ty = load.walk ? hubClamp(fy - 40 + ly, camp.gy + canvas.height * 0.55 / z, 560 - canvas.height * 0.45 / z) : 0;
+  const k = snap ? 1 : hub.cut ? Math.min(1, dt * 2.6) : load.walk ? 1 - Math.exp(-CAM.follow * dt) : Math.min(1, dt * 4);
   load.cam += (tx - load.cam) * k; load.camY = (load.camY || 0) + (ty - (load.camY || 0)) * k;
 }
 function hubEnter() {                                          // o escolhido levanta do tronco e sai andando
   const C = CHAR_BY[load.sel], sp = HUB.spawn[C.id] || { x: 0, y: 90 };
   hubSolids(); camp.beavers = null;
   run.char = C.id; load.walk = true; hub.x = sp.x; hub.y = sp.y; hub.hint = 0; hub.near = null; hub.board = false; hub.water = 0; hub.fx.length = 0;
-  Object.assign(player, { facing: sp.x < 0 ? -1 : 1, aim: Math.PI / 2, moveX: 0, walkFrame: 'stand', bob: 1, walking: false, idleT: 0 });
+  Object.assign(player, { facing: sp.x < 0 ? -1 : 1, aim: Math.PI / 2, moveX: 0, walkFrame: 'stand', bob: 1, walking: false, idleT: 0, stam: staminaMax(), exhausted: false, stamWait: 0 });
   Object.assign(bill, { active: true, state: 'idle', x: HUB.bill.x, y: HUB.bill.y, dir: -1, walk: 0, talk: null, laugh: 0, firstMeet: false });
   mouse.pressed = false; sfx.upgrade(); hub.atk = null;
   hubIntroStart();                                               // tem coisa nova na cidade: mostra uma por uma
@@ -16831,8 +16872,11 @@ function updateHub(dt) {
   let dy = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
   if (menuTr.phase || load.go > 0) dx = dy = 0;
   const len = Math.hypot(dx, dy); if (len) { dx /= len; dy /= len; }
-  player.running = keys.has('shift') && len > 0;               // mesma velocidade do jogo (sem gastar fôlego na cidade)
-  const spd = SPEED * (player.running ? RUN.mul : 1) * WATER.slow[hub.water], x0 = hub.x, y0 = hub.y;
+  const stMax = staminaMax(); if (player.stam === undefined) player.stam = stMax;   // igual ao jogo: correr gasta fôlego e cada jacaré tem a sua velocidade
+  player.running = keys.has('shift') && len > 0 && !player.exhausted && player.stam > 0;
+  if (player.running) { player.stam -= RUN.drain * dt; player.stamWait = RUN.delay; if (player.stam <= 0) { player.stam = 0; player.exhausted = true; sfx.dry(); } }
+  else if ((player.stamWait = (player.stamWait || 0) - dt) <= 0) { player.stam = Math.min(stMax, player.stam + RUN.regen * dt); if (player.exhausted && player.stam >= RUN.resume) player.exhausted = false; }
+  const spd = SPEED * (player.running ? RUN.mul : 1) * moveMul() * WATER.slow[hub.water], x0 = hub.x, y0 = hub.y;
   hub.x += dx * spd * dt; hub.y += dy * spd * dt; hubCollide();
   if (player.running && (hub.dustT = (hub.dustT || 0) - dt) <= 0 && !hub.water) {   // poeirinha nos pés, igual no jogo
     hub.dustT = RUN.dustEvery;
@@ -16931,6 +16975,7 @@ function drawHubPlayer() {                                     // o jogador de v
     else front = [[cx - 6.5 * k, hy - k - sw * 1.5 * k], [cx + 6.5 * k, hy - k + sw * 1.5 * k]];
     const body = () => { for (const [x, y] of back) drawHubHand(x, y, view === 'side'); drawPlayer(); for (const [x, y] of front) drawHubHand(x, y, false); };
     if (hub.water) inWaterClip(hub.water, hub.x, hub.y, body); else body();
+    drawStaminaBar();                                          // fôlego embaixo do jacaré, igual ao jogo
   } finally { player.x = sx; player.y = sy; intro.on = io; player.reloading = rl; }
 }
 function drawHouseOutline() {                                  // perto da porta: contorno branco na cabana
