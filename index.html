@@ -889,6 +889,7 @@ const AMMO_MARGIN = 20;   // distância das bordas da tela
 // Caixa de munição (17x13)
 const BOX_W = 17, BOX_H = 13;
 const AMMO_PULL = 170;                 // px: perto disso a caixa de munição voa até você
+const AMMO_PULL_K = { ammo9: 0.5 };    // 9 mm (Uzi) cai muito: só voa até você quando está bem perto
 const BOX_RADIUS = 50;                 // distância para pegar (px de tela)
 const DROP_LIFE = 5;                   // segundos até qualquer drop sumir (pisca nos últimos 2)
 // drop ao matar um inimigo: um único sorteio (sobra 90% = nada).
@@ -1575,6 +1576,7 @@ function wreck(x, y, r, o = {}) {
 // munição acabou no meio da luta: o velho Bill arremessa uma caixa de 24 cartuchos lá de fora da tela
 const BILL_SUPPLY = { shells: 24, dur: 1.2, height: 300, cool: 6 };
 const supply = { on: false, t: 0, cool: 0 };
+const bossFightOn = () => enemies.some(e => e.alive && e.T.boss && !e.T.part && !e.T.anaSeg && !e.T.anaTail && e.st !== 'dying');   // Açu, Cuca, Nilo, anaconda, Jaré, Gavial...
 function updateBillSupply(dt) {
   supply.cool -= dt;
   if (!supply.on) {
@@ -1590,7 +1592,7 @@ function updateBillSupply(dt) {
   supply.t += dt;
   if (supply.t >= BILL_SUPPLY.dur) {
     supply.on = false; supply.cool = BILL_SUPPLY.cool;
-    pickups.push({ kind: mainAmmo(), x: supply.x1, y: supply.y1, amount: { ammo: BILL_SUPPLY.shells, ammo9: 60, ammoR: 30 }[mainAmmo()], scale: 4.8, t: 0, age: 0, shine: 0, nextShine: 0.4, pop: 1, life: 30, big: true, bill: true });
+    pickups.push({ kind: mainAmmo(), x: supply.x1, y: supply.y1, amount: { ammo: BILL_SUPPLY.shells, ammo9: 60, ammoR: 30 }[mainAmmo()] ?? Math.max(10, Math.round(AMMO_KINDS[mainAmmo()].max() * 0.35)), scale: 4.8, t: 0, age: 0, shine: 0, nextShine: 0.4, pop: 1, life: 30, big: true, bill: true });
     sfx.houseHit(); cam.trauma = Math.min(1, cam.trauma + 0.2);
     for (let i = 0; i < 10; i++) particles.push({ x: supply.x1 + rand(-30, 30), y: supply.y1, vx: rand(-120, 120), vy: rand(-60, -10), life: rand(0.3, 0.5), age: 0, size: rand(5, 9), grow: 18, color: 'dust', drag: 3 });
   }
@@ -1635,7 +1637,7 @@ const NI = {
 // preso na boca, por personagem (sprites/boss/nilo/presos-personagens.gif); o Billy usa NI.preso (4 quadros)
 NI.presoChar = { ricky: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAZCAYAAAArK+5dAAABlUlEQVR4nM1VLU8DQRCdbSvqjwQBQSFLSFC4Ik/iiyEgMCUISPgJJEhME0gw4CsrK1EkpCcxNBgS1p8hR97SvU7n9u52T/GSSfb2483M2505RQ0QRVEm57TWyrW3JSf6/cvC4TKyw5tvigevVIWWJN8+uvVyAqSzOdWh00QSrbWCTZ73Mh/5DBD1yX1mDLBZRH8HjAGD84/MRYI5a+Cw+wp3AJw+LA/FTGOlFHV3tozunBCG+4BJ6VYkwgII7AYQ4VsCc5aM4/3pysyPr9eWQUmZ7DhJHgsk6WxOF8MNKsNo2qazgx+K99fzl+Z8u1ya7iIDkH++3RnHLkxevvJxrQPrxCUD0ncVFb94vl6ZAY+eS8MjrENwBlVZeBeafJ6pyGBM/vh/GcQB+gPOSl70mcIbH03bFAqvDAAUUKj+pRkAKCo+RvSh8gDOgun1jmlzd5iTJ6J6Q52skKPNwtCXbKeU66U9v+wO7AGrO5dHi2hd3bUKSl4olwTk1jkflzl3Qv44JEnUQBaOjk8UobJw1JI3koXhF+DrECIc22KeAAAAAElFTkSuQmCC'), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAZCAYAAAArK+5dAAABn0lEQVR4nM1VLU8DQRDdLRX4JUFAUMgSEhSuyJP4YggITAkCEn4CyeEwTSDBgK+svDoUCWklhqaG5NafIdfMXecyNzf3sad4yaTbud03M293drVqAWNMzH3WWi3N7bQJYNdkpw+h8gaflXMLAfr920J2ZYhmC1WHLiffP/NhGE+nj7pMEqgAbPJ+VEiGz62VyBgTW2uBVIVhKgmSYCAw8KGfStcRsldB4Cf/YQHVWGutNg/2siDUgBSMS5eTCHH5kv4CERBygA/JKL7f7hL/+H5LDgCRYTFmgOQXz6ms4L86+SuVc6T85PuYnDRddoJ2D4e5INFsoZZfT2o+fxXJJx+/2dg73pYDUKCuHFC+1FT09NDvYgDcXJr9zXBHzLAOzhVUVSFBPEX8eEasAtjEpvh/FXgO+pdeFet7JucbBRuJuaJRBQBsMBf9Ky87aCo6huxd5QGIDdPrnWedvBS61zVIjnxw/ZMY3qaGdCh+l57Myj3ABag7lceybKXbtQqabyiVBB8SPi4LLoI/HJzEtJCFotskC1dZKGrJW8lCsAI6+gvg2u6fvQAAAABJRU5ErkJggg==')], tony: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAbCAYAAABiFp9rAAACKElEQVR4nJ1WPUsDQRCdS1IKiqeiaAiaQpCEqIiFhSm0FQQLy2g6bTWFv0EMVtoYP/6B2FvYKKSIikFIkSJqQJBIBMHKO5k1e8xtdvc2eXC3d7d783bezOyuBV3Atm1X/NZoNCzdPyFd5y8Mu7QVjV4nJmG/r8doclqiIJTe6sZjpe5SD8Lwbgnv3jjbto2l03YKcE/jMZgdG/W8yVZrxra79ug0HmMtJ6aYvrltsy2NERrHi3uCt6f0BLs4stVaG8lZ+VnpXgQ6xEN6Qdm3mZjqLutQJpSIekLlKb3Vpa0sJIEeyWLA0xrl+92ZgfDBva8dOn9xO806V5QquTIAoegge3ZeP9iz2FrrBZb6WNA4qVzzWysdS2cRnIQ+i62soAOlw8FcPsyqfPHH67u4/FTWEhZwrpWxRkQUqb5egJGo957ZikIGUnBx/MgJfaGgq4UREXqVWe2H5EqqTSKnWDKapGWSCMm5HwjNz/o6nVbgPUPrBa09oxiltpeZYRFO61t49yrIjHmMxIxySCqbLM4R0/rReWSCiIoEJXtsfrFMw4DTGInxMQEtWJeScGANYb2IJHcnN8ay0UHepsZJ0Jv8xjhbv1SwyQ4btMv6pPOR7C225GFEKgMuHk74yrFUrrgqsghd05AAcXi0xuJi/aetJR6vqDHZ6q71CCsfoJ8Wn88T1cyXyhWfQZyUzCv80LZ3iFLhz7jkc6DxoFOP1qAKspMpohOyPztoDclWHDKDAAAAAElFTkSuQmCC'), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAbCAYAAABiFp9rAAACHklEQVR4nJ1WPUsDMRh+r+0oWDwVRYtoBxdLq4iDgx3qKggOHStuuqqDv0EUJ12sH/9A3B26KHSoFovg0KFaQZBKBaFT7+SNzZGkyd3bPkOTXnLPk/fzYkEfsG3bVZ81Gg3L751QP0Kc9G5uFg6jA6R3fIXaMOaKo4pS/YN8OKO5nDwMn5Ywl/bYtk12ne+iAvciPgULkxOeNVvVGpm7b4su4lNs5MIiUoX7Lm5jjFCAW4I/z+kZeEove+tb1VqXyGXlhWaeAa4oQEGqF4u4CHeRjqxU/9COOgMiQafTxYCnNbqvvTsP4aNHaRy9enN7dV2X2xJrwxCKjbC58/7F5upoZfMs9bGg8VD7zV9f12ndxkXEuTrqCjrQdbiZuw+z6rjY8taub76NtYQFvN/JWJKQiGR0EGA85v3PbccgB0m4PitzQSkUYrcgCaFVufUhSKwlu1zkFEukQ1qUREgstiC0tCAtOp3Ae0TZvC8fKUbJnVVGrMLpPAvv3QbR0GOkZpQjpDKlw0So9eNnEQURkwi6rNz8YZmGARdjpMaHArFgXVGEA2sI60UVeTgvkN0mbvI+alwErTnenGb9ywRb+MIGfWUl10kiBysd9zAhE4GLlxPeOTKVV9ckFhF7GgogTk43WFys/7S11OuVSKbr7r4WYeUDDInFJ1liOnmm8ioR4qF0VuED3VVK2ogvY8vnQPKgW48voQm6mymiF7E/llYNz4B9MAgAAAAASUVORK5CYII=')] };
 NI.bocaChar = { ricky: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAjCAYAAADSQImyAAAE6klEQVR4nNVZXWgcVRQ+N9mARvpDJuLSihS2IWBSxEpgH4QG+hJahb63UC19kNqmPigUChX3SYgviQg+iLXQvAdidF+EFHxY+ktp+lDaBSliV5oJqWIVYrzluzvn5szNvTPZbBLqB8PM3Nnd+b5zvnPunVlFGwPtGVO0BejYAOKG/PGB7XYwObbXNhNqnd9bRbq0p5vqvzy1e2Ch8TdNx0vt3isTBWqD/FsHX6bF+l9mcGfpJSolH4AI4NLdP+jdqEuKeC4EEMiDZLm/g6h/mxmr3fvPiGBBjKFyRFSLIUJvRhYK6/nS940uosYSjdcW7NiPlR4jgsE2crDhIjpCFw4c+DhYgGfLXWZ/5PN5Gjl60xxL8j7ASh7ojG39GQD5vcfGzA2uXPnCjZi6MNPQURTRP3ceen8U0Yf/J0ZLxlLGRkTU0xzXIWHT8ZI9Tyxn7teyABdRFKVuOj8/T9cfLNNI+RU7xt4fr6Fgu/Ad+mxykT49utNeQ1fi+pGdakgI5LGQkGUq6k5qKN4XMqJPs7NjNDxssmDOtdZ07OxD6u3tpTiOzQ9qrbUrBtZCdqqT+835yKFtVP3hT+opvmjOZbsdKkepeuEOxns0ABayTMUUV4jInMhOfpM+V0rRC/teM75HVrBBDMiDNDYgZC0JKaLkkMYeHQ2AQGzIyJEopk5qmHFE35sBJgCiISK4xmQlHlz+xIxPneu1Yzd+ekyL9SaxD081s4RsMEp7upMMNTMlGwKLMEKI6PxM87iTGjYbKq8DsZ1Y2EdndlMIX8920gfDTTtxnQz1NWNUObySfhAFyXJ/R6p7oVZAetfPO1K/+9vbT+x1iDgx8JS+vdttsuEVAGtwe0S0mfyvt7+kubmLXvLV2u8rBBMBCp4TdQIxUghDRlpOhK8/2kX7+t6kO/dvWSF8/VpSG8EWBRE+m8AeXMDu5/nYvQ4BLMbX4yuJKAgxs7tjMwiRWQBQO+hWmRmQ0ZfWQYR9ItYCmQ2ttbUZRMhMSCEsjO0mRbScgawsrFWAtJayiUnXiZsRWTPSZluegSxt5BHiy4oUseUZyMvGxGiJRifq3voA3NVuyxlo1/+imGU9KBZw9as+6/UsIcgG6sM7E4MgLwNkj8fWLq7d/9euOJVSPE+kaoGtgmwwLsw0bAawcZcq5M0DDExQwFQbEZck5eMoAytYRN8XeQY/NPESJGihwcH37SyMJQKO87yfYZFVxL+be0LvDe5Ikc8rYkB2ImSlECL/6htnUrPv3LmL9jpEuGSlReBp1xbo+ZIwcHpqwbvU4CjLNhpCIWQduWzgqPP16uR+Lcja7zvBt+ccdUn4UnKt4hQnR7laTzpO8szNcOeBglwGSPIM1zLcmfL8nAg0hGGPPMIS/IJA9n2GJI/fUm7BupFncfKY8U5x5XUJe1p6Wd6IIdf/cmXKYOtISNK8iAOm4yW1ipQbdWEbs8JkH7tFiPPQusadfECCHyMlQpMVL9zwRCcCZDgW1jIpsW1c4j5PMyQJSYDf1k0nfb1yuGi6CfbuUll+3qC5T90ol7yboTheSaFvbe+Cn3cdawWX1scHtvtsGOTZypJAM2H56CcjLS3AUeUZNONe2iNIbcbbabwPsieYykEUYiRxKSj5vMohpJzjltZZqt0307KjeIjTc/16XQoJePx/Ab0Vf2SE8AztgFsH5lI1SQAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAjCAYAAADSQImyAAAE5ElEQVR4nNVZXWgUVxQ+d7MBtSQGN8XFShG2IVAjohLYh4KFvoRGwXcDVupDaWvsgwWhUGFBEOKLKYJQIQr1PZBa90VIwIel/lFMHkQXREq7YiYkFn8gjVe+u3Nuzty9M5Nkk6AfDHNnZnfm++75zrlndhWtDrTnnKJ1QGYViBvyR3a225Ph2F5bS6gVfq+BdGHHJqo+fmn3wEztFY0F880+KxFZaoL8vi8+pNnqC3Oyo/ABFcIPQARwZeo5Hcy1ShHvhAACeZAsdmeIutvMucqDN0YEC2L0FnNElQAi9FpEIbuSL/1eayWqzdP5yow9d720xYhgsI0crLqIzEq+dKLYavaHzk5T3+G7ZizJ+wAreaATtuYE7N9/Mu4m6udrNTN4ff+J9wOYffh/eLBgbYTNqU7m/hDGmzxeqhAVR/6TgSF69NuPNDFxTuVyuciNpqen6fajBeorbm2IyvlKNGFPH+6weXGrEtCW/MaGStWLPBG2wzmGW8UWKK9bqKZ4n5oDIB8EgRlrrWngxBPq7OykIAjMDbXW2hUDayE65at7zXHfl21U/uM/Q56JsojeYi6SL1zBeI8CEArRC5SPcIOITNzsA+PjQ9TTc9ReU0rRhl0fG99DGDaIAXmQxpZkLQkpouCQxh4VTdoPtjqUC6iF6vbF7KdG4Ngl/3mIYLISsBzOj57qtOfu3HhGs9U6se++rUcJ0WAUdmwKI1SPlCwILMIIIaKfrtXHLVSz0fAKwAyCJM/k17/WUwDH33y+ECv4Ig2Z66MiT3q7skRTz6nUn7fEQRQki90Zs+c1BNex33Zzc+S+/3w2Z86f6X9hRJhiMGWExCcxj9lOIP/3X7/Q5OSIl3y58tSOYSkIUPCcyBOIgRAXHWKm5UL46b/baFfXHrr/8J4VIgsCJS0q8LfPJrAHJ7D7eR671yGAxfhKYykUBSFmdXdsBiEgLwUid1CtvAJABokKG/Hs/3D8o8gM+0QsBTIaWmtrM4iQkZBCWBjnhhSx7AgkRWGpAqS1lA3MYiQYMiIyZ6TN1j0CSdrII8QXFSli3SOQFo3hwQINDle9+QG43e6yI9Cs/0Uyy3xQLODPC13W60lCEA3kh7eZA0FuAxgXx1vM1ixuPfzfNnNKqfo6EY5dq3AzCHADiQhg4yqVTYqABC9gWKRWOuOSpHwdZaCDxez7Zp7BL03cgsRaCD0QL2JoETBO836CRRqIX56co696NkfIpyUxICsRopKNI7999/HI6jt5akR2p+xZ5bMIPO3aAjVfEga+H52x4lzSICjLaByycdaRbQPPOl8vX92rBVn7fWfy7THPuiR8JbxWcpKTZ7lcDStO+M7NcNeBrGwDJHmGaxmuTGl+DgUawrBHGmEJbu5k3WdI8riXchPWnXkWJ8eMA/nFty/2tPSyfBBD9v+yM2WwdSQkaW7igLFgXjWQcmdd2MZ0mOxjNwlxHNfXuIsPSPBrpETcYsWNG97oxAQZjtmlLEpsG5e4z9MMSUIS4F/rxsK6XurPm2qCvdsqy88b1PeRB6WSdyPE78f88DTw+65jrdjW+sjOdp8NY3kupyXQTFi++smZlhbgWeUVNOFZ2iNIrcUPW/b3IABLOYhCjCQuBYWfVymElDNeVp+lmv1lWlYUD3F6p39el0JiPP5eQK/HHxlxeAvwM1MVPLDYDgAAAABJRU5ErkJggg==')], tony: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADMAAAAjCAYAAAA5dzKxAAAFQUlEQVR4nNVZzWtcVRQ/bzJZ2Fg7ZFIZquLHIwTahNhqSyhiF92IEhBcdJm2O1HqQl2I4MKtKFJQN7Z2/oNg2lIQFwWpoZHG0kQo6YBf1QF5YdLaFkmTJ7+be27PPe/dmTc4LfEHw73vvjtvzu+d7zsR9R5pzlpEDwClHpMwRKZ2PeIW7dzdu5+IevCMDIH4qS3U+Pm2G4Hl5h2aSVZ7+bsZlKlHRJ47uJ1ajVtmsRIPUGw3gBBQX7xBk9V+SWhzkKlWq57JnG4SvTFSIhrZaq5nr64bQkyOsXeiSjSbgFB6P7RTandzjWqpHBlJkhhBvh0doY8qD7t1kMBnAsQE2NQU0k1lZpd+v+7m587edPNZGmj7vYC5tSMXFZEnd5PURB81I3Xt9lWrVTdPksSMH75SMyYGwMygFfjL8WOxZ3a8rkkyZpJVd100cHRjt+nJ+Ena8/hjTitHG78EN4MU44MzzUyQmJtNaLD2UCbiGb8i8tYkQSk3XjK/bIzlrjTT+If6GhfMFMQkOYlnz1/wiEhiL7281ZgkiLDQTAhEpH/FNhLyiOBhSaVrVMvI3FYzljFGunLgmYygPx7Y7+3/auEnOjK609sDjbA5wdQQHEBGBwWdm2ImYEO9NNG5e6QwOA5dkykCkEnTlH64tkZ7h8seMRYSGtKBg9fPnb3p7iM6aoDY+2c25ixfRzLaT7TAuAe/0SOem6ZpGkWReT7mkpg2Ow7nUvBW45bRyI7vtnm/+8cLKx6ho7tu08nFLYZURzLalLTzr729m/o+nvfGR0/9mvkO5yZJTJJicCQEpGnt/HMHjQ3vpitL846UDCZA12TGJoeo9MR2M1//7S8z12N06IQJ20iqIP5u62+PDGssL7cwwUo84JKvNEWQktoB4GOIeqVOJqbBRORcj3lJlSGIGL+aW7rrzRH9dEUBU2QfAhEmyVqEHyI6RkXIsM8gWn1y+Gm3oT693C7XRLKGY814P6D8SvAkbYJSU9LHpCl2RQZveur18czG+heXneNTb5DmkZL+JIkxoUK1mSHx6iCNTY5nzGn94qXeSO9riTBFXjp2vJHrT1orHTXDzj/2/B0q7dvj3WRndw86dKLT84LCqyjHYZ0ufjbswnWIFMCJuFREKyAC4eWHCeFjiXSNuaW73E4b4W0e8nyHzQlaYnCQgGbw4WhXuAXQkUqG4SIa0ZqQAsuWm1FfvGG0kqcRXeZw+VMuml9YG53WQsKzJnR5A5xaWKHDo/cyfd3WciASCgCAiWi00aJDW+UQEZjX5dYKjVe2GSeXPqP9JU9wIXykTQcOLoUH3pxezi13Kvbty9AcQlmHQybCQFiuT1+nI/t8It9/eZ72f3MNS0ZY/daVb7tr1oYUvm7vacd2zt2w2d6eMTBCecYVlEwEWkGCRL0Vguw0udvMs3+Yka6g2wkvwdFM5hWGDs3e0z0i771oTWk+5OBGkzjQ4KR6cOEqEa06H2Db5zevTYgdl4XiCprB5gXwel5fA8wkq6bTdJkeJIBPP3/N+En0zteZsoQ1ANMZGhrKbQ/YjOq2Mg5VwiACgbhVlgVlJR7IPa7iohK1mG6jnWaQ4YkGZQJ0m/I1QJk5cLrZ74VdTUAKw6ecMzZvgDi32S1V3sv9G2/U7zL5ouNBNzSDcl4S4NMYRl5vosGtsjqVCbYDU6LlDslW6IaENjPGWxP9XnsrNSCPm/hti/I+9LvypDPtRsbCFUBe+b7xYzXP1tmBucyQsEQ6CSbvR0VkC335P/8DIE9UuiSxuf7SkKQCPvG/Q/og/lQK4V8fsnhk4kV0IAAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADMAAAAjCAYAAAA5dzKxAAAFPklEQVR4nNVZzWtcVRQ/bzpZ2Fg7ZFIZquLHIwTahNhqSyhiF92IEhBcdJm2u6LUhboQwYVbUaSgbmzt/AfBtKUgLgqioZHG0kQo6YBftQPywqS17SJNnvxu7rk997x3Z97Uaag/GO6d++68d37vfN+JqPdIc9Yi2gCUekzCEJnc+ZhbtHN37UEi6sE9MgTiZzZT49fbbgSWmndoOlnp5XMzKFOPiLxwYBu1GrfMYiXup9huACGgvnCDJqp9ktDDQaZarXomc7pJ9OZwiWh4i/k+c2XNEGJyjD3jVaKZBITSB6Gd0v38KEkSI8h3I8P0ceVRtw4S+IyDmACbmkK6oZpZpVq6iZoRj/r6xT+vufm5szfdfIb62z40YG7tyEVtb9hpEwhgZDJ27u2pVqtuniSJGT96rWZMDICZQSvwl+PHYs/seF2TZEwnK+570cDRjd2mJ+OnafeTTzitHGn8FtwMUowPzzQzQWJ2JqGB2iOZiGf8ishbkwSl3Npyyl1pBsJbAiAmyUk8f/4Hj4gk9sqrW4xJgggLzYRARPpXbCMhjwgellS6SrWMvG01YxljpMv7n8sI+vP+fd7+r+d/ocMjO7w90AibE0wNwQFkdFDQuSlmAjbUSxOdvUcKQ9SNmaVa6E4AmTRN6aerq7RnqOwRYyGhIR04eP3c2ZvuOqKjBoh9cGZ9zi+7CBnPT7TAuAa/0SPum6ZpGkWRuT/mkpg2Ow7nUvBW45bRyPbvt3rP/eulZY/QkZ236eTCZkMquh+tSOdffWcXbfpkzhsfP/V7MDdJYpIUgyMhIE1rx/XtNDq0iy4vzjlSMpgAXZMZnRik0lPbzHztj7/NXI/RwRMmbCOpgvh7rX88MqyxvNzCBCtxv0u+0hRBSmoHgI8h6pU6mZgGE5FzPeYlVYYgYvxqdvGuN0f00xUFTJF9CESYJGsRfojoGBUhwz6DaPXpoWfdhvrUUrtcE8kajjXjPUD5leBJ2gSlpqSPSVPsigze9OTRsczG+peXnONTb5DmkZL+JIkxoUJVsyHx+gCNToxlzGntwsXeSO9riTBFXjp2vJHrT1orHTXDzj/64h0q7d3tXWRndzc6eKLT/YLCqyjHYZ0ufD7kwnWIFMCJuFREKyAC4eWHCeFjiXSN2cW73E4b4W0e8nyHzQlaYnCQgGbw4WhXuDnTkUqG4SIa0ZqQAsuWm1FfuGG0kqcRXeZw+VMuml9YG53WQsKzJnR5A5yaX6ZDI/cyfd3WciASCgCAiWi03qJDW+UQEZjXpdYyjVW2GieXPqP9JU9wIXykTQcOLoUH3ppayi13Kvbty9AcQlmHQybCQFiuT12jw3t9Ij9+dZ72fXsVS0ZY/daVb7vvrA0pfN1e047tnLths709Y2CE8owrKJkItIIEiXorBNlpcreZZ/8wI11BtxNegqOZzCsMHZq9u3tE3n/ZmtJcyMGNJnGgwUn1wPwVIlpxPsC2z29emxA7LgvFFTSDzQvg9by+BphOVkyn6TI9SACfffGG8ZPo3W8yZQlrAKYzODiY2x6wGdVtZRyqhEEEAnGrLAvKStyfe1zFRSVqMd1GO80gwxMNyAToNuVrgDJz4HSzzwu7moAUhk85p23eAHFus1uqvJf719+o32Xyl44H3dAMynlJgE9jGHm9iQa3yupUJtgOTIqWOyRboQsS2swYb4/3ee2t1IA8buK3Lcr70HPlSWfajYyFK4C88n39YTXP1tmBucyQsEQ6CSavR0VkC/34P/8DIE9UuiTxcP2lIUkFfOJ/h3Qj/lQK4V9B63c/b8yS0AAAAABJRU5ErkJggg==')] };   // retrato do QTE
-const NILO = { sc: 5, hp: 11000, tierHp: 0.5, speed: 165, rageSpeed: 230, reach: 140, chase: 560,
+const NILO = { sc: 5, hp: 13200, tierHp: 0.5, speed: 165, rageSpeed: 230, reach: 140, chase: 560,
   biteDur: 0.55, biteAt: 0.22, biteCd: [0.6, 1.1], houseBite: 38,
   move: { orbitRx: 1.45, orbitRy: 0.95, orbitDy: 78, orbitK: 1.75, orbit: [2.5, 4.5], chase: [1.8, 3], house: [3, 5], fleeR: 240, flee: [0.7, 1.2], fleeK: 1.75, fleeCd: [2.5, 4.5],
           dashCd: [2, 3.6], dashDur: 0.24, dashGap: 0.16, dashK: 3.3 },   // ronda a casa, foge rápido, persegue; avanços em 2 ou 3 arrancadas
@@ -2029,7 +2031,6 @@ function updateCuca(e, dt) {
   }
   const S = CUCA.sc, feet = e.y + e.T.h * S / 2, R = e.rage ? CUCA.rage : {};
   if (e.st === 'dying') { e.z = 0; updateBossDeath(e, dt); return; }
-  updateBillSupply(dt);                                             // o velho Bill joga munição se acabar
   if (e.st === 'enter') { if (e.stT > 0.5 && !e.laughed) { e.laughed = true; cucaLaugh(e); } if (e.stT > 2.2) cucaStir(e); return; }
   if (e.st === 'stir') {
     if (Math.random() < dt * 14) { const c = e.col === 'roxa' ? ['#c77dff', '#f0b3ff'] : ['#9be564', '#d8ff9a'];   // bolhas do caldeirão
@@ -2394,7 +2395,7 @@ const ANA_TAIL2 = { h: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACUAAA
 ANA_IMG.tail = ANA_TAIL; ANA_IMG2.tail = ANA_TAIL2;   // cauda nova (folha-2.gif)
 // rework: corpo bem mais comprido (8 partes grandes + 6 pequenas), bote que ENROLA o jogador (QTE de cliques do mouse)
 // e fase 2 roxa: troca de pele, cospe veneno e o jogador tem que matá-la antes do veneno acabar (tempo depende da fase 1).
-const ANA = { sc: 6, hpBig: 1500, hpSmall: 1100, tierHp: 0.5, teeth: 120, meleeMul: 1.25, nBig: 8, nSmall: 6,
+const ANA = { sc: 6, hpBig: 1800, hpSmall: 1320, tierHp: 0.5, teeth: 120, meleeMul: 1.25, nBig: 8, nSmall: 6,
   speed: 290, coilSpeed: 360, recoilSpeed: 480, rageK: 1.6, rageTurn: 1.35, turn: 2.6, coilTurn: 3.4,   // fase 2: 60% mais rápida e vira mais fechado
   gap: { anaBig: 14, anaSmall: 11, anaTail: 13, head: 3 },      // distância entre partes vizinhas (px do sprite); head: a mais entre a cabeça e a 1ª
   coil: { padX: 155, padY: 130, join: 1.3, leave: 1.9, lead: 0.5 },   // elipse em volta da casa (fora da parte sólida)
@@ -2978,7 +2979,6 @@ function updateBoss(e, dt) {
   }
   if (e.st !== 'enter') { const hw = 48 * S; e.x = Math.max(hw - 60, Math.min(WORLD_W - hw + 60, e.x)); e.y = Math.max(80, Math.min(WORLD_H - 80, e.y)); }
   e.dirX = e.facing; e.dirY = 0;
-  updateBillSupply(dt);
   // marcas no chão: pegadas de vez em quando, rastro da cauda arrastando, sangue pingando do toco
   const moved = Math.hypot(e.x - (e.lastX ?? e.x), e.y - (e.lastY ?? e.y)); e.lastX = e.x; e.lastY = e.y;
   if (moved > 0.5 && moved < 80) {
@@ -3619,7 +3619,7 @@ const NB_INFO = {
 };
 const NB = {
   res: 0.7, teeth: 130, tierHp: 0.5, tierDmg: 0.35, enter: 230,
-  jare: { hp: 42000, res: 0.55, speed: 175, rageSpeed: 235, houseBite: 32, biteEvery: 1.1, pBite: { r: 340, wind: 0.3, reach: 210 },
+  jare: { hp: 50000, res: 0.55, speed: 175, rageSpeed: 235, houseBite: 32, biteEvery: 1.1, pBite: { r: 340, wind: 0.3, reach: 210 },
     burrow: { cd: [3.5, 5], rageCd: [2.5, 3.5], dive: 0.9, speed: 560, max: 3.4, mark: 0.6, r: 170, out: 1.3, chain: 3, fireR: 65, fireT: 6, fires: 10, stun: 2.6, stunMul: 1.6, trail: 70, trailR: 34, trailT: 3.2 },
     spread: { at: 0.7, n: 2, gen: 2, r: [70, 120], max: 45 },   // fogo do Jaré espalha: cada foco acende 2 em volta (até 2 gerações)
     pop: { dur: 0.65, dx: 170, speed: 1300, max: 3, margin: 170, stun: 2.5 },   // desenterrado: cava rápido até um canto, sai da pilha e fica tonto
@@ -3630,7 +3630,7 @@ const NB = {
   aussie: { hp: 52000, speed: 135, rageSpeed: 180, houseBite: 40, biteEvery: 1.2,
     leap: { cd: [5.5, 7.5], rageCd: [3.8, 5], mark: 0.85, air: 0.85, h: 320, r: 165, stun: 0.8, house: 50, chain: 2, rageChain: 3, land: 0.9 },
     ambush: { cd: [15, 19], logs: 5, rageLogs: 7, dur: 7.5, find: 0.03, stun: 2.4, stunMul: 1.6, house: 80, creep: 40 } },
-  gavial: { hp: 36000, res: 0.55, speed: 430, rageSpeed: 560, ph2: 0.66, ph3: 0.33, aim: 0.45, rageAim: 0.3,   // o mais rápido do jogo
+  gavial: { hp: 43000, res: 0.55, speed: 430, rageSpeed: 560, ph2: 0.66, ph3: 0.33, aim: 0.45, rageAim: 0.3,   // o mais rápido do jogo
     spot: { min: 760, max: 1050, playerMin: 340, house: 620 },                       // onde para pra atirar (longe da casa e do jogador)
     rev: { n: 3, every: 0.42, speed: 660, dmg: 12, spread: 0.03 },      // revólver: preciso
     uzi: { n: 8, every: 0.17, speed: 850, dmg: 4, spread: 0.12 },      // uzi: bala rápida, espalha
@@ -6390,7 +6390,9 @@ const sfx = (() => {
 // Troca com fade; abaixa durante a pausa e a escolha de cartas; M silencia junto com os efeitos.
 // =====================================================================
 const MUSIC = { volume: 0.45, ducked: 0.22, fade: 1.6,     // fade = quanto o volume anda por segundo
-  gain: { gameover: 2.6, cuca: 1.5 } };   // a do game over foi gravada baixa                                               // ganho por faixa (se alguma for gravada mais baixa)
+  gain: { gameover: 2.6, boss: 2, cuca: 2.1, nilo: 1.45, chief: 1.45,   // chefões
+    bog: 1.25, hurricane: 1.25, fogday: 1.8, pacific: 1.25,   // Cheia
+    patrol: 1.55, hotair: 1.15, fireswamp: 1.15, summer: 1.15 } };   // Queimada   // a do game over foi gravada baixa                                               // ganho por faixa (se alguma for gravada mais baixa)
 let musicLevel = 0.7;                                       // ajuste do jogador (0..1), no menu de pausa
 try { const v = parseFloat(localStorage.getItem('gs_music')); if (!isNaN(v)) musicLevel = v; } catch (e) {}
 let musicPreviewT = 0;                                      // ao mexer no volume, toca sem abaixar por um instante
@@ -7460,7 +7462,7 @@ function updatePickups(dt) {
       const dx = player.x - b.x, dy = player.y - b.y, d = Math.hypot(dx, dy) || 1, sp = 260 + b.pull * 1500;
       b.x += dx / d * Math.min(d, sp * dt); b.y += dy / d * Math.min(d, sp * dt); b.age = Math.min(b.age, 2);
     }
-    if (AMMO_KINDS[b.kind] && b.age > 0.3 && !gameOver && (b.pull || Math.hypot(player.x - b.x, player.y - b.y) < AMMO_PULL * (1 + 0.6 * (shop.lv.magnet || 0)))) {   // munição: atraída quando perto
+    if (AMMO_KINDS[b.kind] && b.age > 0.3 && !gameOver && (b.pull || Math.hypot(player.x - b.x, player.y - b.y) < AMMO_PULL * (AMMO_PULL_K[b.kind] || 1) * (1 + 0.6 * (shop.lv.magnet || 0)))) {   // munição: atraída quando perto
       b.pull = (b.pull || 0) + dt;
       const dx = player.x - b.x, dy = player.y - b.y, d = Math.hypot(dx, dy) || 1, sp = 240 + b.pull * 1400;
       b.x += dx / d * Math.min(d, sp * dt); b.y += dy / d * Math.min(d, sp * dt); b.age = Math.min(b.age, 2);
@@ -7677,6 +7679,7 @@ function lateHpK(n) {                         // crescimento composto desde a 1�
 }
 // AMEAÇA: sobe quando a casa não sofre e os jacarés morrem rápido; desce quando a casa apanha. Aparece no topo da tela.
 const THREAT = { max: 10, hp: 0.1, count: 0.05, speed: 0.02, bite: 0.04, aff: 0.015, safe: 0.03, clean: 0.005, hurt: 0.2, bad: 0.4, fast: 6 };
+const SHOW_THREAT = false;   // o indicador de AMEAÇA fica escondido (a mecânica continua valendo)
 const threatLv = () => isLate() ? run.threat || 0 : 0;
 const lateCountK = () => isLate() ? LATE.count[lateB()] * (1 + THREAT.count * threatLv()) : 1;
 function threatUpdate() {
@@ -7684,7 +7687,7 @@ function threatUpdate() {
   const lost = Math.max(0, (run.hp0 ?? house.hp) - house.hp) / houseMax(), ttk = run.ttkN ? run.ttkSum / run.ttkN : 99;
   const d = lost >= THREAT.bad ? -2 : lost >= THREAT.hurt ? -1 : lost <= THREAT.clean && ttk < THREAT.fast ? 2 : lost <= THREAT.safe ? 1 : 0;   // casa intacta: sobe; intacta e matando rápido: sobe 2
   const old = run.threat || 0; run.threat = Math.max(0, Math.min(THREAT.max, old + d));
-  if (run.threat !== old) { run.threatPop = 1; showText(player.x, player.y - 140, `AMEAÇA ${run.threat > old ? 'SUBIU' : 'CAIU'}: ${run.threat}`, run.threat > old ? '#ff6b35' : '#7bd04a'); }
+  if (run.threat !== old && SHOW_THREAT) { run.threatPop = 1; showText(player.x, player.y - 140, `AMEAÇA ${run.threat > old ? 'SUBIU' : 'CAIU'}: ${run.threat}`, run.threat > old ? '#ff6b35' : '#7bd04a'); }
 }
 // modificadores: do 3º cenário em diante alguns jacarés nascem diferentes
 const AFFIX = { chance: [0, 0, 0.1, 0.16, 0.22], eliteK: 2,
@@ -9136,8 +9139,8 @@ function closeJpedia() { jp.open = false; mouse.pressed = false; sfx.select(); }
 function jpPick(i) { if (i < 0 || i >= jpList().length) return; if (i !== jp.sel[jp.tab]) { jp.sel[jp.tab] = i; jp.swap = 1; sfx.hover(); } }
 function jpTab(i) { if (i !== jp.tab) { jp.tab = i; jp.swap = 1; sfx.select(); } }
 // foto de cada cenário: o próprio mundo do jogo desenhado num canto sem a casa, de dia (guardada)
-function jpHabitats() {
-  const need = [0, 1, 2, 3, 4].filter(b => !jp.hab[b]);
+function jpHabitats(max = 5) {                     // max: quantas fotos tirar agora (no carregamento: uma por quadro)
+  const need = [0, 1, 2, 3, 4].filter(b => !jp.hab[b]).slice(0, max);
   if (!need.length || !map.ready) return;
   const save = { bi: biomeI, x: cam.x, y: cam.y, sx: cam.sx, sy: cam.sy, z: ZOOM, n: nightK };
   jp.shot = true;
@@ -9621,7 +9624,7 @@ function menuLogoRect() {
 function menuButtons() {
   // coluna à esquerda, embaixo do logo: uma tábua por botão (JOGAR maior e com borda dourada)
   const W = canvas.width, H = canvas.height, M = MENU_LAYOUT, lg = menuLogoRect(), gap = Math.max(4, Math.round(H * M.gap));
-  const ids = [['rogue', 'JOGAR'], ['test', 'TREINAMENTO'], ['story', 'HISTÓRIA'], ['jpedia', 'JACAREPÉDIA'], ['patch', 'PATCH NOTES'], ['settings', 'OPÇÕES']];
+  const ids = [['rogue', 'JOGAR'], ['test', 'TREINAMENTO'], ['story', 'HISTÓRIA'], ['patch', 'PATCH NOTES'], ['settings', 'OPÇÕES']];   // a Jacarepédia é o livro da Jacarélandia
   const top = Math.round(Math.max(lg.y + lg.h + H * 0.025, H * M.top)), avail = H * M.bottom - top;
   const h = Math.round(Math.max(34, Math.min(H * M.btnH, (avail - gap * (ids.length - 1)) / (ids.length - 1 + M.bigK)))), big = Math.round(h * M.bigK);
   const w = menuColW(), x = menuColX();
@@ -9734,23 +9737,15 @@ function menuAction(id) {
 const GAME_VERSION = '0.43';
 const PATCH_NOTES = [   // name: título da versão; title: resumo embaixo
   { v: '0.43', name: 'O Incêndio Final', title: 'Chefões, músicas e eventos da Queimada', items: [
-    '2 chefões novos na Queimada: Jaré e Gavial Armado, com cutscene.',
-    'Ataques de chefão não matam mais.',
-    'Músicas novas na Queimada.',
-    'Queimada mais leve, chefões dela mais resistentes.',
-    'Fogo novo nas árvores, que ilumina a noite.',
+    'Queimada: Jaré e Gavial Armado, músicas novas, fogo nas árvores e um inimigo novo a cada 3 waves.',
     '10 eventos novos na Cheia e na Queimada.',
-    'Buff no Tony, revólveres quebram o caldeirão da Cuca e elites sem resistência extra.',
-    'Elite da Cheia continua com resistência.',
-    'Queimada: inimigo novo a cada 3 waves.',
-    'Range sem fraqueza a golpe, mas o golpe corta as balas dele ao meio.',
-    'Sem o giro da lâmina com recarga baixa.',
-    'Cerca com textura nova; os últimos níveis põem pregos.',
-    'Carpinteiro: um castor por nível chega em cada wave e conserta a casa e as cercas na mão.',
-    'Bala de Prata, Aço de Forja e Ponta Perfurante: menos % por nível e mais caros, com ícones novos.',
-    'Loja: itens novos mais fáceis de achar.',
-    'Correções: FPS do Couro de Carvão, caixa do Bill na maldição da munição, curar casa com a casa cheia e grama verde na Queimada.',
-    'Balanço geral: a Cheia começa mais suave (Croc com menos vida, horda do tamanho normal), Cuca com mais vida (10000), bala do Range volta a 5, último nível do Cercado mais barato e o elite estreia sozinho na wave 10.',
+    'Chefões mais resistentes e sem golpe que mata de uma vez.',
+    'Cerca nova com pregos, chamas quando queima e castores que consertam.',
+    'Balanço: Cheia mais suave no começo; Cuca, Tony, Filhote de Açu e Balestra mais fortes.',
+    'Bill joga munição em toda luta com chefão.',
+    'Loja: itens novos mais fáceis de achar e conserto da cerca com preço único.',
+    'Jacarepédia sai do menu e abre sem travar; músicas mais altas; AMEAÇA escondida.',
+    'Correções de bugs e de visual.',
   ] },
   { v: '0.42', name: 'Magia no Pântano', title: 'Inimigos do Místico e rework na anaconda', items: [
     'Inimigos novos no Pântano Místico.',
@@ -9888,7 +9883,7 @@ function nickImproprio(n) {
 // ABERTURA: carrega o banco (ranking e jacarepédia) com um aviso discreto e pede um clique em CONTINUAR
 // (o clique também libera o áudio: a música do menu entra junto)
 // =====================================================================
-const boot = { on: true, t: 0, ready: false, out: 0, steps: { ranking: false, jacarepedia: false, imagens: false } };
+const boot = { on: true, t: 0, ready: false, out: 0, steps: { ranking: false, jacarepedia: false, imagens: false, cenarios: false } };
 function bootStart() {
   const done = k => () => { boot.steps[k] = true; };
   lbMenuLoad().finally(done('ranking'));
@@ -9902,6 +9897,10 @@ function bootGo() { if (!boot.ready || boot.out) return; boot.out = clock; mouse
 function updateBoot(dt) {
   boot.t += dt;
   boot.steps.imagens = boot.steps.imagens || (titleImg.complete && UPG_SHEET_A.complete);
+  if (!boot.steps.cenarios && map.ready && boot.t > 0.3) {   // fotos dos cenários da Jacarepédia: uma por quadro, escondidas atrás do carregamento (abrir o livro não trava mais)
+    try { jpHabitats(1); } catch (err) { console.warn('boot: fotos', err); }
+    if ([0, 1, 2, 3, 4].every(b => jp.hab[b])) boot.steps.cenarios = true;
+  }
   if (!boot.ready && bootProg() >= 1 && boot.t > 0.9) { boot.ready = true; boot.readyT = clock; }
   if (boot.out && clock - boot.out > 0.45) boot.on = false;
   if (boot.ready && mouse.pressed) bootGo();
@@ -10287,7 +10286,7 @@ window.addEventListener('keydown', e => {
       menuHov.sel = bs[i0 < 0 ? 0 : (i0 + dir + bs.length) % bs.length].id; menuHov.kb = true; sfx.select(); return;
     }
     if ((k === 'enter' || k === ' ') && i0 >= 0) { menuGo(menuHov.sel); return; }
-    const hk = { '1': 'test', '2': 'rogue', h: 'story', c: 'settings', j: 'jpedia', n: 'patch' }[k]; if (hk) menuGo(hk);
+    const hk = { '1': 'test', '2': 'rogue', h: 'story', c: 'settings', n: 'patch' }[k]; if (hk) menuGo(hk);
     return;
   }
   if (gameOver) {                         // tela de game over: R recomeça, ESC volta ao menu
@@ -11074,12 +11073,12 @@ function updateWaves(dt) {
   }
   if (run.phase === 'break' && run.pendingBiome != null && !trip.on) { startTrip(true); return; }   // fim da luta com o Açu: para casa, o pântano muda
   if (run.phase === 'break') {
-    if (run.node === 'curse' && run.pactCurse === 'ammo') updateBillSupply(dt);   // maldição da munição: a caixa vem na hora
+    if (run.node === 'curse' && run.pactCurse === 'ammo' || bossFightOn()) updateBillSupply(dt);   // maldição da munição (ou chefão ainda vivo): a caixa vem na hora
     if (!trip.on && (run.phaseT -= dt) <= 0) startWave();
     return;
   }
   // fight: vai soltando os jacarés da wave
-  if (run.node === 'curse' && run.pactCurse === 'ammo' && mode === 'rogue') updateBillSupply(dt);
+  if (mode === 'rogue' && (run.node === 'curse' && run.pactCurse === 'ammo' || bossFightOn())) updateBillSupply(dt);   // maldição da munição e qualquer luta com chefão: o Bill joga uma caixa quando zera
   updateTagPowers(dt);   // maldição da munição: o Bill joga uma caixa quando zera (como nos chefões)
   if (run.toSpawn > 0 && (run.spawnTimer -= dt) <= 0) {
     const alive = enemies.filter(e => e.alive).length;
@@ -11639,12 +11638,12 @@ const SHOP_ITEMS = [
     buy: () => { shop.lv.bonfire++; placeBonfires(); } },
   { tab: 'defesa', id: 'turret', name: 'BESTA NO TELHADO', max: 3, price: () => [45, 95, 160][shop.lv.turret],
     quote: 'Uma besta velha presa no telhado. Atira sozinha, devagar mas certeira.',
-    effect: () => !shop.lv.turret ? `atira no jacaré mais perto da casa: ${TURRET.dmg[0]} de dano a cada ${TURRET.every[0]} s` : `dano ${TURRET.dmg[shop.lv.turret - 1]} → ${TURRET.dmg[shop.lv.turret]}, a cada ${TURRET.every[shop.lv.turret]} s`,
+    effect: () => !shop.lv.turret ? `atira no jacaré mais perto da casa: ${turretDmg(0)} de dano a cada ${TURRET.every[0]} s` : `dano ${turretDmg(shop.lv.turret - 1)} → ${turretDmg(shop.lv.turret)}, a cada ${TURRET.every[shop.lv.turret]} s`,
     label: () => shop.lv.turret ? 'MELHORAR' : 'INSTALAR',
     buy: () => { shop.lv.turret++; } },
   { tab: 'defesa', id: 'pup', name: 'FILHOTE DE AÇU', max: 1, special: true, price: () => 60, show: () => tailShown('pup'), can: () => tailCan('pup'),
     quote: 'O pai perdeu a cauda, o filho perdeu o pai. Agora ele é seu.',
-    effect: () => !tailOk('pup') ? TAIL_LOCKED : `jacarezinho aliado que caça só os atiradores: mordida de ${PUP.bite} a cada ${PUP.every} s`,
+    effect: () => !tailOk('pup') ? TAIL_LOCKED : `jacarezinho aliado que caça só os atiradores: mordida de ${pupBite()} a cada ${PUP.every} s`,
     label: () => 'ADOTAR', buy: () => { shop.lv.pup = 1; } },
   // ---- FIM DE JOGO (da Cheia em diante): upgrades caros que não acabam cedo ----
   { tab: 'armas', id: 'lateAmmo', late: true, name: 'BALA DE PRATA', max: 10, price: () => 140 + 70 * shop.lv.lateAmmo, show: () => shopLateOk(1),
@@ -11688,6 +11687,7 @@ for (const it of SHOP_ITEMS) {
   const base = it.price;
   it.price = () => { const b = base(); if (b == null || isNaN(b)) return b; const k = SHOP_LATE[shopBiome()] || 1; return k === 1 ? b : Math.round(b * k / 5) * 5; };
 }
+{ const it = SHOP_ITEMS.find(i => i.id === 'fenceRing'), p0 = it.price; it.price = () => fenceMaxed() ? fenceRepairPrice() : p0(); }   // CONSERTAR na loja: o mesmo preço do serviço do Bill (sem os +20% e sem a alta do cenário)
 const SOLD_OUT = 'o Bill só trouxe um desse hoje: volte na próxima visita';
 // TRANCAR: cadeado no canto do card da relíquia (grátis). A trancada volta garantida na próxima visita (uma por vez)
 for (const it of SHOP_ITEMS) if (it.tab === 'reliquias' && !it.special) {
@@ -13008,6 +13008,11 @@ function drawFence(f) {
   }
   ctx.drawImage(f.flash > 0 ? tintOf(im, '#ffffff') : im, 0, 0, im.width, im.height, x, y + gy, w, h - gy);
   ctx.globalAlpha = 1;
+  if (f.burnT > 0) {                                 // pegando fogo: chamas (fogo.gif) ao longo da cerca
+    const fw = 16 * 3; ctx.globalAlpha = Math.min(1, f.burnT * 2);
+    for (let k = 0; k < 2; k++) { const fi = fireImgs[Math.floor((clock + f.x * 0.01 + k * 0.37) * 10) % 2]; if (fi.complete) ctx.drawImage(fi, Math.round(f.x - fw / 2 + (k ? 10 : -10)), Math.round(f.base - fw - 4 - k * 8), fw, fw); }
+    ctx.globalAlpha = 1;
+  }
   if (f.hp < f.maxHp) {                              // vida da cerca
     const bw = 40, k = Math.max(0, f.hp / f.maxHp);
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(f.x - bw / 2, y - 10, bw, 5);
@@ -13136,8 +13141,9 @@ function balIco(id) {
   if (BALESTRA_SHEET.complete && BALESTRA_SHEET.naturalWidth) paint(); else BALESTRA_SHEET.addEventListener('load', paint);
   return (balCache[id] = c);
 }
-const TURRET = { every: [1.6, 1.25, 0.95], dmg: [18, 26, 36], range: 560, speed: 1150, roof: { x: 46, y: 9 } };
+const TURRET = { every: [1.35, 1.05, 0.8], dmg: [26, 38, 52], biome: 0.4, range: 560, speed: 1150, roof: { x: 46, y: 9 } };
 const turret = { cd: 1, ang: Math.PI, bolts: [] };
+const turretDmg = L => Math.round(TURRET.dmg[L] * (1 + TURRET.biome * (mode === 'rogue' ? biomeI : 0)));   // +40% por cenário
 const turretPos = () => ({ x: house.x + (TURRET.roof.x - HOUSE_W / 2) * HOUSE_SCALE, y: house.y + (TURRET.roof.y - HOUSE_H / 2) * HOUSE_SCALE });
 function updateTurret(dt) {
   for (let i = turret.bolts.length - 1; i >= 0; i--) {
@@ -13157,7 +13163,7 @@ function updateTurret(dt) {
   if (best) { const a = Math.atan2(best.y - 10 - p.y, best.x - p.x); turret.ang += Math.atan2(Math.sin(a - turret.ang), Math.cos(a - turret.ang)) * Math.min(1, dt * 10); }
   if ((turret.cd -= dt) > 0 || !best) return;
   const L = shop.lv.turret - 1; turret.cd = TURRET.every[L];
-  turret.bolts.push({ x: p.x, y: p.y, vx: Math.cos(turret.ang) * TURRET.speed, vy: Math.sin(turret.ang) * TURRET.speed, life: TURRET.range / TURRET.speed + 0.2, dmg: TURRET.dmg[L] });
+  turret.bolts.push({ x: p.x, y: p.y, vx: Math.cos(turret.ang) * TURRET.speed, vy: Math.sin(turret.ang) * TURRET.speed, life: TURRET.range / TURRET.speed + 0.2, dmg: turretDmg(L) });
   sfx.bow();
 }
 function drawTurret() {
@@ -13179,10 +13185,11 @@ function drawTurretBolts() {
   }
 }
 // ---- FILHOTE DE AÇU (item da cauda): jacarezinho aliado que caça healers ----
-const PUP = { speed: 200, bite: 25, every: 1.3, sc: 3, sleepAfter: 8, alert: 0.9, wander: 0.35, wanderR: 130 };   // à toa: passeia devagar por perto e depois dorme   // só caça os atiradores (range); à toa por 5 s: dorme
+const PUP = { speed: 230, bite: 40, every: 1.0, biome: 0.5, sc: 3, sleepAfter: 8, alert: 0.9, wander: 0.35, wanderR: 130 };   // à toa: passeia devagar por perto e depois dorme   // só caça os atiradores (range); à toa por 5 s: dorme
 // sprites/filhote/: corpo + pernas (mesmo esquema do jacaré básico), dormindo (2 quadros) e alerta (com o "!")
 const PUP_T = { id: 'pup', w: 20, h: 20, legOffset: { x: 6, y: 15 }, body: img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABXUlEQVR42q2UsWrDMBCGfwVDCvYUjYYs3gMeDcmQJu2U0LFLhtChL1FIoW/QjhnaJU/QbCnpkoC3+gm8BDpqFNQQUJdIqLZki7YHxuik+/SfTifgn43UTVJKRdnHGCONQFMgACBJ4EeeGvL8CKRpLZhQSoU/G1QmeH6EH3ngq53yyXUSbIK2bNJ1ZTqsyVpyx/Poxvj3ZwNnmEp58XaoXfSwuK4o5qudMWViLcjJpvcvAID3/LlSHBPQMznlJrry9WaJ4vAFAOgMA/DULMCzwYowRrbfGoN4frRm5JVhRRircdwfAQDu5leVG+CsULffKLTew/Znhrg/Uirl2XWGQaXi1l7WK84YI5RSIau83iwVyLlTGGNEfvo56ipNXeSUsrrUF11k+y2ml7c/zy5JjI8KcWknU2ARxmh3zxpfH7hu8PjBRdAbi6A3FnQyEU0d5wSdP70qsISSv0LLvm+SsaajfdhJQwAAAABJRU5ErkJggg=='), legs: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAFCAYAAACTphZWAAAAVUlEQVR42mP8z+DAQCxggTFEhC///yltyMDAwMDA/vQ8A3eMLQMDAwPD1yWHGd681WVkYGBgYGIgAcAVv3mry8j+9Dxc4uuSw7gVIzuDgYEB7gxkAABdnxVL9y0oKAAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAFCAYAAACTphZWAAAAXElEQVR42mP8z+DAQCxgFBYW/v9T2pCBgYGBgf3peYY3b3UZYZIiwpf/c8fYMjAwMDB8XXKYgYmBBMD05q0uI/vT81gl37zVZfy65DBCsYjwZbgz0AGyMxgYGBgA6NcagPpcOBoAAAAASUVORK5CYII=')] };
 const PUP_SLEEP = [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACsAAAAcCAYAAAD4IkbVAAABYElEQVR42u2Wv2qEMBzHvxbBA0dHwcUnyBjoLS3tdnOH3tShj3GF2/sKLQe+RWkXC44+gYtwo2PAgHBdTPBfvNPGdsln0cR/X5Pv75sABoNhMSwdL/E879TtK4rC+lexQ6IAAJTCDW3ZZFkFJIl20dYUoe52DRbFcLfr3nUWxfK8eZ1FsTbB9tQHhoSq+llWabXB1ZSbWVbhJnwaPJ6bFaWFlrLB7iMfvWe/e2h5V9iA+wROsJI+nluE1q+Lq2bz8g4A+Mre+oVGKQCA5yWcYAU3tGcVobboEqP+enhU+rU76s0fukSwrcv86ffnaFENCRX9DBRekpzOCdaWgdIm9ZQLeF622s4xnR1x9lIrmFJk/TO9RWSJnFXSGFGel60RHFrlWnRSQkvOjlJ/UAjlPgH3yahQkdN/upFR2YH7BM4xld4U0725fwa5vsX+LpiUudp3Rpfm8pK7M4PBYDDM4wfGoaSSdS7KVgAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACsAAAAcCAYAAAD4IkbVAAABRElEQVR42u2WsWqDQBzGP4tgwfFGIYtP4HjQLC3tljlLpgx5DAM+SLv4FoUuDhnzBFmEjI6CQiEZosdpLjZn/7bL/weip4f3+fnd/w5gGIYBAIfiJUKIU/9eURTOv4o1iQIASAk/dFWzPHwDux25aMdGqL+ao0wz+Kv51fMyzdS1/rxMMzLB1mJt0B2mcPnBdvDncG08D1EHESAlhBAn/ZjU2fgzH+yTxMtOdlU8pLyIzit4s0f4oTsq186vJ1fDYvsBAPg6vF/HoBHb/xC9zz2CyUpX63oSL419TEJtBZOVFeV846LKa1512t5xP7pquFMtCjdFGiLx0wQlFdt3tM6rjoOmhaODVt7IStcgzYCt0DqILiVrQGhb+v50b3ArDnUQwTvuVTbb37142yB6ekHyOrNaMMg3G/eWuik3PAzDMMw4zptxoIQtel3XAAAAAElFTkSuQmCC')], PUP_ALERT = img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAeCAYAAADZ7LXbAAABlUlEQVR42uVVMUvDQBh9VwIpxMkbA13iH7gx0EC16NbZwU4O/owK3f0LitB/IepQJWN/QZZAx4iDBz0InINJ7CWXXqIYRN+S5O64d/fe+74QmCG33gm+gB4asYzwHTQieT54/XmSLiAlRrLkze+7SSeedCIX6aJOOgH5MxX/TzyhlFZimyQJ+RKJbjMAgO/D8azik0cpEIatyQilVDrTAHyxhDMNKgv4Ylm8b8/zxbIxUU+3gQ4KQZS2jzCPUhx559qnMw2MB2gk1+wu3rloPjtVvCnLaJKN1JqeYXJ5AwB4iK4rARAugz3oF2GoIzVGOL/l1e2ZMvfy+PZBAEDEG9iDPhzP0ibQMum5erpXZcpMzwkAYP9w7zMgngV4AXiUgoahTJKEGHsXG47BhmPwKNWmquyVMu77oJRKY84Lz3xfGRfxRvm216vaerLatpXazbNDVDpEE0+2byDijXJiXetRkAXA/D/JFuYEwmUQLttJkBdzq/9DWTbhMtjrVaF9Lsvk5AJsOMb8eKDUTOu2bSpeXUG+A3HEub4lFOCdAAAAAElFTkSuQmCC');
+const pupBite = () => Math.round(PUP.bite * (1 + PUP.biome * (mode === 'rogue' ? biomeI : 0)));   // +50% por cenário
 const pup = { on: false, x: 0, y: 0, cd: 0, walk: 0, facing: -1, lunge: 0, moving: false, idleT: 0, sleeping: false, alertT: 0 };
 function updatePup(dt) {
   if (!shop.lv.pup || (mode !== 'rogue' && mode !== 'test') || !(house.active || house.decor) || gameOver) { if (!shop.lv.pup) pup.on = false; return; }   // também no campo de treino
@@ -13219,7 +13226,7 @@ function updatePup(dt) {
   if (Math.abs(dx) > 4) pup.facing = dx < 0 ? -1 : 1;
   if (t && d < 64 && pup.cd <= 0) {
     pup.cd = PUP.every; pup.lunge = 1;
-    const dd = shieldAbsorb(t, PUP.bite); t.hp -= dd; t.flash = 0.1; t.jiggle = 1; t.hpShow = 2; showDamage(t, dd, false); sfx.bite();
+    const dd = shieldAbsorb(t, pupBite()); t.hp -= dd; t.flash = 0.1; t.jiggle = 1; t.hpShow = 2; showDamage(t, dd, false); sfx.bite();
     if (t.hp <= 0) killEnemy(t);
   }
 }
@@ -15941,7 +15948,7 @@ function drawRunHud() {
   const w = Math.round(ctx.measureText(t).width + 36 * u);
   hudPanel(cx - w / 2, y, w, h);
   hudText(t, cx, y + h / 2 + Math.round(6 * u), Math.round(18 * u), run.phase === 'fight' ? '#f4f1de' : '#e9c46a', 'center');
-  if (isLate() || mode === 'rogue' && run.phase !== 'fight' && biomeOfWave(run.wave + 1) >= LATE.from) {   // AMEAÇA ao lado do painel da wave
+  if (SHOW_THREAT && (isLate() || mode === 'rogue' && run.phase !== 'fight' && biomeOfWave(run.wave + 1) >= LATE.from)) {   // AMEAÇA ao lado do painel da wave (escondida)
     const tl = run.threat || 0, pop = run.threatPop || 0, fs = Math.round(14 * u * (1 + 0.35 * pop));
     const col = tl >= 7 ? '#ff3b3b' : tl >= 4 ? '#ff6b35' : tl >= 1 ? '#ffb347' : '#c9b79c';
     hudText(`AMEAÇA ${tl}`, cx + w / 2 + Math.round(12 * u), y + h / 2 + Math.round(5 * u), fs, col, 'left');
@@ -15988,20 +15995,11 @@ function drawThreatPortrait(T, t, outA) {
   g.addColorStop(0, `rgba(255,40,40,${0.6 + 0.15 * Math.sin(t * 8)})`); g.addColorStop(0.55, 'rgba(180,0,0,.3)'); g.addColorStop(1, 'rgba(120,0,0,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, Math.max(w, h) * 0.9, 0, Math.PI * 2); ctx.fill();
   const x = Math.round(cx - w / 2), y = Math.round(cy - h / 2 + Math.sin(t * 3) * S * 0.4);
-  const fn = Math.floor(t * 5) % 2 ? 'pass' : 'step', fr = enemyFrame(T, fn);   // andando no lugar, com os braços animados
-  if (fr) {
-    ctx.save(); ctx.translate(x + fr.width * S, y); ctx.scale(-1, 1);   // o sprite olha para a esquerda: espelha para olhar para a direita
-    ctx.drawImage(fr, 0, 0, fr.width * S, fr.height * S);
-    if (T.axe && ELITE_AXE.frames[0].complete) {                          // elite: machado balançando
-      const A = ELITE_AXE, im = A.frames[0]; ctx.save();
-      ctx.translate(A.shoulder.x * S, (A.shoulder.y + (fn === 'pass' ? 0 : 1)) * S); ctx.rotate(Math.sin(t * 5) * A.swing); ctx.scale(-1, 1);
-      ctx.drawImage(im, -A.pivot.x * S, -A.pivot.y * S, im.width * S, im.height * S); ctx.restore();
-    }
-    if (T.ranged && revolverImg.complete) {                               // range: revólver na mão da frente
-      ctx.translate(RANGE_HANDS.front.x * S, RANGE_HANDS.front.y * S + S - (fn === 'pass' ? S : 0));
-      ctx.drawImage(revolverImg, -REVOLVER_GRIP.x * S, -REVOLVER_GRIP.y * S, revolverImg.width * S, revolverImg.height * S);
-    }
-    ctx.restore();
+  {   // o bicho desenhado pelo próprio jogo (como na Jacarepédia): braços, armas, katana e pernas no lugar certo
+    const bh = h * 2.2, box = { x: cx - W * 0.16, y: cy + h / 2 - bh * 0.9, w: W * 0.32, h: bh }, jt = jp.t, fk = jpFake(T.id), f0 = fk.facing, d0 = fk.dirX;
+    jp.t = t; fk.facing = 1; fk.dirX = 1;
+    try { drawJpEnemy(T.id, box, true, 0.8, 2.4, S / T.sc); } catch (err) { console.warn('retrato', T.id, err); }
+    jp.t = jt; fk.facing = f0; fk.dirX = d0;
   }
   if (T.weak && T.weak.short) {                       // fraqueza em cima do retrato
     const txt = `FRAQUEZA: ${T.weak.short}`, fy = y - 18;

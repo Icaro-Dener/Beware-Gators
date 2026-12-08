@@ -1720,3 +1720,26 @@ Medido com o bot de simulação (27 partidas com escopeta, uzi e revólveres e a
   - Mãozinhas mais baixas, na altura das mãos do jogo (barriga), em vez do peito.
 - ESC andando volta para a escolha do jacaré; ESC na escolha volta ao menu. TAB não abre nada aqui.
 - Testado no navegador (1600x900): contorno em cada ponto, quadro de missões abrindo e fechando, conversa com o Bill, Jacarepédia, porta começando a abertura e ESC voltando para a escolha e o menu. Sem erros no console.
+
+## Ajustes da v0.43 (rodada final)
+
+- **Patch notes da 0.43 resumidos:** 9 linhas curtas no lugar das 17 que havia.
+- **Caixa de munição do Bill em todas as lutas com chefão:** antes só a luta do Açu e a da Cuca chamavam o Bill. Agora a chamada fica no laço das waves e vale para qualquer chefão vivo (Açu, Cuca, Nilo, anaconda, Jaré, Gavial…), via `bossFightOn()`. Com uma arma nova como arma principal, a caixa vem com 35% da reserva dela (antes vinha vazia).
+- **Munição da Uzi:** a caixa de 9 mm só voa até você na metade da distância das outras (`AMMO_PULL_K`).
+- **Conserto da cerca:** a loja e o serviço do Bill cobram o mesmo valor. A loja somava +20% e a alta do cenário ao conserto.
+- **Filhote de Açu:** mordida 25 → 40, a cada 1,3 → 1,0 s, velocidade 200 → 230, e +50% de mordida por cenário.
+- **Balestra:** dano 18/26/36 → 26/38/52, tiro a cada 1,6/1,25/0,95 → 1,35/1,05/0,8 s, e +40% de dano por cenário.
+- **Chefões mais resistentes (+20%):** Crocodilo do Nilo 11000 → 13200, anaconda 1500/1100 → 1800/1320 por segmento, Jaré 42000 → 50000 e Gavial 36000 → 43000.
+- **Jacarepédia:**
+  - saiu do menu principal (botão e tecla J); continua no livro da Jacarélandia.
+  - Abrir não trava mais. Antes, a abertura trocava de cenário 6 vezes para fotografar os habitats (~1,6 s parado). Agora as fotos são tiradas na tela de carregamento, uma por quadro.
+- **Músicas mais altas:** a loudness de cada faixa foi medida, e chefões, Cheia e Queimada ganharam ganho (`MUSIC.gain`), por exemplo Açu ×2, Cuca ×2,1 e Fogday ×1,8.
+- **Apresentação dos inimigos ("UMA NOVA AMEAÇA SURGE"):** o retrato agora é desenhado pelo próprio jogo, como na Jacarepédia. Os da Queimada aparecem com braços, lança-chamas, katana e pernas no lugar.
+- **Fogo nas cercas:** a cerca queimando mostra chamas (fogo.gif) além das faíscas.
+- **AMEAÇA escondida:** saíram o número no topo e o aviso "AMEAÇA SUBIU/CAIU". A mecânica continua (`SHOW_THREAT = false`).
+- Testado no navegador:
+  - a caixa do Bill cai nas lutas com o Nilo, a anaconda e a Cuca;
+  - o conserto custa o mesmo na loja e no serviço;
+  - a Jacarepédia abre em 0 ms;
+  - os retratos dos 8 inimigos foram conferidos;
+  - a cerca queimando mostra as chamas.
