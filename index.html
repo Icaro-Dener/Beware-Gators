@@ -1125,7 +1125,7 @@ const rangeShotgunImg = img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAA
 const rangeLegImgs = [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAECAYAAAC+0w63AAAAVElEQVR4nGP8z+DAAAMiwpf/30pmZBDSYWAQKfzP8GarEETc+x3Dm7e6jHCFDAwMTMgcGHh3Bcq49R6bNKZGkKlqc/8jXFCIYOPVCHMq3CCoU7EBAJLPGQkZcoPbAAAAAElFTkSuQmCC'), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAECAYAAAC+0w63AAAAYUlEQVR4nGP8z+DAICJ8+f+tZEYGIR0GMBAp/M/w5q0uI5gtfPn/m34wE0WcCaIUAt5dQZWEAZAYg5ogA8gAkEFwjSCFanPBfAwAkgNhEe93YM0wANYIcyouAHbuViEUMQDGICoC2b2x0QAAAABJRU5ErkJggg==')];   // range-pernas.gif (14x4)
 const revolverImg  = img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAICAYAAAAm06XyAAAAhElEQVR4nGNgIAEICwv/R+YzogvgA1v2nGLwcTFjePv2LSOIzwIi6vuWYVVsqqcCZ5++dAdFI0GbQTaBNCEb5INkANwUfH68lczIIKTDwMCgJggWF/F+BzaACZ9mkAIQVpv7n+HdFZAp71Hk8dqM7govSVGGO59/Mtz68gnF70QbgBxGACc+ONEgcb8hAAAAAElFTkSuQmCC');   // revolver.png (15x8, com a mão; cano para a esquerda)
 const RANGE = {
-  damage: 6,               // dano de cada bala do revólver na casa (buff leve: era 5)
+  damage: 5,               // dano de cada bala do revólver na casa (balanço geral: voltou de 6 para 5; agora dá para cortar as balas)
   fireEvery: [1.6, 2.5],   // segundos entre tiros (buff leve: era 1,8-2,8)
   aimTime: 0.7,            // para e abre o olho antes de atirar (mais tempo para reagir)
   bulletSpeed: 250,        // px/s (devagar e bem visível: dá para desviar)
@@ -1187,7 +1187,7 @@ function eliteCount(n) {
   if (n >= ELITE.two && Math.random() < 0.5) c++;
   if (n >= 28 && Math.random() < 0.5) c++;
   if (n >= 40 && Math.random() < 0.5) c++;
-  if (ad > 0.4) c += ad > 0.8 ? 2 : 1;
+  if (ad > 0.4 && n >= ELITE.two) c += ad > 0.8 ? 2 : 1;   // balanço geral: na estreia (wave 10) o elite vem sozinho, mesmo para quem está jogando muito bem
   return Math.min(ELITE.max, c);
 }   // simulador: na wave 8-9 um elite sozinho tirava 144 de vida; chance por wave; a partir da 16 podem vir 2; adaptativa soma até +15%; nunca em waves seguidas
 ENEMY_TYPES.elite = { id: 'elite', name: 'ELITE', sc: 5, w: 23, h: 30, hitbox: { w: 14, h: 24 }, legOffset: { x: 3, y: 23 },
@@ -1247,7 +1247,7 @@ const CHL = n => [CH[n + '-legs-1'], CH[n + '-legs-2']];
 Object.assign(ENEMY_TYPES, {
   // Croc: um básico mais forte
   croc: { id: 'croc', name: 'CROC', desc: 'um básico mais forte', sc: SCALE, w: 22, h: 21, hitbox: { w: 14, h: 19 }, legOffset: { x: 7, y: 15 },
-          eye: { x: 6, y: 3 }, stepLen: 15, knockMul: 0.8, body: CH['croc-body'], legs: CHL('croc'), hp: 110, speed: 86, bite: 8 },
+          eye: { x: 6, y: 3 }, stepLen: 15, knockMul: 0.8, body: CH['croc-body'], legs: CHL('croc'), hp: 85, speed: 80, bite: 7 },   // balanço geral: era 110 de vida, 86 de velocidade e 8 de mordida (a Cheia virava um muro)
   // Armoured: capacete e colete seguram os tiros (metade do dano) e quebram antes do jacaré
   armoured: { id: 'armoured', name: 'ARMOURED', desc: 'capacete e colete  ·  mais vida que o tank', sc: 5, w: 24, h: 25, hitbox: { w: 17, h: 22 }, legOffset: { x: 7, y: 19 },
           eye: { x: 7, y: 5 }, stepLen: 11, knockMul: 0.3, body: CH['armoured-hv'], legs: CHL('armoured'), hp: 300, speed: 48, bite: 18,
@@ -1290,7 +1290,7 @@ const CHEIA_AT = {}, CHEIA_INTRO = { tank: 99, range: 99, rusher: 99, healer: 99
 const QUEIMA_AT = {}, QUEIMA_INTRO = { tank: 99, range: 99, rusher: 99, healer: 99, elite: 10 };   // QUEIMADA: mesma ideia, ordem sorteada de novo
 const CHEIA_WAVES = [2, 4, 6, 8];   // v0.41: um novo a cada 2 waves (antes 5, 10, 16, 21)
 const QUEIMA_EASY = { count: 0.9, rushers: 7, hp: 0.88, bite: 0.85, speed: 0.95 };   // Queimada aliviada: horda -10%, no máx. 7 blades, vida -12%, mordida -15%, 5% mais lentos
-const CHEIA = { spec: 1.6, count: 1.12, hp: 1.15, bite: 1.1 };   // Cheia: tipos novos 60% mais numerosos, horda +12%, vida +15%, mordida +10%               // no cenário novo: primeiro só crocs, depois um novo a cada 5 waves (o Açu é a 20ª)
+const CHEIA = { spec: 1.6, count: 1, hp: 1.08, bite: 1.1 };   // Cheia: tipos novos 60% mais numerosos, vida +8%, mordida +10% (balanço geral: era horda +12% e vida +15%)               // no cenário novo: primeiro só crocs, depois um novo a cada 5 waves (o Açu é a 20ª)
 function rollDebuts() {                             // ordem de estreia variável: tank, range, rusher e healer em ordem aleatória
   const forced = new URLSearchParams(location.search).get('ordem');   // teste: ?ordem=range,tank,healer,rusher
   let order = forced ? forced.split(',').filter(t => ['tank', 'range', 'rusher', 'healer'].includes(t)) : [];
@@ -1944,7 +1944,7 @@ const CU = {
   cur: { parado: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACJElEQVR4nO1WMUsDMRR+CQUL0t1JSyuokwU7OhUcxKUI4g9w6+LiT/A3FPo3XAt16eigWzv0LELBXYRah8gL944kl7tLrnd16QfX5Jrkfd97yXs5gC222KIcCNeJ/D/JyxDgRV6GALg4PpePqxj+n94XJUAQOXo+Wy69FlcKII+IfckRvAhyRLNa1doyIyCo06i3Y17juyIC57I0YyyPAAp5MH/RBtQzgCKGk3EmRyWHADacjGUUeqOWNtDvjKPI2ITT+kLOwPT2DjoPHE6P6rK9H5ylTReDRZcE50pXW9rJZ7Doyqc3asn3Rr2NW6TOkWtwHOeZAhj4QXpi4m06h37n1Taf7Kuk623B0+O71hK5su9MeSJQuprgGXyx/Tq4YZKUWoPcugbhW6QE7a/FoHYGwrSUe28Zi9Yo58ItAr1RS3po8UoLMXmPeY99eg/biDQpAjwtDJhiCMv1GhlWS6/axyJFghLqQuRNErRwoRG18tE7tkisehjOQ9tCHVf+d6qEzBRj88S8hMLyG4NZtn3TkKEBIsE+GSTPjes4KbJs7bsg0MMozAgEceEiSBFVgQKRcNJTqy33IbBdr0Raa37CyeWvj7lsdRkQ11eH8LO/Czsf37JdPdfkgMt3QCFb8DXbA5gBrKAm2zzgOblTq5tSBUsTAFRgbEKoLLuI4Dm4teqmYhOf5SKJ3BThGgXmKwB/0i6XhPLLik5D4ThvnTTfDP4A0a8KVZe1k2YAAAAASUVORK5CYII='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACDklEQVR4nO1WMU8CMRR+bYhhYXeTgIluksjoIomTCzEx/gA3Fhd/gr+B5P6GKwkTo4NuMHCykLizEJea19y7vPZ6x7UckihfcrRH2/d977Xv9QAOOOCAPwpVdqLcJ/kuBHiR70IA3Jxf6aesGLlP76sSoIgcPZ+v116LaxWQp8S+5AhZBTmiXa8b7S4joKjTanYzXuM7E4FzRZExESKAQh4v3owBfgZQxGg62chRCxAgRtOJjsJg3DEGhr1JGhmXcFpfyRmYPTxC71nCxVlTt0/RZdF0FS37JDgoXV1pp59o2dfPYNzR761mF7eIz9FrcBzn2QIE+EF7YuNjtoBh7901n+xz0u224PXl02iJnO27YE8KSlcbcgNfZr9O7oUmpdYid65B+BYpRfvrMGicgSQt9d47xtI17FyUi8Bg3NEeOrwyQkzeY95jn96TNiXNi4AsCgOmGMJxvaaGeenlfSxSJCinLqTe5MEIFxrhlY/esUVi7mEyD20rPs7+L1UJhS3G5Yl9CSXlNwO7bPumoUADRIJ9MkieW9dxXmTF1ndBbIZR8Qg02l8QLzLCVVwgSkI41N3tKRxdrzQxtqv5sevAZopScARG1vWKhDAH+IaGbkMgPeZyTwpzm9WASgUYoPRyCaGiVEaEBH8Yuc3xGx+lKo/cFlE2CsJXAP4Uldac4iOq/Cj1+awKtQ//Bz8sRwMI+vmDVwAAAABJRU5ErkJggg==')], cura: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACI0lEQVR4nO1WvUpDMRQ+CUUL0icQtLSDdVKwYxcLHdy6iA/gILi4+Ag+Q6EvISI4Cbo4OuhmwV6LUHAXobZD5KTJ5dw09zY392od+kF60iQ35zvfyR/AEksskR4CcgRfNAme4VuxCAKiVWsAlv+gQC4qcJ+P+qMRVUFkIcJ9P0QSlXLdJPI3BKrFYsRmIcFTjBU0em11QTXIOGcihRQEZKTaOUZ/+/IQ6UcStnZfAkJZZnYEg0cIAOD0bjfS3mlO223fpE2BwMm7wzYlMoOz7h40zznsbJWl7R0dQ14Q3WEbSdB8ynqr1hCVcl3WsR/HYSG5T7UGWBIJy7iZiVEpVMDEyfqVkx+exM5y5DJS5KLrNJ/guTeQndcXbxGLKVTrRHgR6KsVb0E4ISWxechCi8C6TR1XCMy3wT6SZ1wLZExSgawKCOUwjFrvef3fliKXW7MwbwCZXO5/De1c14PkAPyP4qpypJyHq1kfwYajiNyUpBeBgERstuPk5qWk1Arz7qJAIaGPxSwg2U7vBF1HYjRlLuBz+hleLKb82rGpAI7RqrnI70JAO545yVzkjUthWgJWbB9MoFT9cCGTeDMySA/5Mkas7H/C6vsXfG+sSXt586rnjL3KMz1ITIzvSzCGEkAfphYkgVzeA3EIT0OfNZH5TVghx6/pGNvJOfArBBIjxv8+JLhP9HFy+5BgrgTwx/WUI/t/7vzMkUCEiAN8tvdi8AO88f3O8adekQAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACEklEQVR4nO2WvUoDQRDHZ5cUAckTBDQkQmIVQctUgRRiI4L4ABYBGxsfwWcI5C2CraCNpYV2pkhMI/gIUYuVudzEucndZm8vMRb3h3Pj7uzub+dj7wBy5cqVXgZWKL1pCJ1hrtkEgOk0WoDPf/DASrygfSaNplPuBZMFRPtORIhq5VCC/A1ArViMtFkgdApbw09PLT3oDWbnDFJw2FBRB56UNsfT370+RiYgRFy/D4C5vN+HZr0C3fLAcAjUePIEYwBAG65ee9Yv7b1C0KxX4GU4sU6+6h9A+1oHttgOzy8grZRlzAg7w8OAXiAvobrlQZq13QA6jRbFk+wWkotDcIVAKlMVjMKEE8D0BEnXaz/PQ3V78xZpXSpC2wapzpmMXJRD7JypeYvqv59QohqfMgTmAUObYewlJGY+QkghzCw8i2NOOVD9vVwC0ebUTx6ipBTryST2uwlr4SZyAx6emFAFcnlta9ugdDcXXcH0O8kmC4CygeGp5UtJJluSZ1wBUArvAeF+leSBMDfmVeLigcJSiwRPyBzASkBQmbhr/SCJkaK8cXE/yhtg7+gbSrUPsLnalsRZAAyW19dDCT63twIIhDk93g3GYuyt7wPlCxCnmA8RtYoktN6OJBYGtbZvwmr4yRW3MfazMlwLQEQy8fB/Hwjtc3rb1ZsWQrkC4B/XS4aV39L1lSNABMRBPtW1Gf0A6/rufaZ+liQAAAAASUVORK5CYII=')], aponta: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAAB2klEQVR4nO1WvUoDQRCePYIG5J5AkJAUanUpUtoYSCFp8haSPIfPEMhLiAhWQmwsU2inYGIQAvYixFiszOZG5s5Lbue8TQTzwWYue7M7387fHsAGG2xgDw0O4K2bhJdhjV4HAd04OAIcf8EDuXrBkygPp1PuBZ0HEU+6AEmUS7U4kdUQqBSLEZkHCc9CR/PTk6SB3mB6YiIFGyU8KRnH018/3EbeI4mk+dwIEEbjAYwAoNOvmv/BfgnuH8fQrc/nAUDBKsqwW78zxolEsx2AS+iwEelyqWaeO/2qkb1JSzfbAcU+Uw4oAYkIMAzkBY7T3QvJvmAbAsWGSToMA8YfcXn2HJESKIGuTsp6SkgCEpPsqyTGqeapES0pu9xD8F2G3HAet2PBQgezP/EFNSdOBOdG48GyalBSV+kEAwuVeZhQl+cKVk28SpQFAUOCb25h4Ad6k1bYNWVJyqGXDWxK1KBS1kegQAaTD1QFLCEV21w5vQsOTz7Br7xGkpAZVk4bUSNMxq3jN9h+eYePvR0jz6+epHtlu44JsxsfZuADDGEuwRBw+1leTukFLgnoeOJxwzgfktMr+yrmoF6QlYQnOf0id/+GhEojgD+L4h8Ha9FurmMLZCpF+Nf4AvAL25cDzHqyAAAAAElFTkSuQmCC'), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAAB20lEQVR4nO1WT0sCQRR/s0gJ4ScIQtZDdtKDxy4JHsKL3yL0c/QZBL9ERNApsEtHD3UrSJNA6B6B2WHijfvirc3uzqw7a5A/mH3uzHPeb96/WYAtttjCDBIcwds0Cc9SX26CgGxVjwHHX/BA5l7wTBXH8zn3gsyKiGejjCT8cmOVSD4EKsViSGZFwktYl/z0JGmgN5heKiKFJAU8KRnH09883oXWkYRuPjMChMl0BBMA6A3r6r12WIaHpyn0m8t5ABCQRxn2m/fKOJFod2vgEjJoRNIvN9Tv3rCu5GDWke1ujWKfOgeEIYkQMAzkBY6z/UvTPa1CINhQSYdhwPgjrs5fQtIWwlBP6rKeEpKAxGw9IEyNU81TI4opu8xD8FOG3HBWt2MhYR2zX7tAzYkTwbnJdBRXDcLWXVJjIFKZhwl1ea5g1eiqRCQQUCT45gYGfmEw6wRd0z5JCTJuYFOiBgV6RK6JiD9oN6ESJAQJKdjmwuldcHT6BaXKWygJmWHhtBG1gmTcOXmH3dcP+DzYU/Li+tlmn/TXMWFxW4IFlADGsJSgCLj9LPcTeoFLAnI18bhhnA/Iydy+ijmoF6xDwjM9fZS71yUh4gjgIyr+q2At2s11bIDUpQj/Gt9du9uXhfYXogAAAABJRU5ErkJggg==')], morto: [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAABXUlEQVR4nO2UvUpDQRCF5y6ogeATCHJNhNglRUobBauAiC8h5hksfQbFt5BASCGksrQwlVqoQRDsRYhV5Cw5y9zrBm5+msB8sGF3M7vnzNkQEcMwDMMwDMMwjBVjPBlLw80ifvN5Iu1+g0a0obmNuVmKBy9DqdfSYAgfMNQ6rwvMLZLOuGCNH0d7+2He7jeQjB/zJOIiArE1hNjlPzqX72GONEAlbRZqzHEyOeAPVdImupTT1m64BNHjCcDd833mkuOLnSCOOcy+DR8KmUiUqFRLpcyX6wff8tRb8/talLXcg6D6bXjOtm59HYzktOIJgNfRyA+y8fGTMYVUAPewxrg6fPTpQBQwKX1mGk53z0F+t8uyWf0Ka5pD5+weezgPE0iCJiJEnyKhATLtGRAluoGwrlcRZ0CtTjP/jHwSp3fy4qB7PQgi+sKcsL9MG2Mt78SaT6YTSZb912qsHH+AMaR6IVCSKAAAAABJRU5ErkJggg=='), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAABXUlEQVR4nO2UvUpDQRCF5y6ogeATCHJNhNglRUobBauAiC8h5hksfQbFt5BASCGksrQwlVqoQRDsRYhV5Cw5y9zrBm5+msB8sGF3M7vnzNkQEcMwDMMwDMMwjBVjPBlLw80ifvN5Iu1+g0a0obmNuVmKBy9DqdfSYAgfMNQ6rwvMLZLOuGCNH0d7+2He7jeQjB/zJOIiArE1hNjlPzqX72GONEAlbRZqzHEyOeAPVdImupTT1m64BNHjCcDd833mkuOLnSCOOcy+DR8KmUiUqFRLpcyX6wff8tRb8/talLXcg6D6bXjOtm59HYzktOIJgNfRyA+y8fGTMYVUAPewxrg6fPTpQBQwKX1mGk53z0F+t8uyWf0Ka5pD5+weezgPE0iCJiJEnyKhATLtGRAluoGwrlcRZ0CtTjP/jHwSp3fy4qB7PQgi+sKcsL9MG2Mt78SaT6YTSZb912qsHH+AMaR6IVCSKAAAAABJRU5ErkJggg==')] }
 };
 
-const CUCA = { sc: 5, hp: 9000, tierHp: 0.5,
+const CUCA = { sc: 5, hp: 10000, tierHp: 0.5,   // balanço geral: era 9000 (estava fácil)
   ring: { verde: { rx: 900, ry: 560 }, roxa: { rx: 640, ry: 400 } },   // verde: ataca bem de longe; roxa: mais perto
   hopT: 0.42, hopLen: 140, hopH: 34, hopShake: 0.38, hopStunR: 210, hopStun: 0.6,
   stir: 2.4, cast: 3.2, volleys: 2, volleyAt: 0.7, volleyEvery: 1.0, openAt: 1.2, stun: 5, stunMul: 1.5,
@@ -6537,7 +6537,7 @@ window.addEventListener('mouseup',   e => { lockMouse(); if (e.button === 0) mou
 window.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('blur', () => {
   keys.clear(); mouse.down = false; mouse.rightDown = false;
-  if (typeof mode !== 'undefined' && mode !== 'menu' && !gameOver) setPaused(true);   // pausa ao sair da janela
+  if (typeof mode !== 'undefined' && mode !== 'menu' && !gameOver && !load.on) setPaused(true);   // pausa ao sair da janela (na Jacarélandia não: lá não tem pausa)
 });
 
 // =====================================================================
@@ -9750,6 +9750,7 @@ const PATCH_NOTES = [   // name: título da versão; title: resumo embaixo
     'Bala de Prata, Aço de Forja e Ponta Perfurante: menos % por nível e mais caros, com ícones novos.',
     'Loja: itens novos mais fáceis de achar.',
     'Correções: FPS do Couro de Carvão, caixa do Bill na maldição da munição, curar casa com a casa cheia e grama verde na Queimada.',
+    'Balanço geral: a Cheia começa mais suave (Croc com menos vida, horda do tamanho normal), Cuca com mais vida (10000), bala do Range volta a 5, último nível do Cercado mais barato e o elite estreia sozinho na wave 10.',
   ] },
   { v: '0.42', name: 'Magia no Pântano', title: 'Inimigos do Místico e rework na anaconda', items: [
     'Inimigos novos no Pântano Místico.',
@@ -10268,7 +10269,7 @@ function updateDev() {
 
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
-  if (load.on && mode === 'rogue' && (k === 'escape' || k === 'tab')) { e.preventDefault(); if (!e.repeat) campBack(); return; }   // Jacarélandia: volta ao menu
+  if (load.on && mode === 'rogue' && hubKey(k, e)) return;   // Jacarélandia: ESC/TAB voltam, andando o E interage, livro aberto
   if (k === 'tab') {                      // TAB: inventário (nunca troca o foco da página)
     e.preventDefault();
     if (mode !== 'menu' && !gameOver && !paused && !e.repeat) { inv.open = !inv.open; tips.usedTab = true; sfx.select(); }
@@ -11448,7 +11449,7 @@ function drawBill() {
   // carrinho (rodas giram andando)
   const cf = cartImgs[moving ? Math.floor(bill.walk / 18) % 2 : 0];
   if (cf.complete) {
-    if (!cut.on && !shop.open && eTarget() === 'cart') {        // perto: contorno branco pulsando (dá para abrir a loja)
+    if (load.on ? load.walk && hub.near === 'bill' : !cut.on && !shop.open && eTarget() === 'cart') {   // perto: contorno branco pulsando (loja / conversa na Jacarélandia)
       const wcf = tintOf(cf, '#ffffff'), o = 4, cx0 = Math.round(c.x - cw / 2), cy0 = Math.round(c.y - ch + 2 * CART.sc);
       ctx.globalAlpha = 0.75 + 0.25 * Math.sin(clock * 6);
       for (const [dx, dy] of [[-o, 0], [o, 0], [0, -o], [0, o]]) ctx.drawImage(wcf, cx0 + dx, cy0 + dy, cw, ch);
@@ -12847,7 +12848,7 @@ function drawRain() {
 // =====================================================================
 const FENCE = { sc: 3,                       // cerca menor que o resto do cenário
   lvHp: [50, 80, 115, 155, 240],              // vida de cada cerca por nível (era 60..300: muito META)
-  lvPrice: [62.5, 140, 230, 340, 720],          // preço do nível 1 (monta a cerca) e dos upgrades; o último é bem mais caro
+  lvPrice: [62.5, 140, 230, 340, 600],          // preço do nível 1 (monta a cerca) e dos upgrades; o último é bem mais caro (balanço geral: era 720)
   repair: [2.5, 4, 6, 8, 10],                  // dentes por cerca quebrada (danificada paga proporcional), por nível
   diag: 0.33, perSide: 4, perDiag: 3 };   // nível 2+: 3 cercas em cada diagonal                   // só 4 cercas em cada lado                                // diagonais abertas: só monta onde a borda está a menos de ~30° de um dos 4 lados
 const fenceMaxHp = () => FENCE.lvHp[Math.max(0, shop.lv.fenceRing - 1)];
@@ -16324,7 +16325,7 @@ const CAMP_SEATS = { billy: { x: 0, y: -70 }, ricky: { x: -118, y: 8 }, tony: { 
 const campSeat = id => CAMP_SEATS[id] || { x: 0, y: 0 };
 const campU = () => Math.max(0.6, Math.min(canvas.width / 1280, canvas.height / 720));
 const campZ = () => canvas.height / 560;                         // zoom do cenário: ~560 px de altura em qualquer tela
-const campOrigin = () => ({ x: canvas.width / 2 - load.cam * campZ(), y: canvas.height * 0.55 });   // onde fica a fogueira na tela
+const campOrigin = () => ({ x: canvas.width / 2 - load.cam * campZ(), y: canvas.height * 0.55 - (load.camY || 0) * campZ() });   // onde fica a fogueira na tela
 const campW2S = (x, y) => { const o = campOrigin(), z = campZ(); return { x: o.x + x * z, y: o.y + y * z }; };
 const campS2W = (x, y) => { const o = campOrigin(), z = campZ(); return { x: (x - o.x) / z, y: (y - o.y) / z }; };
 // versão pintada por cima (escurecida / silhueta), em cache. Nada de ctx.filter (derruba o FPS), e o cache vira
@@ -16341,7 +16342,7 @@ function bakeOf(im, fill) {
 }
 const campDim = im => bakeOf(im, 'rgba(4,8,14,.45)');   // quem não está em foco
 function openLoadout() {
-  Object.assign(load, { on: true, t: 0, exp: {}, go: 0, sw: 1, dir: 1, sparks: [], cam: 0 });
+  Object.assign(load, { on: true, t: 0, exp: {}, go: 0, sw: 1, dir: 1, sparks: [], cam: 0, camY: 0, walk: false });
   load.sel = CHARS[0].id;                                   // sempre começa no Frank
   for (const C of CHARS) load.up[C.id] = C.id === load.sel ? 1 : 0;
   buildCampScene();
@@ -16371,11 +16372,12 @@ function campPick(id) {
 }
 function updateLoadout(dt) {
   load.t += dt; load.sw = Math.min(1, load.sw + dt * 4);
-  load.cam += (campSeat(load.sel).x * 0.15 - load.cam) * Math.min(1, dt * 4);   // a câmera puxa de leve para quem está em foco
-  for (const C of CHARS) { const tg = C.id === load.sel ? 1 : 0, v = load.up[C.id] || 0; load.up[C.id] = v + Math.sign(tg - v) * Math.min(Math.abs(tg - v), dt * 6); }   // levanta / senta
+  hubCam(dt);                                                   // a câmera puxa de leve para quem está em foco (andando: segue o jacaré)
+  for (const C of CHARS) { const tg = !load.walk && C.id === load.sel ? 1 : 0, v = load.up[C.id] || 0; load.up[C.id] = v + Math.sign(tg - v) * Math.min(Math.abs(tg - v), dt * 6); }   // levanta / senta
   if (Math.random() < dt * 14) load.sparks.push({ x: rand(-12, 12), y: -40, vx: rand(-16, 16), vy: rand(-100, -50), life: rand(0.5, 1.3), age: 0 });
   for (let i = load.sparks.length - 1; i >= 0; i--) { const p = load.sparks[i]; p.age += dt; p.x += p.vx * dt + Math.sin(p.age * 7 + i) * 0.4; p.y += p.vy * dt; if (p.age > p.life) load.sparks.splice(i, 1); }
   if (load.go > 0) { load.go += dt; if (load.go >= 0.55) campBegin(); return; }   // escurecendo para começar
+  if (load.walk) { updateHub(dt); return; }                     // andando pela Jacarélandia
   if (load.t < 0.3 || menuTr.phase) return;
   const L = campLayout(), btns = [...L.banners, L.prev, L.next, L.start];
   hoverSfx(btns, 'load:');
@@ -16393,24 +16395,28 @@ function loadArrow(k) {                                       // ← → (ou A/D
   const i = Math.max(0, CHARS.findIndex(c => c.id === load.sel));
   load.sel = CHARS[(i + d + CHARS.length) % CHARS.length].id; load.dir = d; load.sw = 0; sfx.select();
 }
-function startLoadout() {                                     // ENTER / COMEÇAR: escurece e entra no jogo
-  if (!load.on || load.t < 0.3 || !loadReady() || load.go > 0 || menuTr.phase) return;
-  load.go = 0.001; sfx.upgrade();
+function startLoadout() {                                     // ENTER / ESCOLHER: o jacaré levanta e sai andando pela Jacarélandia
+  if (!load.on || load.walk || load.t < 0.3 || !loadReady() || load.go > 0 || menuTr.phase) return;
+  hubEnter();
 }
 function campBack() {                                         // ESC / TAB: volta para o menu (escurece e clareia)
   if (!load.on || load.go > 0 || menuTr.phase) return;
   Object.assign(menuTr, { id: 'campBack', phase: 'out', t0: clock, cx: canvas.width / 2, cy: canvas.height / 2 }); sfx.select();
 }
 function campLeave() { load.on = false; load.go = 0; startMode('menu'); }
-function campBegin() {
-  const C = CHAR_BY[load.sel];
-  load.on = false; load.go = 0; load.fadeT0 = clock; intro.hold = false; if (intro.on) { player.y = houseRect().b - 40; intro.targetY = houseRect().b + player.h / 2 + 24; } run.arch = true;   // agora sim: começa a abertura
+function campGear(C) {                                       // arma, golpe e habilidade do jacaré escolhido
   run.char = C.id; run.gun = C.gun; run.melee = C.melee; run.buff = null; lsSet('gs_char', C.id);
   if (C.gun !== 'shotgun') {                            // começa com outra arma: a escopeta fica na loja do Bill
     shop.lv[C.gun] = 1; player.weapon = C.gun; player.ammo = 0; player.reserve = 0; player.reloading = false; player.mags[C.gun] = magOf(C.gun);
     if (C.gun === 'uzi') player.reserve9 = AMMO9.start * 4; else if (C.gun === 'revolvers') player.reserveR = AMMOR.start * 4;
   }
   weaponPop = 1; player.meleeReadyPop = 1; player.roarCd = 0; player.dodgeCd = 0;
+}
+function campBegin() {
+  const C = CHAR_BY[load.sel];
+  load.walk = false; bill.active = false; bill.talk = null;
+  load.on = false; load.go = 0; load.fadeT0 = clock; intro.hold = false; if (intro.on) { player.y = houseRect().b - 40; intro.targetY = houseRect().b + player.h / 2 + 24; } run.arch = true;   // agora sim: começa a abertura
+  campGear(C);
 }
 // uma linha de texto com trechos coloridos, alinhada à esquerda
 function drawRichTextLeft(text, x, y, size, base, maxW = Infinity) {
@@ -16432,8 +16438,36 @@ function drawLoadGun(id, cx, cy, maxW) {                        // arma desenhad
 }
 // ---- cenário da Jacarélandia (px do cenário; origem na fogueira) ----
 const camp = { ground: null, gx: -960, gy: -640, trees: [], tufts: [], flies: [], house: null };
-const CAMP_HOUSE = { v: 0, x: -175, base: -96 };                // cabana sem placas de metal, atrás à esquerda
+const CAMP_HOUSE = { v: 0, x: -215, base: -150 };                // cabana sem placas de metal, atrás à esquerda
 const CAMP_POND = { x: 235, y: -150 };                           // laguinho atrás à direita
+// Jacarélandia andável (px do cenário): porta da cabana, quadro de missões, Bill com a carroça; no canto de cima à direita, a Jacarepédia e o campo de treino (enfeite)
+// sprites/cenario/jacarelandia/pontos.gif: 2 quadros 64x32 (normal e com contorno branco): estante com o livro (0-31) e quadro de missões (32-63)
+const HUB_SPR = [img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAACUklEQVR4nGNgGAWjYBSMglEwcgEjw+AD/6noRoJmMTEMQpBmacjgqmFDFbNA5oDMGwop4D+d7QP7nYVhEAFYrCsKfgXT999zo8jDxNHlkMWx6YOpgYnvvnEELs5CQaxQPfWAHNnRlclAS1BRNh2Fz0LI8zOfBjBcvPmAYZrTBYY1RkYMuqqGDOor58LloQFBbPIlGGiv755hUPEIZ6AF+Hj7LkbqYMKi7j/MQ/1h1gxpUusZpjqeZ/j//z9D8NmzDGor5oDZIHz69h+welAhAxPDhkHmoJuNDWBLurQGTNgE0UvgM3f+gjE6G10tSNwnywCuBlkdNnMHA2DCJnj3xw8U/oVLu+HsnYu78RrYUHSWoaHPmGH+YxOC5qID9MKMFgDdDiZsipQ5OFD4KUEeDCYqzGB2dWMFnI0NgDwvH8rIoK+uAGbjM3cgsgC6HSzEaIIlZZDHkdnoACS2ZdoFOD9tGmmOo0cKIKsluBMp2SNnB3SgrGgKxuhsYgE9UgB6ILNgU4SeV0HJHjk74AJ375/GysZl7kAAorKAMgcHwz0GBobrj78xTAjHXXKD5BkYIAYSVocwdzAVgiz4FM86fp6B4TiRJhOrbpABFlwSA1FnD5paYDdSZ4GeAJY87+xYSTc7WbAJ4us/UwrA2QpP7OR0XCOqN0hIHiaHqwdJMAtoynIxUBvACkNcYCBSHhPD4AGMsN4i2ogQIwUYfUQIRQ5nCoAkFepXSQPR2yMEWLAJgvINLbIALQJ1OGWBAQEs5BZYwwUwDtDoLONgmRdgGOkAAAVp+YPDckmIAAAAAElFTkSuQmCC'), img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAACmElEQVR4nGNgGAWjYBSMghEMGBkGEfj///9/bOKMjIyMtDKLhWGQAXS/4vAH1cxiYhgEABRbyDGWZmnI4KphgyFPCoDpBZkDMg+bWQyDJQuAHENGKqfUTnB2YCE1D1GaN/EBWKwrCn4F0/ffc6PIw8TR5ZDFsemDqYGJ775xBC7Ogs0h8OSBx38gJcQEEimBBnJkR1cmAy1BRdl0FD4LMgfZQzB3znwawHDx5gOGaU4XGNYYGTHoqhoyqK+cC5eHJiWiLEcONFwB8fruGQYVj3AGWoCPt+9ipA4mdEUgd8Hc1h9mzZAmtZ5hquN5sOODz55lUFsxB+YRhtO3/4DVggoZmBg2DDIH3WxsAFvSpTVgwiaIXAKDwJk7f8EYnY2uFiTuk2UAV4OsDpu5gwEwYRO8++MHCv/Cpd1w9s7F3XgNbCg6y9DQZ8ww/7EJQXPRAXphRguAbgcTNkXKHBwo/JQgDwYTFWYwu7qxAs7GBkCelw9lZNBXVwCz8Zk7EFkA3Q4WYjTBkjLI48hsdAAS2zLtApyfNo00x9EjBZDVEtyJlOyRswM6UFY0BWN0NrGAHikAPZBZsClCz6ugZI+cHXCBu/dPY2XjMncgAFFZQJmDg+EeAwPD9cffGCaE4y65QfIMDBADCatDmDuYCkEWfIpnHT/PwHCcSJOJVTfIAAsuiYGoswdNLbAbqbNATwBLnnd2rKSbnSzYBJH7z9QG4GyFJ3ZyOq4R1RskJA+Tw9WDJJgFNGW5GKgNYIUhLjAQKY+JYZAAWMcJfUQIXyeLEEYfEUKXw5kCIEnlK90KOVjXeNAMiioKfqVJFqBFoA6bLDBQgIXcAmu4AMaBGJ2FjchiEcewH5daIuwgyiwWbI4bSEBN+4kxCwAjVcYNB7hXjAAAAABJRU5ErkJggg==')];
+const HUB = {
+  door: { x: CAMP_HOUSE.x + HOUSE_DOOR_X * HOUSE_SCALE, y: CAMP_HOUSE.base + 14 },
+  board: { x: -360, y: 70 },
+  book: { x: 470, y: -400 },
+  bill: { x: 640, y: 120 }, billK: 1,                            // Bill e carroça no tamanho do jogo
+  field: { x0: 570, x1: 840, y0: -560, y1: -420 },
+  scare: [[650, -480], [760, -465]],
+  spawn: { billy: { x: 80, y: -78 }, ricky: { x: -160, y: 84 }, tony: { x: 160, y: 84 } },   // na frente do tronco de cada um
+  bounds: { x0: -920, x1: 920, y0: -600, y1: 530 },
+};
+const HUB_BILL = [
+  'bem-vindo à jacarélandia, garoto! aqui ninguém te morde... por enquanto hehehe',
+  'quando estiver pronto pros vizinhos, é só entrar em casa',
+  'a cada 5 waves eu passo lá com o carrinho. junte dentes, garoto!',
+  'aquele livro lá em cima anota cada bicho que você encontra no pântano',
+  'o quadro de missões anda vazio... o pântano está quieto demais hehehe',
+  'dente de jacaré é a única moeda que o velho bill aceita hehehe',
+];
+const hub = { x: 0, y: 0, near: null, line: 0, hint: 0, board: false, boardT: 0, water: 0, wadeT: 0, fx: [] };
+// sprites/jogador/maos.gif: mãozinhas 4x4 (Ricky, Frank, Tony), balançam enquanto anda
+const HUB_HANDS = img('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAECAYAAAC6Jt6KAAAARUlEQVR4nGNkgID/UBoEGPHxmUCc6LyHDMmz4WL/jWd4M0Qd9Yfz5ynLM1ywt4JrYODQlUMykIFBXZcFhW8kI02c9dj4AEB0EmvOp61CAAAAAElFTkSuQmCC');
+const HUB_HAND_I = { ricky: 0, billy: 1, tony: 2 };
+const HUB_PUDDLES = [{ x: -540, y: -70, rx: 74, ry: 28 }, { x: 430, y: 245, rx: 82, ry: 30 }, { x: -120, y: 335, rx: 62, ry: 24 },
+  { x: 660, y: -230, rx: 64, ry: 25 }, { x: -700, y: 380, rx: 70, ry: 27 }, { x: 110, y: -300, rx: 56, ry: 22 }, { x: -380, y: 230, rx: 52, ry: 20 }];   // poças rasas: dá para andar por dentro
+const hubWaterAt = (x, y) => HUB_PUDDLES.some(P => Math.hypot((x - P.x) / P.rx, (y - P.y) / P.ry) < 0.9) ? 1 : 0;
 function campRnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function buildCampScene() {
   const R = campRnd(4242);
@@ -16469,17 +16503,294 @@ function buildCampScene() {
     }
     const dirt = ['#5b4a2f', '#6b5839', '#4e3f27', '#7a6542'];   // terra batida em volta da fogueira (pontilhada)
     for (let y = -40; y <= 40; y++) for (let x = -80; x <= 80; x++) { const d = Math.hypot(x / 72, y / 34); if (d < 1 && R() < 1.15 - d) { g.fillStyle = dirt[Math.floor(R() * dirt.length)]; g.fillRect(Math.round(fx + x), Math.round(fy - 6 + y), 1, 1); } }
+    const gp = (x, y) => [Math.round(fx + x / SCALE), Math.round(fy + y / SCALE)];
+    const path = (ax, ay, bx, by, w) => {                        // trilhas de terra até cada ponto
+      const n = Math.ceil(Math.hypot(bx - ax, by - ay) / SCALE);
+      for (let i = 0; i <= n; i++) { const [px, py] = gp(ax + (bx - ax) * i / n, ay + (by - ay) * i / n);
+        for (let k = 0; k < w * 1.6; k++) { const ox = Math.round((R() - 0.5) * w * 2), oy = Math.round((R() - 0.5) * w); if (R() < 0.55) { g.fillStyle = dirt[Math.floor(R() * dirt.length)]; g.fillRect(px + ox, py + oy, 1, 1); } } }
+    };
+    path(-20, 10, HUB.door.x, HUB.door.y + 10, 5); path(-110, 40, HUB.board.x + 40, HUB.board.y + 12, 4); path(90, 40, HUB.bill.x - 200, HUB.bill.y + 10, 5);
+    path(70, -30, 390, -60, 4); path(390, -60, HUB.book.x, HUB.book.y + 12, 4);
+    { const F = HUB.field, [x0, y0] = gp(F.x0 + 8, F.y0 + 6), [x1, y1] = gp(F.x1 - 8, F.y1 - 4);   // chão batido do campo de treino
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const e = Math.min(x - x0, x1 - x, y - y0, y1 - y); if (R() < (e < 3 ? 0.2 : 0.45)) { g.fillStyle = dirt[Math.floor(R() * dirt.length)]; g.fillRect(x, y, 1, 1); } } }
+    for (const P of HUB_PUDDLES) {                               // poças rasas: lama na beira, água clara, brilhos
+      const [cx, cy] = gp(P.x, P.y), rx = P.rx / SCALE, ry = P.ry / SCALE, sd = P.x * 0.013 + P.y * 0.007;
+      const edge = a2 => 1 + 0.12 * Math.sin(a2 * 3 + sd) + 0.07 * Math.sin(a2 * 5 + sd * 2);
+      for (let y = -ry - 3; y <= ry + 3; y++) for (let x = -rx - 3; x <= rx + 3; x++) {
+        const d = Math.hypot(x / rx, y / ry) / edge(Math.atan2(y / ry, x / rx));
+        const col = d < 0.55 ? '#24525a' : d < 0.85 ? '#2f6560' : d < 1 ? '#3f7a6a' : d < 1.14 ? (R() < 0.6 ? '#3b3020' : '#4a3c26') : null;
+        if (col) { g.fillStyle = col; g.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1); }
+      }
+      g.fillStyle = '#6fa8a0'; g.fillRect(Math.round(cx - rx * 0.4), Math.round(cy - ry * 0.3), Math.max(2, Math.round(rx * 0.3)), 1); g.fillRect(Math.round(cx + rx * 0.15), Math.round(cy + ry * 0.2), Math.max(1, Math.round(rx * 0.18)), 1);
+    }
     const im = new Image(); im.src = c.toDataURL(); camp.ground = im;   // <img>: desenha rápido
   }
   if (!camp.trees.length) {
     const T = (x, y) => camp.trees.push({ x, baseY: y, v: 1 + Math.floor(R() * 3), sc: 3, dead: false, phase: R() * 6.28, sway: 0, vel: 0, flip: R() < 0.5 });
-    for (const [x, y] of [[-455, -250], [-480, -125], [-445, 5], [-490, 130], [-430, 250], [-580, -40], [-600, 200],   // esquerda
-      [455, -255], [480, -120], [440, 10], [495, 140], [600, -60], [610, 230], [375, -285], [-560, -300], [570, -310]]) T(x + (R() - 0.5) * 30, y + (R() - 0.5) * 20);
-    for (let i = 0; i < 70; i++) { const x = (R() - 0.5) * 1500, y = -300 + R() * 600;
-      if (Math.hypot(x / 260, (y + 20) / 150) < 1 || Math.hypot((x - CAMP_POND.x) / 130, (y - CAMP_POND.y) / 80) < 1 || (x > -350 && x < 0 && y < -80)) continue;
+    for (const [x, y] of [[-880, -470], [-700, -480], [-520, -460], [-120, -500], [130, -460], [360, -530], [900, -560],   // fundo
+      [-890, -280], [-900, -100], [-890, 80], [-900, 260], [-880, 440],                                    // esquerda
+      [890, -280], [900, -110], [880, 300], [890, 470],                                                    // direita
+      [-760, 500], [-540, 510], [-300, 490], [-60, 520], [180, 500], [420, 510], [660, 500],              // frente
+      [-560, -250], [-260, 340], [330, 330], [780, -40]]) T(x + (R() - 0.5) * 30, y + (R() - 0.5) * 20);
+    for (let i = 0; i < 170; i++) { const x = (R() - 0.5) * 1800, y = -560 + R() * 1080;
+      if (!campFree(x, y)) continue;
       camp.tufts.push({ x, y, big: R() < 0.35, im: null, flip: R() < 0.5, phase: R() * 6.28, bend: 0, vel: 0, touched: false }); }
-    for (let i = 0; i < 18; i++) camp.flies.push({ x: (R() - 0.5) * 1300, y: -280 + R() * 520, ph: R() * 6.28, sp: 0.4 + R() * 0.6, bl: 0.8 + R() * 1.4 });
+    for (let i = 0; i < 34; i++) camp.flies.push({ x: (R() - 0.5) * 1800, y: -520 + R() * 1000, ph: R() * 6.28, sp: 0.4 + R() * 0.6, bl: 0.8 + R() * 1.4 });
+    hubSolids();
   }
+}
+// ---- Jacarélandia andável ----
+function campFree(x, y) {                                      // lugar livre para enfeite (tufo) no chão
+  const F = HUB.field, H = CAMP_HOUSE, hw = HOUSE_W * HOUSE_SCALE / 2;
+  return !(Math.hypot(x / 260, (y + 20) / 150) < 1 || Math.hypot((x - CAMP_POND.x) / 130, (y - CAMP_POND.y) / 80) < 1
+    || (x > H.x - hw - 20 && x < H.x + hw + 20 && y > H.base - 150 && y < H.base + 20)
+    || (x > F.x0 - 30 && x < F.x1 + 30 && y > F.y0 - 30 && y < F.y1 + 20) || (x > HUB.bill.x - 240 && x < HUB.bill.x + 60 && y > HUB.bill.y - 50 && y < HUB.bill.y + 30)
+    || Math.hypot(x - HUB.book.x, y - HUB.book.y) < 80 || Math.hypot(x - HUB.board.x, y - HUB.board.y) < 80 || HUB_PUDDLES.some(P => Math.hypot((x - P.x) / (P.rx + 30), (y - P.y) / (P.ry + 20)) < 1));
+}
+const hubCart = () => { const c = cartPos(); return { x: bill.x + (c.x - bill.x) * HUB.billK, y: bill.y }; };   // carroça na escala menor
+function hubSolids() {                                         // onde o jacaré não passa (pés)
+  const S = camp.solid = [{ x: 0, y: -4, r: 44 }], F = HUB.field, H = CAMP_HOUSE, hw = HOUSE_W * HOUSE_SCALE / 2, K = HUB.billK;
+  for (const C of CHARS) { const q = campSeat(C.id); S.push({ x: q.x, y: q.y - 22, r: 40 }); }
+  S.push({ x0: H.x - hw, x1: H.x + hw, y0: H.base - 130, y1: H.base - 2 });
+  S.push({ x: CAMP_POND.x, y: CAMP_POND.y, rx: 118, ry: 50 });
+  for (const t of camp.trees) S.push({ x: t.x, y: t.baseY - 8, r: 24 });
+  S.push({ x0: HUB.book.x - 48, x1: HUB.book.x + 48, y0: HUB.book.y - 34, y1: HUB.book.y - 2 });
+  S.push({ x: HUB.board.x - 46, y: HUB.board.y - 6, r: 10 }, { x: HUB.board.x + 46, y: HUB.board.y - 6, r: 10 });
+  for (const [x, y] of HUB.scare) S.push({ x, y: y - 4, r: 18 });
+  const t = 7;
+  S.push({ x0: F.x0, x1: F.x1, y0: F.y0 - t, y1: F.y0 + t }, { x0: F.x0, x1: F.x1, y0: F.y1 - t, y1: F.y1 + t }, { x0: F.x0 - t, x1: F.x0 + t, y0: F.y0, y1: F.y1 }, { x0: F.x1 - t, x1: F.x1 + t, y0: F.y0, y1: F.y1 });
+  const cw = CART.w * CART.sc * K, cx = HUB.bill.x - (BILL.w * BILL.sc / 2 + CART.gap * CART.sc + CART.w * CART.sc / 2) * K;   // carroça (à esquerda do Bill) e o Bill
+  S.push({ x0: cx - cw / 2 - 20, x1: cx + cw / 2, y0: HUB.bill.y - 26, y1: HUB.bill.y + 3 }, { x: HUB.bill.x, y: HUB.bill.y - 6, r: 22 });
+}
+const hubClamp = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
+function hubCam(dt, snap) {
+  const z = campZ(), hw = canvas.width / 2 / z;
+  const tx = load.walk ? hubClamp(hub.x, camp.gx + hw, -camp.gx - hw) : campSeat(load.sel).x * 0.15;
+  const ty = load.walk ? hubClamp(hub.y - 40, camp.gy + canvas.height * 0.55 / z, 560 - canvas.height * 0.45 / z) : 0;
+  const k = snap ? 1 : Math.min(1, dt * (load.walk ? 6 : 4));
+  load.cam += (tx - load.cam) * k; load.camY = (load.camY || 0) + (ty - (load.camY || 0)) * k;
+}
+function hubEnter() {                                          // o escolhido levanta do tronco e sai andando
+  const C = CHAR_BY[load.sel], sp = HUB.spawn[C.id] || { x: 0, y: 90 };
+  run.char = C.id; load.walk = true; hub.x = sp.x; hub.y = sp.y; hub.hint = 0; hub.near = null; hub.board = false; hub.water = 0; hub.fx.length = 0;
+  Object.assign(player, { facing: sp.x < 0 ? -1 : 1, aim: Math.PI / 2, moveX: 0, walkFrame: 'stand', bob: 1, walking: false, idleT: 0 });
+  Object.assign(bill, { active: true, state: 'idle', x: HUB.bill.x, y: HUB.bill.y, dir: -1, walk: 0, talk: null, laugh: 0, firstMeet: false });
+  mouse.pressed = false; sfx.upgrade();
+}
+function hubLeave() {
+  player.running = false; if (menuTr.phase || load.go > 0) return; load.walk = false; hub.board = false; bill.active = false; bill.talk = null; load.sw = 0; sfx.select(); }   // ESC: volta a escolher o jacaré
+function hubCollide() {
+  const R = 16, B = HUB.bounds;
+  for (let it = 0; it < 2; it++) for (const o of camp.solid || []) {
+    if (o.r) { const dx = hub.x - o.x, dy = hub.y - o.y, d = Math.hypot(dx, dy), m = o.r + R; if (d < m) { if (d < 0.01) hub.y = o.y + m; else { hub.x = o.x + dx / d * m; hub.y = o.y + dy / d * m; } } }
+    else if (o.rx) { const ex = o.rx + R, ey = o.ry + R, dx = (hub.x - o.x) / ex, dy = (hub.y - o.y) / ey, d = Math.hypot(dx, dy); if (d < 1) { if (d < 0.01) hub.y = o.y + ey; else { hub.x = o.x + dx / d * ex; hub.y = o.y + dy / d * ey; } } }
+    else { const x0 = o.x0 - R, x1 = o.x1 + R, y0 = o.y0 - R * 0.6, y1 = o.y1 + R * 0.6;
+      if (hub.x > x0 && hub.x < x1 && hub.y > y0 && hub.y < y1) { const p = [hub.x - x0, x1 - hub.x, hub.y - y0, y1 - hub.y], m = Math.min(...p);
+        if (m === p[0]) hub.x = x0; else if (m === p[1]) hub.x = x1; else if (m === p[2]) hub.y = y0; else hub.y = y1; } }
+  }
+  hub.x = Math.max(B.x0, Math.min(B.x1, hub.x)); hub.y = Math.max(B.y0, Math.min(B.y1, hub.y));
+}
+function hubNear() {                                           // o ponto de interesse mais perto (ou nenhum)
+  const c = hubCart(), d = (x, y) => Math.hypot(hub.x - x, hub.y - y);
+  const o = [['door', d(HUB.door.x, HUB.door.y), 90], ['book', d(HUB.book.x, HUB.book.y), 110], ['board', d(HUB.board.x, HUB.board.y), 105],
+    ['bill', Math.min(d(bill.x, bill.y), d(c.x, c.y)), 120]].filter(q => q[1] < q[2]).sort((a, b) => a[1] - b[1]);
+  return o.length ? o[0][0] : null;
+}
+function hubInteract() {
+  const n = hub.near; if (!n || load.go > 0 || menuTr.phase || jp.open || hub.board) return;
+  if (n === 'door') { load.go = 0.001; sfx.upgrade(); }       // entra em casa: começa a partida
+  else if (n === 'book') openJpedia();
+  else if (n === 'board') { hub.board = true; hub.boardT = 0; mouse.pressed = false; sfx.select(); }
+  else if (n === 'bill') { const tk = bill.talk; if (tk && tk.shown < tk.text.length) tk.shown = tk.text.length; else billSay(HUB_BILL[hub.line++ % HUB_BILL.length], 6); }
+}
+function hubBoardClose() { hub.board = false; mouse.pressed = false; sfx.select(); }
+function updateHub(dt) {
+  hub.hint += dt; updateBill(dt);
+  if (jp.open) { updateJpedia(dt); updateWalk(dt, false, 0, 0, 0); return; }
+  if (hub.board) {                                             // quadro de missões aberto: clique fecha
+    hub.boardT += dt; updateWalk(dt, false, 0, 0, 0);
+    if (mouse.pressed && hub.boardT > 0.2) hubBoardClose();
+    return;
+  }
+  let dx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+  let dy = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
+  if (menuTr.phase || load.go > 0) dx = dy = 0;
+  const len = Math.hypot(dx, dy); if (len) { dx /= len; dy /= len; }
+  player.running = keys.has('shift') && len > 0;               // mesma velocidade do jogo (sem gastar fôlego na cidade)
+  const spd = SPEED * (player.running ? RUN.mul : 1) * WATER.slow[hub.water], x0 = hub.x, y0 = hub.y;
+  hub.x += dx * spd * dt; hub.y += dy * spd * dt; hubCollide();
+  if (player.running && (hub.dustT = (hub.dustT || 0) - dt) <= 0 && !hub.water) {   // poeirinha nos pés, igual no jogo
+    hub.dustT = RUN.dustEvery;
+    hub.fx.push({ dust: true, x: hub.x - dx * 18 + rand(-8, 8), y: hub.y - 4 + rand(-3, 3), vx: -dx * rand(30, 70) + rand(-20, 20), vy: rand(-25, -5), t: 0, life: rand(0.3, 0.45), sz: rand(4, 7) });
+  }
+  const mw = campS2W(mouse.x, mouse.y), hy0 = hub.y - player.h / 2 + GUN_HAND.y * SCALE;   // mira: o jacaré olha para o mouse
+  player.aim = Math.atan2(mw.y - hy0, mw.x - hub.x);
+  player.facing = Math.cos(player.aim) < 0 ? -1 : 1;
+  updateWalk(dt, len > 0, Math.hypot(hub.x - x0, hub.y - y0), dx, dy);
+  hubWater(dt);
+  const was = hub.near; hub.near = hubNear(); if (hub.near && hub.near !== was) sfx.hover();
+  if (bill.talk && Math.hypot(hub.x - bill.x, hub.y - bill.y) > 520) bill.talk = null;   // foi embora: o Bill para de falar
+  if (mouse.pressed && hub.near) hubInteract();
+}
+function hubSplash(x, y, n, big) {
+  hub.fx.push({ ring: true, x, y, t: 0, life: big ? 0.7 : 0.5, r: big ? 30 : 18 });
+  for (let i = 0; i < n; i++) hub.fx.push({ x: x + rand(-14, 14), y: y - 4, vx: rand(-90, 90), vy: rand(-170, -60), t: 0, life: rand(0.25, 0.45), c: Math.random() < 0.5 ? '#d6f4f2' : '#8fd0d0' });
+}
+function hubWater(dt) {                                        // pisou na poça: espirra, faz ondinha e afunda um pouco (igual no jogo)
+  const w = hubWaterAt(hub.x, hub.y - 6);
+  if (w && !hub.water) { sfx.splash(); hubSplash(hub.x, hub.y, 8, true); }
+  hub.water = w;
+  if (w && player.walking && (hub.wadeT -= dt) <= 0) { hub.wadeT = WATER.splashEvery * (keys.has('shift') ? 0.6 : 1); hubSplash(hub.x, hub.y - WATER.sink[w], 3, false); sfx.wade(); }
+  for (let i = hub.fx.length - 1; i >= 0; i--) { const f = hub.fx[i]; f.t += dt; if (f.dust) { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= Math.exp(-3 * dt); f.vy *= Math.exp(-3 * dt); } else if (!f.ring) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 500 * dt; f.vx *= Math.exp(-2 * dt); } if (f.t > f.life) hub.fx.splice(i, 1); }
+}
+function drawHubFx() {
+  for (const f of hub.fx) { const k = f.t / f.life;
+    if (f.dust) { const sz = f.sz + 14 * k; ctx.globalAlpha = (1 - k) * 0.5; ctx.fillStyle = '#b9a37e'; ctx.beginPath(); ctx.arc(f.x, f.y, sz / 2, 0, Math.PI * 2); ctx.fill(); }
+    else if (f.ring) { const rr = f.r * (0.3 + k); ctx.globalAlpha = (1 - k) * 0.8; ctx.strokeStyle = '#d6f4f2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(f.x, f.y, rr, rr * 0.35, 0, 0, Math.PI * 2); ctx.stroke(); }
+    else { ctx.globalAlpha = 1 - k; ctx.fillStyle = f.c; ctx.fillRect(Math.round(f.x), Math.round(f.y), 4, 4); } }
+  ctx.globalAlpha = 1;
+}
+function hubKey(k, e) {                                        // teclas na Jacarélandia (escolha e andando)
+  if (k === 'tab') e.preventDefault();
+  if (jp.open) { if (k !== 'tab') jpKey(k); return true; }
+  if (hub.board) { if (['escape', 'e', 'enter', ' '].includes(k) && !e.repeat) hubBoardClose(); return true; }
+  if (k === 'escape' || k === 'tab') { if (!e.repeat) { if (load.walk) hubLeave(); else campBack(); } return true; }
+  if (load.walk) { if (['e', 'enter', ' '].includes(k) && !e.repeat) hubInteract(); if (k === ' ') e.preventDefault(); return true; }
+  return false;
+}
+function hubFence() {
+  if (camp.fence) return camp.fence;
+  const F = HUB.field, segs = [];
+  const line = (ax, ay, bx, by) => { const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 55));
+    for (let i = 0; i < n; i++) segs.push({ ax: ax + (bx - ax) * i / n, ay: ay + (by - ay) * i / n, bx: ax + (bx - ax) * (i + 1) / n, by: ay + (by - ay) * (i + 1) / n, end: i === n - 1 }); };
+  line(F.x0, F.y0, F.x1, F.y0); line(F.x0, F.y1, F.x1, F.y1); line(F.x0, F.y0, F.x0, F.y1); line(F.x1, F.y0, F.x1, F.y1);
+  return camp.fence = segs;
+}
+function drawFenceSeg(s) {                                     // cerca baixinha do campo de treino (só enfeite)
+  const r = Math.round;
+  const post = (x, y) => { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(r(x - 7), r(y - 2), 14, 5);
+    ctx.fillStyle = '#2e1c10'; ctx.fillRect(r(x - 4), r(y - 32), 8, 32); ctx.fillStyle = '#5a3a20'; ctx.fillRect(r(x - 4), r(y - 32), 8, 4); };
+  ctx.lineCap = 'butt';
+  for (const h of [22, 11]) { ctx.strokeStyle = '#3e2614'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(s.ax, s.ay - h); ctx.lineTo(s.bx, s.by - h); ctx.stroke(); }
+  post(s.ax, s.ay); if (s.end) post(s.bx, s.by);
+}
+function drawHubScare(x, y, i) {
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y, 26, 6, 0, 0, Math.PI * 2); ctx.fill();
+  if (!SCARE_IMG.complete) return;
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(Math.sin(clock * 1.4 + i * 2) * 0.03); ctx.drawImage(SCARE_IMG, -40, -100, 80, 100); ctx.restore();
+}
+function drawHubSpr(cell, x, y, on) {                          // estante do livro (0) ou quadro (1); perto: o quadro com contorno branco
+  const im = HUB_SPR[on ? 1 : 0]; if (!im.complete || !im.width) return;
+  const k = SCALE;
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y - 2, 13 * k, 3 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(im, cell * 32, 0, 32, 32, Math.round(x - 16 * k), Math.round(y - 31 * k), 32 * k, 32 * k);
+}
+const hubLantern = () => { const c = hubCart(); return { x: c.x - CART.w * CART.sc * HUB.billK / 2 - 18, y: bill.y + 6 }; };
+function drawHubLantern(x, y) {
+  const r = Math.round, lx = x + 12, ly = y - 92, f = Math.sin(clock * 9) > 0.7 ? 1 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(r(x - 7), r(y - 2), 14, 5);
+  ctx.fillStyle = '#2e1c10'; ctx.fillRect(r(x - 2), r(y - 100), 5, 100); ctx.fillRect(r(x - 2), r(y - 100), 18, 4);
+  ctx.fillStyle = '#151515'; ctx.fillRect(r(lx - 6), r(ly), 13, 18); ctx.fillStyle = f ? '#ffe08a' : '#ffd166'; ctx.fillRect(r(lx - 4), r(ly + 3), 9, 12); ctx.fillStyle = '#fff3c4'; ctx.fillRect(r(lx - 1), r(ly + 6), 3, 6);
+}
+function drawHubBill() {                                       // Bill e carroça encolhidos em volta dos pés dele
+  const K = HUB.billK;
+  ctx.save(); ctx.translate(bill.x, bill.y); ctx.scale(K, K); ctx.translate(-bill.x, -bill.y); drawBill(); ctx.restore();
+}
+function drawHubHand(x, y, dim) {
+  const i = HUB_HAND_I[run.char] ?? 1, im = dim ? campDim(HUB_HANDS) : HUB_HANDS; if (!im || !im.complete || !im.width) return;
+  ctx.drawImage(im, i * 4, 0, 4, 4, Math.round(x - 2 * SCALE), Math.round(y - 2 * SCALE), 4 * SCALE, 4 * SCALE);
+}
+function drawHubPlayer() {                                     // o jogador de verdade (sprite do jogo), nos px do cenário, com as mãozinhas
+  const sx = player.x, sy = player.y, io = intro.on, rl = player.reloading;
+  player.x = hub.x; player.y = hub.y - player.h / 2; intro.on = false; player.reloading = false;   // a abertura em espera deixava o jacaré sempre de lado
+  try {
+    const view = playerView(), f = player.facing === 1 ? 1 : -1, ph = player.walking ? player.walkDist / WALK.stepLen * Math.PI : 0;
+    const sw = player.walking ? Math.sin(ph) : 0, idle = player.walking ? 0 : Math.sin(clock * 2.4) * 1.5;
+    const G = GUN_HAND_CHAR[run.char] || { x: 0, y: 0 }, by = (player.bob ?? 1) * SCALE;
+    const cx = hub.x + G.x * SCALE * f, hy = hub.y - player.h / 2 + (GUN_HAND.y + G.y + 0.5) * SCALE + by + idle;   // na altura das mãos do jogo
+    const k = SCALE;
+    let back = [], front = [];
+    if (view === 'side') { back = [[cx - f * 2 * k - sw * 3 * k * f, hy - k + Math.abs(sw) * k]]; front = [[cx + f * 3 * k + sw * 3 * k * f, hy + Math.abs(sw) * -k]]; }
+    else if (view === 'down') front = [[cx - 6.5 * k, hy + sw * 1.5 * k], [cx + 6.5 * k, hy - sw * 1.5 * k]];
+    else front = [[cx - 6.5 * k, hy - k - sw * 1.5 * k], [cx + 6.5 * k, hy - k + sw * 1.5 * k]];
+    const body = () => { for (const [x, y] of back) drawHubHand(x, y, view === 'side'); drawPlayer(); for (const [x, y] of front) drawHubHand(x, y, false); };
+    if (hub.water) inWaterClip(hub.water, hub.x, hub.y, body); else body();
+  } finally { player.x = sx; player.y = sy; intro.on = io; player.reloading = rl; }
+}
+function drawHouseOutline() {                                  // perto da porta: contorno branco na cabana
+  if (!load.walk || hub.near !== 'door') return;
+  const hd = HOUSE_DAY[CAMP_HOUSE.v], w = HOUSE_W * HOUSE_SCALE, h = HOUSE_H * HOUSE_SCALE, x = Math.round(CAMP_HOUSE.x - w / 2), y = Math.round(CAMP_HOUSE.base - h);
+  const wh = bakeOf(hd, '#ffffff'); if (!wh || !wh.width) return;
+  for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) ctx.drawImage(wh, x + dx, y + dy, w, h);
+}
+function hubObjs(objs) {
+  objs.push({ y: HUB.book.y, draw: () => drawHubSpr(0, HUB.book.x, HUB.book.y, load.walk && hub.near === 'book') });
+  objs.push({ y: HUB.board.y, draw: () => drawHubSpr(1, HUB.board.x, HUB.board.y, load.walk && hub.near === 'board') });
+  for (const sg of hubFence()) objs.push({ y: Math.max(sg.ay, sg.by), draw: () => drawFenceSeg(sg) });
+  HUB.scare.forEach(([x, y], i) => objs.push({ y, draw: () => drawHubScare(x, y, i) }));
+  if (bill.active) { objs.push({ y: bill.y, draw: drawHubBill }); const L = hubLantern(); objs.push({ y: L.y, draw: () => drawHubLantern(L.x, L.y) }); }
+  if (load.walk) objs.push({ y: hub.y, draw: drawHubPlayer });
+  if (hub.fx.length) objs.push({ y: 9999, draw: drawHubFx });
+}
+function hubLights(z) {                                        // luzes somadas por cima do escuro (lampião do Bill, a estante do livro)
+  const glow = (wx, wy, R, a, col) => { const q = campW2S(wx, wy), r = R * z, g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+    g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.fillRect(q.x - r, q.y - r, r * 2, r * 2); };
+  if (bill.active) { const L = hubLantern(); glow(L.x + 12, L.y - 84, 220, 0.22, '255,200,110'); }
+  glow(HUB.book.x, HUB.book.y - 60, 170, 0.12, '255,200,130');
+  if (load.walk) glow(hub.x, hub.y - 50, 170, 0.13, '255,230,180');   // o jacaré sempre um pouco iluminado
+}
+function drawHubBoard() {                                      // quadro de missões: madeira rústica com um bilhete pregado
+  const W = canvas.width, H = canvas.height, u = campU(), t = Math.min(1, hub.boardT / 0.22), e = 1 - Math.pow(1 - t, 3), r = Math.round;
+  ctx.fillStyle = `rgba(0,0,0,${0.62 * e})`; ctx.fillRect(0, 0, W, H);
+  const bw = r(Math.min(W * 0.62, 760 * u)), bh = r(Math.min(H * 0.66, 470 * u)), cx = W / 2, cy = H / 2 + (1 - e) * 40 * u;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.012); ctx.scale(0.92 + 0.08 * e, 0.92 + 0.08 * e); ctx.globalAlpha = e;
+  const x = -bw / 2, y = -bh / 2, p = r(14 * u);
+  ctx.fillStyle = '#2e1c10'; ctx.fillRect(r(x + bw * 0.1), r(y + bh - 4), r(18 * u), r(60 * u)); ctx.fillRect(r(x + bw * 0.9 - 18 * u), r(y + bh - 4), r(18 * u), r(60 * u));   // pés
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(r(x + 10 * u), r(y + 12 * u), bw, bh);
+  ctx.fillStyle = '#1a0f08'; ctx.fillRect(r(x), r(y), bw, bh);                                       // moldura
+  ctx.fillStyle = '#5a3a20'; ctx.fillRect(r(x + 4 * u), r(y + 4 * u), r(bw - 8 * u), r(bh - 8 * u));
+  const ix = x + p, iy = y + p, iw = bw - p * 2, ih = bh - p * 2, n = 6, ph = ih / n;                 // tábuas
+  for (let i = 0; i < n; i++) { ctx.fillStyle = i % 2 ? '#7a5434' : '#835b38'; ctx.fillRect(r(ix), r(iy + i * ph), r(iw), Math.ceil(ph));
+    ctx.fillStyle = '#4a2e1a'; ctx.fillRect(r(ix), r(iy + (i + 1) * ph - 2 * u), r(iw), r(2 * u));
+    ctx.fillStyle = 'rgba(255,230,180,.07)'; ctx.fillRect(r(ix + ((i * 97) % 300) * u * 0.3), r(iy + i * ph + ph * 0.4), r(iw * 0.35), r(2 * u)); }
+  for (const [ax, ay] of [[x + 9 * u, y + 9 * u], [x + bw - 13 * u, y + 9 * u], [x + 9 * u, y + bh - 13 * u], [x + bw - 13 * u, y + bh - 13 * u]]) { ctx.fillStyle = '#9aa0a6'; ctx.fillRect(r(ax), r(ay), r(5 * u), r(5 * u)); }   // pregos da moldura
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';                                              // título entalhado
+  ctx.font = `bold ${r(40 * u)}px monospace`; ctx.fillStyle = '#2a1608'; ctx.fillText('MISSÕES', 2 * u, y + p + 36 * u + 3 * u); ctx.fillStyle = '#e9c46a'; ctx.fillText('MISSÕES', 0, y + p + 36 * u);
+  const nw = r(Math.min(iw * 0.62, 400 * u)), nh = r(Math.min(ih * 0.5, 190 * u)), nx = r(-nw / 2), ny = r(y + p + 80 * u);   // bilhete
+  ctx.save(); ctx.translate(0, ny + nh / 2); ctx.rotate(0.025);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(nx + r(6 * u), r(-nh / 2 + 7 * u), nw, nh);
+  ctx.fillStyle = '#fde8bd'; ctx.fillRect(nx, r(-nh / 2), nw, nh); ctx.fillStyle = '#e8cf9a'; ctx.fillRect(nx, r(nh / 2 - 8 * u), nw, r(8 * u)); ctx.fillRect(r(nx + nw - 10 * u), r(-nh / 2), r(10 * u), nh);
+  ctx.fillStyle = '#8b2a1e'; ctx.fillRect(r(-5 * u), r(-nh / 2 - 3 * u), r(10 * u), r(10 * u)); ctx.fillStyle = '#c94a32'; ctx.fillRect(r(-3 * u), r(-nh / 2 - 1 * u), r(4 * u), r(4 * u));   // tachinha
+  ctx.fillStyle = '#3a2414'; ctx.font = `bold ${r(19 * u)}px monospace`; ctx.fillText('nenhuma missão', 0, r(-18 * u)); ctx.fillText('no momento', 0, r(6 * u));
+  ctx.fillStyle = '#8a6a48'; ctx.font = `${r(13 * u)}px monospace`; ctx.fillText('volte mais tarde', 0, r(40 * u));
+  ctx.restore();
+  ctx.fillStyle = 'rgba(233,223,192,.7)'; ctx.font = `bold ${r(12 * u)}px monospace`; ctx.fillText('ESC ou clique para fechar', 0, y + bh - p - 16 * u);
+  ctx.restore(); ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
+}
+function drawHubUI() {                                         // Jacarélandia andando: fala do Bill, aviso da casa e dica de controles
+  const W = canvas.width, H = canvas.height, u = campU();
+  ctx.textBaseline = 'alphabetic';
+  { const q = campW2S(HUB.door.x, HUB.door.y + 38);           // aviso sutil embaixo da porta
+    ctx.globalAlpha = hub.near === 'door' ? 0.85 : 0.45; ctx.font = `${Math.round(13 * u)}px monospace`; ctx.textAlign = 'center';
+    ctx.lineWidth = Math.max(3, 4 * u); ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText('entre em casa para começar', q.x, q.y); ctx.fillStyle = '#e9dfc0'; ctx.fillText('entre em casa para começar', q.x, q.y); ctx.globalAlpha = 1; }
+  const tk = bill.talk;                                          // balão do Bill
+  if (tk && tk.shown > 0) {
+    const q = campW2S(bill.x, bill.y - (BILL.h + 1) * BILL.sc * HUB.billK - 6), fz = Math.round(16 * u), lh = Math.round(21 * u), pad = Math.round(12 * u);
+    ctx.font = `bold ${fz}px monospace`;
+    const lines = wrapLines(tk.text, Math.min(380 * u, W - 60)), bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2, bh = lines.length * lh + pad * 2 - 4;
+    const bx = Math.round(Math.max(10, Math.min(W - bw - 10, q.x - bw / 2))), by = Math.round(Math.max(10, q.y - bh - 16 * u)), tx = Math.max(bx + 16, Math.min(bx + bw - 16, q.x));
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(bx + 4, by + 5, bw, bh);
+    ctx.fillStyle = '#fff6e0'; ctx.fillRect(bx, by, bw, bh); ctx.beginPath(); ctx.moveTo(tx - 9 * u, by + bh - 1); ctx.lineTo(tx + 9 * u, by + bh - 1); ctx.lineTo(tx, by + bh + 13 * u); ctx.fill();
+    ctx.fillStyle = '#2a1a10'; ctx.textAlign = 'left'; let left = Math.floor(tk.shown);
+    lines.forEach((l, i) => { ctx.fillText(l.slice(0, Math.max(0, left)), bx + pad, by + pad + fz * 0.85 + i * lh); left -= l.length + 1; });
+  }
+  if (hub.near && !hub.board && !jp.open && load.go <= 0 && !(hub.near === 'bill' && bill.talk)) {   // "E" sutil em cima do ponto
+    const A = { door: [HUB.door.x, CAMP_HOUSE.base - 112], book: [HUB.book.x, HUB.book.y - 138], board: [HUB.board.x, HUB.board.y - 138], bill: [bill.x, bill.y - (BILL.h + 1) * BILL.sc * HUB.billK - 18] }[hub.near];
+    const q = campW2S(A[0], A[1]), kw = Math.round(22 * u), x = Math.round(q.x - kw / 2), y = Math.round(q.y - kw + Math.sin(clock * 4) * 2 * u);
+    ctx.globalAlpha = 0.85; ctx.fillStyle = 'rgba(5,6,5,.75)'; ctx.fillRect(x, y, kw, kw); ctx.strokeStyle = 'rgba(244,241,222,.7)'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 0.5, y + 0.5, kw - 1, kw - 1);
+    ctx.fillStyle = '#f4f1de'; ctx.font = `bold ${Math.round(14 * u)}px monospace`; ctx.textAlign = 'center'; ctx.fillText('E', x + kw / 2, y + kw / 2 + 5 * u); ctx.globalAlpha = 1;
+  }
+  if (hub.board) drawHubBoard();
 }
 // tronco onde cada um senta
 function campLog(x, y, w, h) {
@@ -16493,8 +16804,9 @@ function campLog(x, y, w, h) {
 // jacaré no tronco: sentado (quadro 1) ou em pé (quadro 2) quando está em foco
 function drawCampChar(id) {
   const s = campSeat(id), k = SCALE, on = id === load.sel, up = load.up[id] || 0, cell = CAMP_CELL[id] * 32;
-  const P0 = CAMP_POSE[up > 0.5 ? 1 : 0], P = on ? P0 : campDim(P0);
+  const P0 = CAMP_POSE[up > 0.5 ? 1 : 0], P = on || load.walk ? P0 : campDim(P0);
   campLog(s.x, s.y - 8 * k, 22 * k, 4 * k);
+  if (load.walk && on) return;                                  // saiu andando: o tronco fica vazio
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 11 * k, 2.5 * k, 0, 0, Math.PI * 2); ctx.fill();
   if (!P || !P.width) return;
   const hop = Math.sin(Math.min(1, up) * Math.PI) * 5 * (up > 0 && up < 1 ? 1 : 0), breathe = on && up >= 1 ? Math.round(0.5 + 0.5 * Math.sin(clock * 2.6)) : 0;
@@ -16506,19 +16818,22 @@ function drawCampWorld() {
   ctx.save(); ctx.setTransform(z, 0, 0, z, Math.round(o.x), Math.round(o.y)); ctx.imageSmoothingEnabled = false;
   if (camp.ground && camp.ground.width) ctx.drawImage(camp.ground, camp.gx, camp.gy, camp.ground.width * SCALE, camp.ground.height * SCALE);
   const objs = [];
-  for (const t of camp.tufts) objs.push({ y: t.y - 36, draw: () => drawTuft(t) });
-  for (const t of camp.trees) objs.push({ y: t.baseY - 36, draw: () => drawTree(t) });
+  const v0 = campS2W(0, 0), v1 = campS2W(W, H);                 // só o que aparece na tela
+  for (const t of camp.tufts) if (t.x > v0.x - 60 && t.x < v1.x + 60 && t.y > v0.y - 20 && t.y < v1.y + 80) objs.push({ y: t.y - 36, draw: () => drawTuft(t) });
+  for (const t of camp.trees) if (t.x > v0.x - 260 && t.x < v1.x + 260 && t.baseY > v0.y - 40 && t.baseY < v1.y + 520) objs.push({ y: t.baseY - 36, draw: () => drawTree(t) });
   objs.push({ y: CAMP_HOUSE.base - 36, draw: () => {
     const hd = HOUSE_DAY[CAMP_HOUSE.v], hn = HOUSE_NIGHT[CAMP_HOUSE.v], w = HOUSE_W * HOUSE_SCALE, h = HOUSE_H * HOUSE_SCALE, x = Math.round(CAMP_HOUSE.x - w / 2), y = Math.round(CAMP_HOUSE.base - h);
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 6, y + h - 6, w - 6, 12);
+    drawHouseOutline();
     if (hd && hd.complete) ctx.drawImage(hd, x, y, w, h); if (hn && hn.complete) ctx.drawImage(hn, x, y, w, h); } });
   objs.push({ y: -6, draw: () => drawBonfire({ x: 0, y: 0, ph: 0 }) });
   for (const C of CHARS) objs.push({ y: campSeat(C.id).y, draw: () => drawCampChar(C.id) });
+  hubObjs(objs);
   objs.sort((a, b) => a.y - b.y); for (const q of objs) q.draw();
   ctx.restore();
   // noite: escuro em volta, a fogueira e as janelas iluminam
   const F = campW2S(0, -24), fl = 1 + 0.04 * Math.sin(clock * 9) + 0.03 * Math.sin(clock * 23);
-  const g = ctx.createRadialGradient(F.x, F.y, 70 * z, F.x, F.y, 720 * z * fl);
+  const g = ctx.createRadialGradient(F.x, F.y, 70 * z, F.x, F.y, (load.walk ? 1150 : 720) * z * fl);
   g.addColorStop(0, 'rgba(5,9,26,0)'); g.addColorStop(0.25, 'rgba(5,9,26,.38)'); g.addColorStop(0.6, 'rgba(4,7,22,.74)'); g.addColorStop(1, 'rgba(2,4,14,.9)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -16528,6 +16843,7 @@ function drawCampWorld() {
   const hx = CAMP_HOUSE.x - HOUSE_W * HOUSE_SCALE / 2, hy = CAMP_HOUSE.base - HOUSE_H * HOUSE_SCALE;
   for (const [wx, wy] of HOUSE_WINDOWS) { const q = campW2S(hx + wx * HOUSE_SCALE, hy + wy * HOUSE_SCALE), r = 70 * z, gw = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
     gw.addColorStop(0, 'rgba(255,205,110,.22)'); gw.addColorStop(1, 'rgba(255,205,110,0)'); ctx.fillStyle = gw; ctx.fillRect(q.x - r, q.y - r, r * 2, r * 2); }
+  hubLights(z);
   for (const f of camp.flies) {                                  // vagalumes
     const a = Math.pow(Math.max(0, Math.sin(clock * f.bl + f.ph)), 3); if (a < 0.02) continue;
     const q = campW2S(f.x + Math.sin(clock * f.sp + f.ph) * 30, f.y + Math.cos(clock * f.sp * 0.8 + f.ph) * 16), r = 14 * z;
@@ -16537,7 +16853,7 @@ function drawCampWorld() {
   for (const p of load.sparks) { const a = 1 - p.age / p.life, q = campW2S(p.x, p.y), sz = Math.max(2, Math.round((2 + 2 * a) * z));   // fagulhas
     ctx.fillStyle = `rgba(255,${Math.round(150 + 70 * a)},60,${a})`; ctx.fillRect(Math.round(q.x), Math.round(q.y), sz, sz); }
   ctx.restore();
-  { const C = CHAR_BY[load.sel], s = campSeat(load.sel), q = campW2S(s.x, s.y - 33 * SCALE), u = campU(), ay = q.y + Math.sin(clock * 5) * 4 * u, a = 8 * u;   // setinha em cima de quem está em foco
+  if (!load.walk) { const C = CHAR_BY[load.sel], s = campSeat(load.sel), q = campW2S(s.x, s.y - 33 * SCALE), u = campU(), ay = q.y + Math.sin(clock * 5) * 4 * u, a = 8 * u;   // setinha em cima de quem está em foco
     ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(q.x - a + 2, ay + 2); ctx.lineTo(q.x + a + 2, ay + 2); ctx.lineTo(q.x + 2, ay + a + 2); ctx.fill();
     ctx.fillStyle = C.col; ctx.beginPath(); ctx.moveTo(q.x - a, ay); ctx.lineTo(q.x + a, ay); ctx.lineTo(q.x, ay + a); ctx.fill(); }
 }
@@ -16603,7 +16919,7 @@ function drawCampUI(L) {
   { const B = L.start, on = hov === B;                          // começar
     ctx.fillStyle = on ? '#e9c46a' : 'rgba(20,16,12,.95)'; ctx.fillRect(B.x, B.y, B.w, B.h);
     ctx.strokeStyle = '#e9c46a'; ctx.lineWidth = 2; ctx.strokeRect(B.x + 1, B.y + 1, B.w - 2, B.h - 2);
-    ctx.textAlign = 'center'; ctx.font = `bold ${Math.round(18 * u)}px monospace`; ctx.fillStyle = on ? '#000' : '#f4f1de'; ctx.fillText('COMEÇAR', B.x + B.w / 2, B.y + B.h / 2 + 6 * u);
+    ctx.textAlign = 'center'; ctx.font = `bold ${Math.round(18 * u)}px monospace`; ctx.fillStyle = on ? '#000' : '#f4f1de'; ctx.fillText('ESCOLHER', B.x + B.w / 2, B.y + B.h / 2 + 6 * u);
     ctx.font = `${Math.round(10 * u)}px monospace`; ctx.fillStyle = '#6f7a6a'; ctx.fillText('ENTER', B.x + B.w / 2, B.y + B.h + 13 * u); }
   ctx.textAlign = 'left'; ctx.font = `${Math.round(11 * u)}px monospace`; ctx.fillStyle = '#5d665a';
   ctx.fillText('ESC  voltar', Math.round(24 * u), L.banners[0].y + L.banners[0].h / 2 + 4 * u);
@@ -16613,9 +16929,11 @@ function drawLoadout() {
     const f = 1 - (clock - load.fadeT0) / 0.6; if (f > 0) { ctx.fillStyle = `rgba(0,0,0,${f})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     return;
   }
+  if (jp.shot) return;                                          // foto da Jacarepédia: só o mundo
   const L = campLayout();
   ctx.save(); ctx.imageSmoothingEnabled = false;
-  drawCampUI(L);
+  if (load.walk) drawHubUI(); else drawCampUI(L);
+  if (jp.open) { ctx.restore(); drawJpedia(); ctx.save(); }
   if (load.go > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, load.go / 0.5)})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   ctx.restore(); ctx.textAlign = 'left';
 }
@@ -17821,7 +18139,7 @@ function render() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   world: {
-  if (load.on) { drawCampWorld(); break world; }   // Jacarélandia: cenário próprio no lugar do mundo
+  if (load.on && !jp.shot) { drawCampWorld(); break world; }   // Jacarélandia: cenário próprio no lugar do mundo
   ctx.save();
   ctx.setTransform(ZOOM, 0, 0, ZOOM, -Math.round((cam.x + cam.sx) * ZOOM), -Math.round((cam.y + cam.sy) * ZOOM));
   const vw = viewW(), vh = viewH();

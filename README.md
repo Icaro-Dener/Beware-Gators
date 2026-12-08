@@ -1667,3 +1667,56 @@ O patch v0.43 passa a se chamar **O Incêndio Final**. Ele só traz os 2 chefõe
 - **Música:** `musica/the-longest-night.mp3` (The Longest Night). Toca só na Jacarélandia e some ao começar.
 - **Desempenho:** nada de `ctx.filter` (só ele custava centenas de ms por quadro). Os sprites escurecidos e a sombra do retrato ficam em cache como `<img>` (`bakeOf`, `campDim`; o nome `darkOf` já existia no jogo), porque desenhar um canvas ou ImageBitmap a cada quadro custava ~25 ms aqui. Na medição, a tela custa cerca de metade de um quadro normal de jogo.
 - Testado no navegador em 1600x900, 1920x892 e 1024x768: transição, trocas de foco (levanta e senta), ESC e TAB voltando ao menu, P sem pausar, ENTER começando com a arma certa. A cena custa menos que um quadro normal de jogo. Sem erros novos no console.
+
+## Balanço geral (dentro da v0.43)
+
+Medido com o bot de simulação (27 partidas com escopeta, uzi e revólveres e as três armas brancas; o jogador do bot fica imortal para medir só a pressão na casa, e os chefões são pulados porque o bot não sabe lutar com eles) e com o ranking real (só leitura).
+
+- **O que os dados mostraram:**
+  - Todas as partidas do bot que passavam do Pântano morriam nas waves 23 a 26, logo no começo da Cheia. A virada de cenário triplicava a vida total de cada wave: o Croc tinha 110 de vida contra 50 do básico, e a Cheia ainda somava +12% de jacarés e +15% de vida.
+  - No ranking, uma das 13 partidas terminou na wave 25, no começo da Cheia. Outras quatro terminaram nos chefões Açu e Cuca, mas os chefões ficaram como estavam, exceto a Cuca, que ganhou vida por estar fácil.
+  - Quem jogava sem levar dano até a wave 9 recebia 2 elites de uma vez na wave 10, a estreia deles (reforço da dificuldade adaptativa). A casa caía numa wave só.
+  - A bala do Range era a 2ª maior fonte de dano na casa no Pântano.
+- **Mudanças:**
+
+  | O quê | Antes | Agora |
+  |---|---|---|
+  | Croc (Cheia): vida / velocidade / mordida | 110 / 86 / 8 | 85 / 80 / 7 |
+  | Cheia: horda / vida extra | +12% / +15% | normal / +8% |
+  | Jacaré Açu (1º chefão) | 11000 de vida | 11000 (sem mudança) |
+  | Cuca (fim do Pântano) | 9000 de vida | 10000 (estava fácil) |
+  | Bala do Range na casa | 6 | 5 (agora dá para cortar as balas no golpe) |
+  | Cercado nível 5 | 720 dentes | 600 |
+  | Elite na estreia (wave 10) | até 3 com a adaptativa | 1; o reforço adaptativo vale a partir da wave 16 |
+
+- O Croc e a Cheia ficaram no meio-termo (85 de vida e +8%), para a Cheia continuar exigente.
+- Com números um pouco mais leves (Croc com 75 de vida e Cheia com +5%), as partidas do bot que chegavam à Cheia iam de 3 a 8 waves mais longe. O Shielded passou a ser o maior matador lá, mas o bot só atira de frente e um jogador consegue pegar ele por trás.
+- **O que não mudou:** Queimada (já aliviada na 0.43), economia de dentes e cartas. O bot morre com centenas de dentes sobrando, mas ele não compra como um jogador, então esse número não diz muito.
+- Patch notes: entrou um item "Balanço geral" na 0.43 (sem patch novo; `GAME_VERSION` continua 0.43).
+- Testado no navegador: os valores novos carregam, o Açu nasce com 11000 e a Cuca com 10000, a sintaxe está ok e o localStorage não foi tocado.
+
+## Jacarélandia andável: o mapa da cidade (dentro da v0.43)
+
+- Depois de escolher o jacaré (ENTER, ESCOLHER ou clicar de novo nele), ele levanta do tronco e você anda com ele pelo cenário da Jacarélandia (WASD ou setas, Shift anda mais rápido). O tronco dele fica vazio e os outros dois continuam sentados na fogueira.
+  - O jogador é o sprite de verdade do jogo (`drawPlayer`), desenhado nos px do cenário. A câmera segue o jacaré e para nas bordas do chão.
+  - Trilhas de terra da fogueira até cada ponto, árvores em volta das bordas, moitas, vaga-lumes e colisão com fogueira, troncos, cabana, lago, árvores, cerca, carroça e os sprites dos pontos (`hubSolids`, `hubCollide`). Só entra no quadro o que aparece na tela.
+- **Pontos de interesse:** ao chegar perto, o ponto ganha um **contorno branco** (sem aviso "aperte E"); E ou clique interage.
+  - **Casa:** um pouco mais afastada da fogueira. Embaixo da porta, um texto sutil "entre em casa para começar". Entrar escurece e começa a partida.
+  - **Quadro de missões:** à esquerda da fogueira (sprite `sprites/cenario/jacarelandia/pontos.gif`, quadro da direita). Abre uma modal de quadro rústico (tábuas, pregos, bilhete com tachinha) dizendo que não há missões no momento. ESC, E ou clique fecha.
+  - **Velho Bill:** à direita, com a carroça e um lampião, agora em 70% do tamanho (na escala dos jacarés). CONVERSAR mostra uma fala por vez; se você se afastar, ele para de falar.
+  - **Jacarepédia:** estante com o livro aberto (mesmo gif, quadro da esquerda) no canto de cima à direita, fora da primeira vista. Abre a Jacarepédia por cima do cenário; ESC fecha.
+  - **Campo de treino:** ao lado da Jacarepédia, no canto de cima à direita. Só enfeite: cerca baixa, chão batido mais claro e dois espantalhos.
+- O gif dos pontos tem 2 quadros (normal e com contorno); a casa e a carroça usam um contorno branco gerado do próprio sprite.
+- **Ajustes (rodada 3):**
+  - Sair da aba ou da janela na Jacarélandia não pausa mais (antes pausava sem tela de pausa e travava controles e música, como um ESC).
+  - Bill e carroça voltaram ao tamanho do jogo.
+  - O jacaré anda virado para cima, para baixo e para os lados como no jogo (a abertura em espera forçava o sprite de lado, o que também deixava as pernas erradas).
+  - Mãozinhas novas (`sprites/jogador/maos.gif`, uma por jacaré) na altura do peito, balançando com a passada: de lado uma na frente e outra atrás (mais escura); de frente e de costas uma de cada lado.
+  - Sem a legenda de controles embaixo: ao chegar perto de um ponto aparece um "E" pequeno e discreto em cima dele, junto com o contorno branco.
+  - 7 poças rasas espalhadas pelo chão: dá para entrar nelas como nas do jogo (mais devagar, o jacaré afunda um pouco, espirra água e faz ondinhas, com os sons de água).
+- **Ajustes (rodada 4):**
+  - Movimento igual ao do jogo: mesma velocidade, SHIFT corre a 1,6x com poeirinha nos pés (na cidade a corrida não gasta fôlego).
+  - O jacaré olha para onde o mouse está (lado, cima ou baixo), como na partida, independente da direção em que anda.
+  - Mãozinhas mais baixas, na altura das mãos do jogo (barriga), em vez do peito.
+- ESC andando volta para a escolha do jacaré; ESC na escolha volta ao menu. TAB não abre nada aqui.
+- Testado no navegador (1600x900): contorno em cada ponto, quadro de missões abrindo e fechando, conversa com o Bill, Jacarepédia, porta começando a abertura e ESC voltando para a escolha e o menu. Sem erros no console.
