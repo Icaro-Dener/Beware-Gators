@@ -9655,6 +9655,8 @@ const MENU_TR = {
   settings: { out: 0.2,  in: 0.22, kind: 'dim' },      // escurece um pouco
   patch:    { out: 0.16, in: 0,    kind: 'press' },    // só aperta; a gaveta desce no HTML
   campBack: { out: 0.35, in: 0.4,  kind: 'fade' },     // Jacarélandia -> menu: escurece e clareia
+  toHub:    { out: 0.45, in: 0.5,  kind: 'fade' },     // partida -> Jacarélandia: escurece e clareia na escolha do jacaré (fogueira)
+  toMenu:   { out: 0.45, in: 0.5,  kind: 'fade' },     // partida -> menu principal: escurece e clareia
 };
 const menuTr = { id: null, phase: null, t0: 0, cx: 0, cy: 0 };
 function menuGo(id, b) {
@@ -9696,7 +9698,7 @@ function drawJland(out) {
     flash = ai > 0 ? Math.max(0, 1 - ai / 0.2) : 0; sh = ai > 0 ? Math.max(0, 1 - ai / 0.45) : 0;
     txtA = ai > 0.05 ? Math.min(1, (ai - 0.05) / 0.12) : 0; pop = ai > 0.05 ? Math.max(0, 1 - (ai - 0.05) / 0.22) : 1;
   } else {
-    const p = Math.min(1, el / MENU_TR.rogue.in); txtA = Math.max(0, 1 - p / 0.3); pop = 0;
+    const p = Math.min(1, el / MENU_TR[menuTr.id].in); txtA = Math.max(0, 1 - p / 0.3); pop = 0;
     k = 1 - easeIO(Math.max(0, (p - 0.15) / 0.85));
   }
   const ox = rand(-1, 1) * 16 * sh * u, oy = rand(-1, 1) * 12 * sh * u, half = H / 2 * k;
@@ -9729,7 +9731,7 @@ function drawMenuTransition() {
 }
 function menuAction(id) {
   if (id === 'story') openStory(); else if (id === 'jpedia') openJpedia(); else if (id === 'settings') openSettings();
-  else if (id === 'ranking') openRanking(); else if (id === 'patch') openPatchNotes(); else if (id === 'campBack') campLeave(); else startMode(id);
+  else if (id === 'ranking') openRanking(); else if (id === 'patch') openPatchNotes(); else if (id === 'campBack') campLeave(); else if (id === 'toHub') goHub(); else if (id === 'toMenu') startMode('menu'); else startMode(id);
 }
 // =====================================================================
 // PATCH NOTES: versão atual e o que entrou em cada uma (abre por cima do menu)
@@ -10165,7 +10167,7 @@ function hoverSfx(list, prefix) {
 
 function setPaused(v) {
   if (paused === v) return;
-  paused = v; setUI.open = false;
+  paused = v; setUI.open = false; pauseAsk = null;
   if (v && mouseLocked()) document.exitPointerLock();      // pausado: mouse livre
   mouse.down = false; mouse.pressed = false; mouse.rightPressed = false;
   keys.clear();
@@ -10175,9 +10177,33 @@ function pauseAction(id) {
   if (id === 'volDown') return setMusicLevel(musicLevel - 0.1);
   if (id === 'volUp') return setMusicLevel(musicLevel + 0.1);
   if (id === 'settings') return openSettings();
+  if (menuTr.phase) return;                                    // já saindo
   if (id === 'resume') setPaused(false);
-  else if (id === 'restart') { if (mode === 'rogue') { metaRunTick(); goHub(); } else startMode(mode); }
-  else if (id === 'menu') startMode('menu');
+  else if ((id === 'restart' || id === 'menu') && mode === 'rogue' && !pauseAsk) { pauseAsk = id; sfx.select(); }   // partida em andamento: confirma antes
+  else if (id === 'restart') { if (mode === 'rogue') { pauseAsk = null; metaRunTick(); menuGo('toHub'); sfx.select(); } else startMode(mode); }
+  else if (id === 'menu') { pauseAsk = null; menuGo('toMenu'); sfx.select(); }
+}
+let pauseAsk = null;                                           // 'restart' (Jacarélandia) ou 'menu': esperando o "tem certeza?"
+function pauseAskButtons() {
+  const w = Math.min(230, (canvas.width - 60) / 2), h = 52, y = canvas.height / 2 + 10, cx = canvas.width / 2;
+  return [{ id: 'yes', label: 'SIM, SAIR', sub: '', x: cx - w - 8, y, w, h }, { id: 'no', label: 'NÃO', sub: '', x: cx + 8, y, w, h }];
+}
+function pauseAskPick(id) { const a = pauseAsk; if (id === 'yes' && a) pauseAction(a); else { pauseAsk = null; sfx.select(); } }
+function drawPauseAsk() {
+  const W = canvas.width, H = canvas.height, cx = W / 2, pw = Math.min(520, W - 40), ph = 250, px = cx - pw / 2, py = H / 2 - 130;
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(px + 5, py + 6, pw, ph);
+  ctx.fillStyle = '#1c120a'; ctx.fillRect(px, py, pw, ph);
+  ctx.strokeStyle = '#e63946'; ctx.lineWidth = 3; ctx.strokeRect(px + 1.5, py + 1.5, pw - 3, ph - 3);
+  ctx.textAlign = 'center'; ctx.font = 'bold 34px monospace';
+  ctx.fillStyle = '#000'; ctx.fillText('TEM CERTEZA?', cx + 3, py + 56);
+  ctx.fillStyle = '#ffd166'; ctx.fillText('TEM CERTEZA?', cx, py + 53);
+  ctx.font = '16px monospace'; ctx.fillStyle = '#f3dfb0';
+  ctx.fillText(pauseAsk === 'menu' ? 'você volta para o menu principal' : 'você volta para a Jacarélandia', cx, py + 88);
+  ctx.fillStyle = '#c9a27a'; ctx.fillText('e a partida atual é perdida', cx, py + 110);
+  const list = pauseAskButtons(); drawButtons(list, hoveredIn(list));
+  ctx.font = '13px monospace'; ctx.fillStyle = '#8a7a5a'; ctx.fillText('ENTER confirma  ·  ESC volta', cx, py + ph - 18);
+  ctx.textAlign = 'left';
 }
 
 // =====================================================================
@@ -10498,6 +10524,8 @@ window.addEventListener('keydown', e => {
   if (run.phase === 'cards' && cards.list.length && !paused && k === 'r') { const hc = hoveredIn(cardRects()); if (hc) rerollCards(hc.i); else sfx.deny(); return; }   // R: troca a carta embaixo do mouse
   if (k === 'escape' && build.on && !paused) { build.on = false; sfx.hover(); return; }   // sai do modo de montar cerca
   if (k === 'escape' && performance.now() - lockLostAt < 400) return;   // o ESC que soltou o mouse já pausou
+  if (paused && menuTr.phase) return;                           // saindo da partida: espera a transição
+  if (paused && pauseAsk) { if (k === 'enter' || k === 's' || k === 'y') pauseAskPick('yes'); else if (k === 'escape' || k === 'n' || k === 'p') pauseAskPick('no'); return; }   // "tem certeza?"
   if (k === 'escape' || k === 'p') { setPaused(!paused); return; }
   if (paused) {
     if (k === 'arrowleft' || k === '-') pauseAction('volDown');
@@ -14693,7 +14721,7 @@ function update(dt) {
     if (mouse.pressed) {                             // clique: pula a sequência; com os botões na tela, escolhe
       mouse.pressed = false;
       const b = G.btns && G.btns.find(q => mouse.x >= q.x && mouse.x < q.x + q.w && mouse.y >= q.y && mouse.y < q.y + q.h);
-      if (b) { sfx.hover && sfx.hover(); if (b.id === 'hub') goHub(); else startMode(b.id === 'menu' ? 'menu' : mode); return; }
+      if (b && !menuTr.phase) { sfx.hover && sfx.hover(); if (b.id === 'hub') menuGo('toHub'); else if (b.id === 'menu') menuGo('toMenu'); else startMode(mode); return; }
       if (G.t > GO.show && G.t < GO.show + goSeqEnd()) G.t = GO.show + goSeqEnd();
     }
     if (G.t < GO.booms && !G.swallow && (G.boomT -= dt) <= 0) {
@@ -14725,8 +14753,12 @@ function update(dt) {
   if (beastCut.on && beastCut.long && beastStage()[0] !== 'beast' && !paused) { updateBeastCut(dt); return; }   // transformação (1ª vez): mundo parado
   if (paused) {                       // tudo congelado; só os botões da pausa respondem
     if (setUI.open) { updateSettings(); mouse.rightPressed = false; mouse.down = false; return; }
+    if (menuTr.phase) { mouse.pressed = false; return; }         // saindo (transição): nada responde
+    if (pauseAsk) { hoverSfx(pauseAskButtons(), 'ask:'); if (mouse.pressed) { const b = hoveredIn(pauseAskButtons()); if (b) pauseAskPick(b.id); } }
+    else {
     hoverSfx(pauseButtons(), 'pause:');
     if (mouse.pressed) { const b = hoveredIn(pauseButtons()); if (b) pauseAction(b.id); }
+    }
     mouse.pressed = false; mouse.rightPressed = false; mouse.down = false;
     return;
   }
@@ -16707,23 +16739,17 @@ function campRnd(seed) { let s = seed; return () => (s = (s * 16807) % 214748364
 function buildCampScene() {
   const R = campRnd(4242);
   // chão: a textura da mata do próprio mapa, espelhada em mosaico (sem emenda), com uma clareira de terra batida e o laguinho
-  if (!camp.ground && map.ready && map.canvas) {
-    const GW = 480, GH = 300, c = document.createElement('canvas'); c.width = GW; c.height = GH; const g = c.getContext('2d');
-    const tw = 120, th = 80, MW = map.canvas.width, MH = map.canvas.height, tc = document.createElement('canvas'); tc.width = tw; tc.height = th; const tg = tc.getContext('2d');
-    const wet = (x0, y0) => { tg.clearRect(0, 0, tw, th); tg.drawImage(map.canvas, x0, y0, tw, th, 0, 0, tw, th); const d = tg.getImageData(0, 0, tw, th).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 2] > d[i + 1] + 4 && d[i + 2] > d[i]) n++; return n; };
-    let sx = 6, sy = 6, best = 1e9;                              // o canto do mapa mais seco (alguns pântanos têm água no canto: virava mancha azul na cidade)
-    for (const [x0, y0] of [[6, 6], [MW - tw - 6, 6], [6, MH - th - 6], [MW - tw - 6, MH - th - 6], [Math.round(MW / 2 - tw / 2), 6], [6, Math.round(MH / 2 - th / 2)]]) { const n = wet(x0, y0); if (n < best) { best = n; sx = x0; sy = y0; } }
-    for (let ty = 0; ty * th < GH; ty++) for (let tx = 0; tx * tw < GW; tx++) {
-      g.save(); g.translate(tx * tw + (tx % 2 ? tw : 0), ty * th + (ty % 2 ? th : 0)); g.scale(tx % 2 ? -1 : 1, ty % 2 ? -1 : 1);
-      g.drawImage(map.canvas, sx, sy, tw, th, 0, 0, tw, th); g.restore();
-    }
+  if (!camp.ground && map.ready && SWAMP_SHEET.complete && SWAMP_SHEET.width) {
+    // chão: só grama do pântano (tiles clara e escura do tileset, misturadas por ruído como no mapa). Nunca copia o mapa sorteado: a Cheia tinha água na textura
+    const GW = 480, GH = 300, c = document.createElement('canvas'); c.width = GW; c.height = GH; const g = c.getContext('2d'), RG = campRnd(977);
+    const grassLayer = t => { const L = document.createElement('canvas'); L.width = GW; L.height = GH; const lg = L.getContext('2d');
+      for (let y = 0; y < GH; y += 16) for (let x = 0; x < GW; x += 16) { lg.save(); lg.translate(x + 8, y + 8); if (t.rot) lg.rotate(Math.floor(RG() * 4) * Math.PI / 2); else if (RG() < 0.5) lg.scale(-1, 1); lg.drawImage(SWAMP_SHEET, 16 + t.c * 32, 16 + t.r * 32, 16, 16, -8, -8, 16, 16); lg.restore(); }
+      return lg.getImageData(0, 0, GW, GH).data; };
+    const gA = grassLayer(TERR[0]), gB = grassLayer(TERR[1]), gC = grassLayer(TERR[2]), gd = g.createImageData(GW, GH), o = gd.data;   // gC: capim do brejo (listrado), nas manchas onde o mapa teria água
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = (y * GW + x) * 4, n = vnoise(x, y, 28, 1) * 0.65 + vnoise(x, y, 9, 2) * 0.35, S = n > 0.58 ? gB : n < 0.34 ? gC : gA;
+      o[i] = S[i]; o[i + 1] = S[i + 1]; o[i + 2] = S[i + 2]; o[i + 3] = 255; }
+    g.putImageData(gd, 0, 0);
     const fx = -camp.gx / SCALE, fy = -camp.gy / SCALE;          // fogueira em px do chão
-    { // tira as manchas vermelhas (marcas das árvores do mapa): copia a grama do lado
-      const d = g.getImageData(0, 0, GW, GH), px = d.data;
-      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = (y * GW + x) * 4; if (px[i] > px[i + 1] + 8 || px[i + 2] > px[i + 1] + 4 && px[i + 2] > px[i]) {   // vermelho (árvores) ou azul (água)
-        for (let t2 = 1; t2 < 40; t2++) { const j = (((y + t2 * 3) % GH) * GW + (x + t2 * 5) % GW) * 4; if (px[j] <= px[j + 1] && px[j + 2] <= px[j + 1]) { px[i] = px[j]; px[i + 1] = px[j + 1]; px[i + 2] = px[j + 2]; break; } } } }
-      g.putImageData(d, 0, 0);
-    }
     { // laguinho em pixel art: lama, água escura, beirada rasa, reflexos e vitórias-régias
       const cx = fx + CAMP_POND.x / SCALE, cy = fy + CAMP_POND.y / SCALE, rx = 30, ry = 13;
       const edge = a2 => 1 + 0.12 * Math.sin(a2 * 3 + 1) + 0.08 * Math.sin(a2 * 5 + 2);
@@ -17277,9 +17303,8 @@ function drawHubCut() {                                         // faixas de cin
 }
 function goHub() {                                              // fim de jogo: volta para a Jacarélandia com o mesmo jacaré
   const c = run.char; startMode('rogue');
-  if (!hubOpen()) return;
-  if (CHAR_BY[c]) load.sel = c;
-  hubEnter(); hubCam(0, true);
+  if (CHAR_BY[c]) load.sel = c;                                 // volta para a escolha do jacaré na fogueira, com o último já em foco
+  hubCam(0, true);
 }
 // tronco onde cada um senta
 function campLog(x, y, w, h) {
@@ -17631,8 +17656,9 @@ function drawPause() {
   ctx.fillStyle = '#f4f1de'; ctx.fillText('PAUSADO', canvas.width / 2, y);
   if (setUI.open) { ctx.textAlign = 'left'; drawSettings(); return; }
   const list = pauseButtons();
-  drawButtons(list, hoveredIn(list));
+  drawButtons(list, pauseAsk ? null : hoveredIn(list));
   ctx.textAlign = 'left';
+  if (pauseAsk) drawPauseAsk();
 }
 
 const menuHov = {};
