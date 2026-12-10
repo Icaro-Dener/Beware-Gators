@@ -1823,3 +1823,234 @@ Cada jogador tem o próprio progresso: o que já desbloqueou na Jacarélandia, o
   - katana;
   - pernas do Frank e do Tony paradas e nos dois passos;
   - sem erros no console.
+
+## Variedade de partida (dentro da v0.43)
+
+Cada partida agora começa diferente em quatro pontos.
+
+- **Bônus inicial sorteado:** antes da wave 1 aparecem 3 bônus sorteados de uma lista de 15 (`START_BONUS`), e o jogador escolhe 1. Não dá para trocar a carta. Os 3 bônus antigos (`START_BUFFS`) não eram usados em lugar nenhum.
+  - Diretos: Mira Firme, Braço Forte, Bolso Cheio (60 dentes), Besta no Telhado, Cercado Pronto, Campo Minado (nível 2), Pólvora Quente, Munição Gelada, Ponta Envenenada e Treinado (habilidade recarrega mais rápido).
+  - Com troca: Casa Reforçada (+40% de vida, Bill +20%), Freguês do Bill (Bill -25%, dentes -20%), Dentes em Dobro (+50% de dentes, jacarés +12% de vida) e Vida Loka (150 dentes, casa -25%).
+  - Sorte de Principiante: a primeira tela de cartas vem só com épicas.
+- **Condição do pântano:** uma por partida, sorteada no começo (`RUN_CONDS`). Ela aparece no anúncio da wave 1 e embaixo do painel da wave.
+  - Lua Cheia: mais elites, +25% de dentes.
+  - Neblina: névoa fechada em volta do jogador, +20% de dentes.
+  - Seca: nunca chove, e quem está queimando leva +25% de dano.
+  - Temporada de Chuvas: chove desde a wave 2 e 2,5x mais, +15% de dentes.
+  - Ninhada: +20% de jacarés e +20% de dentes.
+  - Feira do Bill: loja 20% mais barata.
+  - Casca Grossa: jacarés com +15% de vida e +30% de dentes.
+- **Mapa variando:** o 1º cenário já sorteava paleta e disposição. Agora a Cheia, a Queimada, o Místico e o Assombrado também mudam a cada partida.
+  - A posição das lagoas e das árvores é sorteada.
+  - O número de lagoas varia entre 70% e 130%.
+  - Da Queimada em diante, às vezes vem a clareira aberta.
+  - Os temas do painel dev continuam fixos.
+- **Rotação de chefões:** cada par pode trocar de lugar, com 40% de chance (`BOSS_SWAPS`). Cada chefão continua aparecendo uma vez por partida.
+  - Pares: Açu ↔ Crocodilo do Nilo (waves 11 e 33), Cuca ↔ Anaconda (22 e 44), Jaré ↔ Gavial (55 e 66).
+  - O chefão que fecha o cenário continua sendo de noite.
+  - O Boss Run usa sempre a ordem original.
+- A ordem de estreia dos inimigos de cada cenário já era sorteada (`rollDebuts`) e não mudou.
+- Testes por URL: `?condicao=neblina` força uma condição, e `?trocachefe` troca todos os pares.
+- Testado no navegador:
+  - tela de bônus, com ícones de carta e da loja;
+  - os bônus aplicados sem erro;
+  - anúncio da wave 1 com a condição;
+  - neblina;
+  - mapas sorteados nos cenários 2 a 5;
+  - os 6 chefões trocados nascendo na wave certa (de dia ou de noite);
+  - sem erros no console.
+
+## Avisos, bônus inicial e loja (dentro da v0.43)
+
+- **Evolução liberada:** saiu a faixa grande no alto da tela e o som de ameaça. Agora é um aviso pequeno embaixo à esquerda, com o ícone da carta e um som leve.
+- **Relíquia ganha:** usa o mesmo layout da conquista (`drawSideToast`): ícone e nome, embaixo à esquerda. Os layouts antigos ficaram guardados como `drawRelicToastOld` e `drawEvoToastOld`.
+- **Presente:** sem o aviso grande no meio da tela. Só o nome do item sobe em cima do jogador.
+- **Setas dos inimigos fora da tela:** só aparecem depois que o anúncio grande da wave sai.
+- **Bônus inicial:**
+  - Agora aparece logo depois de escolher o personagem, antes da abertura em que o jacaré sai de casa.
+  - Tem layout próprio, com todas as cartas na mesma cor dourada: moldura dupla com cantos em losango, medalhão redondo com o ícone e faixa com o nome.
+  - Nos bônus com troca, o custo aparece separado, em vermelho.
+  - O título mostra a condição do pântano da partida.
+- **Loja:** os itens novos (com o selo NOVO!) sobem para o topo da aba ao abrir a loja (`shop.fresh`). Assim não ficam escondidos embaixo do scroll.
+- **Armas compráveis removidas:** nenhum personagem compra armas novas na loja. Rifle, besta, tommy, magnum, granada, alien e minigun saíram (`CHARS[].guns` vazio, `charGunOk`). Cada um só melhora a própria arma. O bônus Arsenal do Primo também saiu.
+- Testado no navegador:
+  - bônus antes da abertura, com a abertura seguindo depois da escolha;
+  - cartas com e sem custo;
+  - avisos de relíquia e evolução;
+  - presente sem o aviso grande;
+  - itens novos no topo;
+  - aba de armas só com a arma do personagem;
+  - sem erros no console.
+
+## Itens, ritmo da partida e loja (dentro da v0.43)
+
+### Relíquias: 90 no total (eram 42)
+Cada relíquia sai **uma vez só por partida**, venha de onde vier: loja, chefão, presente ou pacto. A pool é bem maior do que dá para juntar numa partida, então cada partida monta um conjunto diferente.
+
+- **Tiro, 20 relíquias (o Bill vende, de 60 a 140 dentes):**
+  - Olho de Coruja: o tiro faz curva até o jacaré.
+  - Chumbo Rachado: o tiro racha em 2 ao acertar.
+  - Bumerangue de Osso: o tiro volta para você.
+  - Fio de Cobre: solta um raio em corrente.
+  - Bala de Borracha: o tiro pula para o próximo jacaré.
+  - Cano Torto: zigue-zague.
+  - Espelho Traseiro: um tiro para trás.
+  - Pólvora Lenta: o dano cresce com a distância.
+  - Boca de Sino: mais forte de perto.
+  - Chumbada de Pesca: tiro pesado.
+  - Agulha de Costura: atravessa mais jacarés.
+  - Espoleta de Tempo: explode no fim do alcance.
+  - Ímã de Ferradura: puxa os jacarés para a linha do tiro.
+  - Bala Cativa: uma bala gira em volta de você.
+  - Lasca de Ipê: lascas quando o jacaré morre.
+  - Pavio no Chumbo: rastro de fogo.
+  - Geada no Cano: rastro que deixa lento.
+  - Seiva Ácida: respingo de veneno.
+  - Estrela Cadente: crítico explode.
+  - Primeira Bala: o primeiro disparo depois de recarregar dá 3x.
+  - Todas **combinam sozinhas**. Um tiro pode fazer curva, rachar, pular e voltar ao mesmo tempo. Os pedaços que saem de um tiro não geram novos pedaços.
+- **Jogo, 12 relíquias (o Bill vende, de 50 a 130 dentes):**
+  - Botina de Caça: velocidade a cada abate.
+  - Tocaia: bônus parado.
+  - Cartucheira do Avô: onda ao recarregar.
+  - Último Suspiro: último disparo do pente mais forte.
+  - Sacola de Caçador: a cada 25 abates, recarrega metade do pente.
+  - Faca no Cano: o golpe devolve munição.
+  - Lâmina de Vento: o golpe solta uma onda cortante.
+  - Espinhos de Mandacaru: a casa mordida solta espinhos.
+  - Fumeiro: abates perto da casa curam.
+  - Anzol de Pesca: dentes de longe.
+  - Cartaz de Procurado: um jacaré marcado por wave.
+  - Sineta de Vaca: a cada 20 abates, todos os jacarés ficam lentos.
+- **Chefão, 8 relíquias (só caem de chefão, mais fortes):**
+  - Coração do Açu, Olho da Cuca, Escama da Anaconda, Dente do Nilo, Chifre do Rei, Tambor de Guerra, Couro de Chefão e Sombra do Caçador.
+- **Malditas, 8 relíquias (só no pacto do diabo, muito fortes e com uma desvantagem para sempre):**
+  - Dente Podre, Moeda do Diabo, Canhão de Vidro, Chifre de Bode, Lua de Sangue, Estômago Vazio, Véu da Bruxa e Sal Grosso.
+- **Ícones:** as 48 novas usam a folha `sprites/interface/icones-reliquias-3.png` (7 x 7 quadros de 16 px), embutida no `index.html` (`RELIC_SHEET3_ICO`).
+
+### Fontes de itens
+- **Loja do Bill:** mostra 3 relíquias por visita, e pelo menos 2 são de comportamento.
+- **Chefão:** derrotar um chefão dá 1 item de chefão garantido. O nome aparece no anúncio.
+- **Presente:** em 5% das vezes traz uma relíquia fraca (até 55 dentes) em vez do efeito.
+- **Pacto do diabo:** nova carta da noite na cabana. Ela troca 15% da vida máxima da casa ou metade dos dentes por um item maldito.
+- **Primeiro achado:** no fim da wave 1 você escolhe 1 entre 3 relíquias de tiro. Assim a cara da partida aparece cedo. A tela usa o mesmo layout dourado do bônus inicial.
+
+### Ritmo das cartas
+- A escolha de cartas vem a cada 2 waves.
+- Nas waves 5, 10, 15... a escolha é sempre **épica**. Depois do chefão continuam vindo as SUPER.
+- Uma escolha épica ganha na caçada não se perde se a wave seguinte não tiver cartas.
+- Os valores ficam em `CARD_EVERY` e `EPIC_EVERY`.
+
+### Tags e elementos
+- **Mais cartas por nível:** cada nível de tag pede mais cartas, 3/5/8/12 (era 2/4/7/11).
+- **Só uma tag dominada:** só uma tag por partida chega ao 4º bônus. A primeira que chegar vira a tag dominada. As outras param no 3º bônus, e o HUD mostra a 4ª bolinha em vermelho escuro.
+- **Depois de dominar:** as cartas da tag dominada passam a valer metade.
+- **Elementos travados no começo:** as cartas de fogo, gelo, veneno e explosão só aparecem depois da primeira tag (qualquer uma).
+- **Um elemento por partida:** o primeiro elemento que você pegar fica sendo o elemento da partida. Vale carta, relíquia ou bônus inicial. Depois disso, as cartas e relíquias dos outros elementos não aparecem mais.
+
+### Loja
+- Abas na ordem ARMAS / DEFESA / PARCEIROS / RELÍQUIAS. Parceiros reúne o Primo Antony, o Filhote de Açu e os castores do Carpinteiro.
+- A arma e o golpe ficam em cima em Armas. A casa (placas) e a cerca ficam em cima em Defesa.
+- A fogueira saiu da loja.
+- Os itens novos voltaram para a posição normal e entram com uma animação: crescem e brilham.
+- **Minas:** ficaram mais caras (30 a 155) e mais fortes (dano 380, raio 175).
+- **Armadilhas:** ficaram mais caras (25 a 145) e mais fortes (prendem 3,5 s e tiram 70).
+
+### Testado no navegador
+- todas as 48 relíquias ligadas juntas numa luta, sem erro;
+- primeiro achado;
+- ritmo das cartas;
+- loja com 4 abas;
+- pacto do diabo;
+- item de chefão;
+- presente com relíquia;
+- tag dominada;
+- trava e exclusividade de elemento.
+- **Ainda não testado:** o equilíbrio de dificuldade com menos cartas, que precisa de partidas de verdade.
+
+### Ajustes depois do teste (dentro da v0.43)
+- **Loja:**
+  - as abas mostram só o nome, sem número, e a loja não tem mais a faixa de dicas de teclas no pé (as teclas 1-4 continuam trocando de aba);
+  - a loja mostra 3 relíquias por visita.
+- **Nerfs:**
+  - **Espoleta Premium:** passou de +3 para +2 projéteis por nível, e agora tem no máximo 3 cartas (+6 projéteis).
+  - **Pântano Místico:**
+    - hordas 18% menores;
+    - multiplicador de hordas de 1,45 para 1,3;
+    - vida composta de 3% para 2,2% por wave;
+    - Caiman com 200 de vida e mordida 18 (antes 230 e 25);
+    - Big Caiman com 620 de vida e mordida 22 (antes 700 e 28).
+- **Presente:** a chance de relíquia caiu para 5%, e vem só relíquia fraca (até 55 dentes).
+- **Apresentação de inimigo:** só para bichos que ainda não estão na Jacarépedia. Vale para o inimigo novo da wave, os básicos da wave 1 e o primeiro elite.
+- **Jacarépedia:** pode ser aberta pela pausa, no botão JACARÉPEDIA.
+- **Castores:** sem nada para consertar, se escondem atrás da casa e o telhado cobre os dois.
+- **Chefões da Cheia em diante:** resistem conforme a força da build.
+  - A força de tiro conta o dano x a cadência. A força de golpe conta o dano do golpe.
+  - Cada relíquia soma +2% na força.
+  - O dano recebido pelo chefão vira dano / (1 + 0,45 x (força - 1)), e pelo menos 40% sempre passa.
+  - Exemplo: com o dobro da força base, o chefão leva cerca de 69% do dano.
+  - Os números ficam em `BOSS_STAT`.
+- **Sprites das relíquias:** as 48 relíquias novas ganharam ícones desenhados, que substituem a pixel art provisória.
+- **Sacola de Caçador (nerf):** antes enchia o pente a cada 12 abates. Agora, a cada 25 abates, recarrega metade do pente.
+- **Correção: a besta atordoa o Açu.**
+  - O golpe final do combo e o pisão da besta agora deixam o Açu tonto. Antes eles pulavam todos os chefões.
+  - O Açu fica 70% do tempo que os jacarés comuns ficam. Com o golpe final são uns 0,6 s, e com o pisão uns 1,1 s.
+  - Enquanto está tonto, ele para e não ataca, e aparecem estrelinhas na cabeça. Se estava segurando o jogador, solta.
+  - Depois disso ele fica 2,5 s sem poder ser atordoado de novo, para não travar. Os números ficam em `ACU_STUN`.
+
+### Inventário novo (TAB)
+- **Abrir:** o TAB abre uma janela de inventário no meio da tela e pausa o jogo. O mouse fica livre.
+- **Fechar:** TAB, ESC ou o botão "TAB / ESC".
+- **Cabeçalho:** as armas, o golpe e a wave atual.
+- **Atributos:** todos os status em blocos de duas colunas, com ícone. Os que a build melhorou aparecem em dourado.
+- **Tags:** cada tag com o ícone, a contagem e as 4 bolinhas. O cabeçalho mostra qual é a tag dominada.
+  - Passar o mouse mostra os 4 bônus: ✓ para os ligados, › para o próximo e ✕ para o 4º bônus travado.
+  - Mostra também quanto falta para o próximo bônus, ou o aviso de tag dominada.
+- **Cartas:** todas as cartas da build, com o nível. Passar o mouse mostra o nome, o nível, a descrição e as tags.
+- **Relíquias:** todas as relíquias.
+  - Passar o mouse mostra o ícone ampliado, o nome e a origem (LOJA DO BILL, CHEFÃO ou MALDITA).
+  - Mostra também o tipo (TIRO ou JOGO), o preço, a frase e o efeito. A parte boa aparece em verde e a desvantagem das malditas em vermelho.
+- O tamanho dos ícones se ajusta para caber tudo na tela.
+- O antigo painel lateral do TAB e a lista de bônus embaixo das tags saíram.
+
+### Inventário de caderno, Jacarépedia nova e conquistas difíceis
+- **Inventário redesenhado:** moldura de madeira com três folhas de papel no estilo da Jacarépedia.
+  - **Personagem:** o sprite do personagem em jogo, grande e respirando, com nome, frase, equipamento (com hover), wave, abates, dentes, vida da casa e número de relíquias.
+  - **Atributos:** uma linha por status, com um ícone simples próprio (não o da carta). Os melhorados aparecem em verde com ▲.
+  - **Tags, cartas e relíquias:** como antes, com os mesmos hovers.
+  - Abre crescendo do meio com um pulinho e um som de bolsa (couro e fivela). Fecha com outro som.
+- **Abas no inventário:** INVENTÁRIO [I] e JACAREPÉDIA [J]. A aba da Jacarépedia mostra "NOVO!" quando há registro novo. Dá para trocar clicando ou pelas teclas I e J.
+- **Música:** a música para no inventário e na pausa (ESC), e continua do mesmo ponto ao voltar. Mexer no volume na pausa ainda toca um trecho.
+- **A pausa não tem mais o botão da Jacarépedia.** Ela agora fica só no inventário (e na cidade).
+- **Jacarépedia:**
+  - Inimigos e chefões aparecem parados (sem animação), nas miniaturas e na foto grande.
+  - Relíquias aparecem só como o ícone, maior, sem selo nem foto. As que faltam ficam com o ícone escurecido.
+  - Os fundos dos cenários agora são imagens fixas em `sprites/jacarepedia/cenario-0..4.png`. O jogo não tira mais prints ao carregar, o que acabava com as travadas e com o resto de rolagem do mouse que aparecia num dos cenários.
+  - O enquadramento usa o contorno real de cada bicho, então os chefões aparecem de corpo inteiro e centralizados, sem zoom no rosto.
+  - **Aba ALIADOS:** Primo Antony, filhote e curativo de última hora, com preço, níveis, função e anotação.
+  - **Aba RELÍQUIAS:** as 90 relíquias, com origem, preço, tipo ou tag, frase e efeito.
+  - Itens entram na Jacarépedia ao serem obtidos numa partida. Os que faltam aparecem como sombra.
+  - Teclas 1 a 4 escolhem a aba, e Q/E passam para a anterior ou a próxima.
+- **6 conquistas difíceis** (total de 24, painel em 4 colunas):
+  - SENHOR DO PÂNTANO: chegar na wave 80.
+  - PRAGA DOS JACARÉS: derrotar 20.000 jacarés.
+  - BOCA DE OURO: ter 1.000 dentes de uma vez.
+  - PORTA FECHADA: vencer um chefão sem a casa levar dano na wave dele.
+  - ALMA VENDIDA: ter 3 relíquias malditas numa partida.
+  - MUSEU DO BILL: ter 20 relíquias numa partida.
+- **Bônus inicial:** cada bônus ganhou um sprite próprio (mira, punho, bolsa de dentes, casa, moeda de desconto, dentes em dobro, dado, raio, fogo, gelo, veneno e trevo). A linha "vale a partida toda" saiu; fica só a condição do pântano.
+- **Música:** a partida só começa a tocar depois que você escolhe o bônus inicial.
+- **Escolha de relíquia (fim da wave 1):** o título agora é "ESCOLHA UMA RELÍQUIA", sem subtítulo, e as cartas têm layout próprio (roxo, com a relíquia grande numa vitrine quadrada), diferente do bônus inicial (dourado, com medalhão).
+- **Sprites de relíquia:** Coroa do Açu, Osso de Elite, Ampulheta e Âncora Velha, que ainda usavam pixel art provisória, ganharam sprites desenhados. A Pedra de Gelo ganhou um ícone novo (cubo de gelo). A folha fica em `sprites/interface/icones-reliquias-4.png` e os recortes vão embutidos em `RELIC_ICO4`, com prioridade sobre os outros ícones.
+
+## v0.45 O Baú do Bill
+Relíquias novas, inventário e uma Jacarépedia completa.
+- 48 relíquias novas (90 no total), todas com sprite, que vêm da loja do Bill, dos chefões, dos presentes e dos pactos.
+- Escolha de relíquia no fim da wave 1 e bônus inicial com sprites próprios. A música só começa depois da escolha.
+- Inventário novo no TAB: personagem, atributos, tags, cartas e relíquias, com a Jacarépedia numa aba ao lado.
+- Jacarépedia com abas de Aliados e Relíquias, preenchidas ao obter cada item, cenários fixos (sem travadas) e chefões de corpo inteiro.
+- 6 conquistas difíceis (24 no total).
+- Da Cheia em diante, os chefões resistem mais quanto mais forte estiver a sua build.
+- Balanço: loja com 3 relíquias, presentes com 5% de chance de relíquia, e Espoleta Premium, Pântano Místico e Sacola de Caçador mais fracos.
+- Apresentação só para inimigos novos, castores escondidos atrás da casa e música parada na pausa e no inventário.
+- Correção: a besta agora atordoa o Açu.
