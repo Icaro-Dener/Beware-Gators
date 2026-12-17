@@ -78,7 +78,7 @@ No começo da partida aparece a dica **SHIFT correr · BOTÃO DIREITO (golpe) ·
   - **Wave de alívio**: logo depois de cada visita do Bill (waves 6, 16, 21, 26...) e depois de cada chefão (waves 12, 22, 32...) vem uma wave de alívio (sem aviso na tela): 60% dos jacarés, um tank a menos, sem evento nem chuva nova e com mais presentes (até 7, 6% de chance por jacaré).
   - **Uma coisa de cada vez**: épicas a partir da wave 3, tank na 5, chuva a partir da 7, eventos a partir da 8, range na 10, chefão na 11.
   - **Inimigos evoluem** desde a wave em que aparecem: o **tank** ganha +3,5% de vida a cada wave (240 na wave 5, 450 na 30) e **freia as balas**: 40% param nele; as que atravessam só andam metade do que faltava e dão menos da metade do dano em quem está atrás; o **range** fica mais preciso a cada 5 waves (mira e leque da escopeta mais fechados); o **rusher** fica 8% mais rápido a cada 5 waves; o **healer** cura e dá escudo 8% a mais a cada 5 waves e anda **atrás dos tanks** (sem tank, atrás do jacaré mais próximo), do lado de fora, usando eles de escudo.
-  - Para testar uma wave específica, abra o jogo com `?wave=N` no fim do endereço (ex.: `index.html?wave=10`).
+  - Para testar uma wave específica, abra o jogo com `?wave=N` no fim do endereço (ex.: `index.html?wave=10`). N é a wave que aparece na tela (os chefões não contam).
   - **Dentes** são o dinheiro do jogo. Há quatro: pequeno (vale 1), grande (5), prata (10) e ouro (25). Quanto mais longe na partida, maior a chance dos valiosos: o grande começa em 7% e vai até 20%, o prata aparece a partir da wave 9 (até 8%) e o ouro a partir da wave 16 (até 3%). Como as waves têm cada vez mais jacarés, a chance de cada um soltar dente cai aos poucos (÷ (1 + 6% por wave)), para a renda crescer de forma gradual. Na wave 1, o básico solta 1 dente 25% das vezes, a rusher 25%, o range 1–2 (80%), o healer 1–2 (90%) e o tank sempre 2–3. Os dentes **não somem**: ficam no chão até você pegar e, no fim de cada wave, todos os que sobraram voam até você. O total fica no canto inferior esquerdo.
   - **Velho Bill**: depois das waves 5, 10, 15… (antes de virar dia ou noite) um jacaré velho mercador chega correndo pela direita com o carrinho de loja e estaciona do lado direito da casa; ao ir embora dá meia-volta e sai pela direita. Na primeira vez rola uma cutscene em que ele se apresenta. Chegue perto do carrinho e aperte **E** para abrir a loja (o jogo para enquanto ela está aberta). A visita dura 45 s com a loja fechada, ou aperte **Enter** para dispensar o Bill e seguir para a próxima wave.
   - A loja é uma janela grande, quase tela cheia, com tema de madeira rústica (`sprites/interface/madeira.png`, ampliada inteira, sem repetir). Os cards são de madeira clara com texto escuro, e a frase de cada item fica justificada e ajusta o tamanho da fonte para preencher o card. À esquerda fica o Bill com o balão de fala e os **serviços**; à direita, 3 abas (1/2/3) com os itens em cards: nome, ícone grande, frase, o que o próximo nível faz (em verde), os níveis em quadrados (os comprados ficam verdes, maiores e brilhando) e o botão de compra (verde = dá para comprar, vermelho = falta dente, cinza = indisponível). Cada nível custa bem mais que o anterior, e a cada visita o Bill traz **só um nível de cada upgrade**. Tudo vale só para a partida atual. Perto do carrinho aparece só a tecla **E** e o carrinho ganha um contorno branco pulsando.
@@ -173,20 +173,52 @@ No começo da partida aparece a dica **SHIFT correr · BOTÃO DIREITO (golpe) ·
 
 ## Dev mode
 
-No campo de treino, digite **0806** para abrir o painel de testes (digite de novo ou clique no × para fechar). Nele dá para:
+**Como abrir:** no campo de treino, digite **0806** (vale para qualquer um). Quem tem o apelido **icarodener** no ranking também abre e fecha com **P**, em qualquer tela: menu, Jacarélandia, treino e roguelike. Para esse apelido a pausa fica só no ESC. O × fecha o painel.
 
-- **Wave**: escolha um número (ou − / +) e clique em **jogar nessa wave**. No treino, isso começa o roguelike direto nessa wave (sem abertura e sem loadout), e o painel continua aberto. Durante o roguelike o botão vira **ir para a wave** e pula na hora (limpa os jacarés e começa a wave escolhida). ENTER no campo também funciona.
-- **Upgrades e regras**: todas as cartas em grupos (atributos, regras, exclusivas, épicas, super e evoluções), cada uma com **−**, **+** e **+5**. O nível respeita o máximo da carta (as regras vão só até 1), então o − tira a regra.
+**Topo, sempre visível:**
+- Status ao vivo: modo, wave, fase e vida da casa.
+- Velocidade do jogo: ❚❚ (congela), .25×, .5×, 1× e 2×. Ao fechar o painel, volta para 1×.
+- Atalhos **matar** (todos os inimigos) e **curar** (casa cheia).
 
-- mudar o nível de cada upgrade (passe o mouse no nome para ver o que ele faz);
-- adicionar jacarés, tanks, ranges, rushers e healers, que atacam a casa do campo de treino (ela ganha vida enquanto houver inimigos de teste);
-- dar **+1 de um upgrade épico** direto, fazer **todo inimigo soltar presente**, ligar munição infinita, casa invencível, noite e **chuva** (fica até desligar), fazer **cair um raio** num inimigo na tela, encher a munição e curar a casa;
-- chamar o velho Bill, ganhar 20 ou 100 dentes e rever a cutscene do primeiro encontro.
-- **Mouse solto**: com o painel aberto o mouse não fica mais preso na tela (o pointer lock desliga e o cursor vira uma cruz), então dá para clicar nele. Fechou o painel, o mouse volta a prender no próximo clique.
-- **Todos os inimigos**: jacaré, de capacete, de colete, de capacete e colete, tank, range (revólver, 2 revólveres, escopeta), rusher, rusher da dinamite, healer, **elite**.
-- **Armas** (escopeta, uzi, revólveres, lança-chamas) e **corpo a corpo** (faca, katana, machado): o botão aceso é o atual.
-- **Defesas**: cada botão coloca a defesa no nível máximo (placas, cercado, minas, armadilhas, Antony, fogueiras, besta, filhote, para-raio) e "tirar defesas" zera.
-- **Cauda do Açu**: liberar o item da cauda sorteado ou soltar a cauda no chão ao lado do jogador. **Eventos**: inclui o **eclipse**.
+**Abas:**
+- **JOGO**
+  - Partida: treino, roguelike do zero (sem Jacarélandia e sem abertura) ou menu.
+  - Wave: campo (1 a 110) com − / +. "Jogar nela" começa o roguelike direto nessa wave, já com o personagem e o cenário certos. "Pular para ela" funciona durante o roguelike. Abaixo do campo aparece o que é aquela wave (por exemplo "chefão: a cuca · pântano" ou "wave 41 na tela · queimada"), porque o número do painel conta os chefões. Também tem atalhos para o começo de cada cenário (1, 23, 45, 67, 89).
+  - **Build automática**, ligada por padrão: começar numa wave sorteia as cartas que a partida teria dado até ali, como no Boss Run.
+  - Fluxo da wave (só no roguelike): terminar a wave, começar já, abrir cartas, bônus inicial, noite na cabana (pacto) e achado do 1º item.
+  - Personagem: Frank, Ricky ou Tony, já com a arma e o golpe de cada um.
+  - Trapaças: munição infinita, casa invencível, todo inimigo solta presente, toda escolha de cartas com épica, encher munição, curar a casa, encher fôlego, habilidade pronta.
+- **INIMIGOS**, separados por mundo (Pântano, Cheia, Queimada, Místico e Assombrado; abre no cenário atual):
+  - Os 6 inimigos do mundo com miniatura, papel (básico, tanque, atirador, rápido, suporte, elite) e quantos estão vivos. O Assombrado mostra também o slimy.
+  - Quantidade por clique (1, 3, 5, 10 ou 20). Arma do range (padrão, revólver, 2 revólveres, escopeta). Capacete, colete e dinamite valem para qualquer inimigo comum.
+  - "Um de cada" solta os 6 do mundo de uma vez.
+  - Chefões do mundo, cada um com: **no treino** (aparece ao lado da casa), **luta** (roguelike na wave dele) e **boss run** (build e relíquias sorteadas). O Crocodilo Australiano e o Caiman Rei, fora do jogo, aparecem no Místico só para o treino.
+  - Eventos do mundo: ligam o evento e soltam o bando com o inimigo daquele mundo.
+- **BILL:**
+  - Bill e dentes: chamar ou mandar embora o Bill e o contrabandista, abrir a loja na hora, rever a cutscene, +20/+100/+1000 dentes ou zerar.
+  - **Escolhas da cabana:** escolha a carta da esquerda (ir à caça, qualquer evento ou um encontro único) e a da direita (trancar a porta, cada maldição, pacto do diabo pagando dentes ou casa, ou um único). "Abrir com essas" abre a noite na cabana com as duas, sem sorteio. "Sortear normal" usa o sorteio da partida. "Começar a wave" mostra o efeito, e "limpar efeitos" tira pacto de sangue, votos e casa amaldiçoada e libera os únicos de novo. Embaixo aparece o que a escolha deixou valendo.
+  - **Contratos:** o contrato atual com barra de progresso, mais os botões cumprir agora, +1 progresso, simular fim de wave (para os contratos de casa, sem golpe e waves), Bill volta e paga, contratos novos na loja e rasgar. Também dá para **assinar direto** qualquer um dos 26 contratos (com busca; * marca os que hoje não apareceriam na loja).
+- **CARTAS:** busca por nome ou descrição; cada carta tem −, +, +5 e máx. Também tem "zerar todas" e "+10 cartas sorteadas". As épicas respeitam as regras de exclusão (gelo × fogo, tóxico liga o veneno).
+- **ARSENAL:** armas (o "+" indica que ainda não é sua e será dada), dar todas as armas, corpo a corpo, consumíveis (+5 de dinamite, pimenta, gelo e cerca), relíquias (busca, ligar e desligar uma por uma, dar todas, tirar todas) e cauda do Açu.
+- **DEFESA:** cada defesa e parceiro vai para o nível máximo, com botões "todas/todos" e "tirar".
+- **MUNDO:** cenário (os 5 e o tema azul; no roguelike a wave vai junto), sortear a paleta do 1º cenário, noite, chuva e raio.
+
+**Usabilidade:**
+- Com o painel aberto, o mouse fica solto.
+- Clicar num botão não prende mais o foco: o WASD continua andando.
+- Rolar o painel não dá zoom na câmera.
+- As ações que precisam de um campo, quando feitas no menu ou na Jacarélandia, abrem o treino sozinhas.
+- Botões que não valem no momento aparecem apagados, com o motivo ao passar o mouse.
+
+**Bill do treino igual ao da partida:** no treino, o Bill agora tem as mesmas abas do roguelike, todas liberadas: ARMAS, DEFESA, PARCEIROS e **CONTRATOS**. Ele não vende mais relíquias, que ficam com o contrabandista, como na partida. Toda chegada traz 3 contratos. Os abates no treino contam para o contrato, o HUD do contrato aparece e o Bill paga (ou rasga) quando volta.
+
+**Bugs corrigidos do painel antigo:**
+- O − / + da wave travava em 60.
+- "Jogar nessa wave" a partir do treino caía na Jacarélandia.
+- Depois de qualquer clique no painel, as teclas paravam de chegar ao jogo.
+- Os chefões de cada wave podiam vir trocados pela rotação da partida.
+
+Testado no navegador: as 45 cartas possíveis da cabana abrem, aparecem e podem ser escolhidas (o evento escolhido vale na wave seguinte). No treino, aceitar um contrato na loja, matar jacarés, cumprir e o Bill pagar na volta (+24 dentes). Depois da aba BILL, 1.477 cliques automáticos sem erro. Antes dela, 1.418 cliques automáticos em todos os botões de todas as abas e mundos, no treino e no roguelike, sem nenhum erro. Também testados: os 10 chefões no treino, luta e Boss Run, P com e sem o apelido e o 0806.
 
 ## Menu e configurações
 
@@ -2054,3 +2086,866 @@ Relíquias novas, inventário e uma Jacarépedia completa.
 - Balanço: loja com 3 relíquias, presentes com 5% de chance de relíquia, e Espoleta Premium, Pântano Místico e Sacola de Caçador mais fracos.
 - Apresentação só para inimigos novos, castores escondidos atrás da casa e música parada na pausa e no inventário.
 - Correção: a besta agora atordoa o Açu.
+
+## Inimigos do Pântano Assombrado (depois da v0.45)
+O último cenário (Pântano Assombrado, waves 89 em diante) ganhou os seus próprios jacarés. Antes ele repetia os do Místico.
+- Sprites: 49 quadros recortados dos GIFs e montados por script, embutidos em base64 (`HA_SRC`) como os dos outros inimigos.
+- Correção: na primeira versão os sprites eram carregados por arquivo. Abrindo o jogo direto do arquivo (`file://`), o canvas ficava bloqueado ("tainted"): a Jacarépedia travava e o painel dev parava de funcionar. Agora estão embutidos, e a Jacarépedia e o painel dev não quebram mais se um canvas ficar bloqueado.
+- Trocas (`HAUNT_SWAP`): básico → **Megagator**, tank → **Slime Fatty**, range → **Ghost**, rusher → **Skeleton**, healer → **Necromancer**, elite → **Robot Gator**. Como nos outros cenários, cada novo estreia a cada 2 waves em ordem sorteada (`HAUNT_AT`/`HAUNT_INTRO`), e o elite a partir da 8ª.
+- **Megagator** (básico, 260 de vida): base do crusher. O braço levanta por cima da cabeça e desce esmagando na frente do peito, sem o braço de trás nesses quadros, como no crusher. Morre tonto e cai deitado.
+- **Slime Fatty** (tank, 380): usa a IA do roller (rola até a casa, vira linha de frente e estoura se for ignorado). Quando morre, ou estoura, solta de 1 a 3 **Slimys**.
+- **Slimy** (220, velocidade 42): não tem ficha própria na Jacarépedia; aparece na foto do Slime Fatty, junto com ele (`com` na entrada). Pequeno, lento e resistente. Cada mordida envenena a casa por 4 s (3 de dano por segundo, cresce com as waves), com bolhas verdes e o aviso "CASA ENVENENADA!".
+- **Ghost** (170, mecânica nova): alterna entre etéreo e sólido. Etéreo fica transparente, anda mais rápido e os tiros atravessam. Sólido fica mais lento e apanha. Passa por cima das cercas e, para morder a casa, precisa aparecer. A faca pega sempre (dano em dobro). Ao morrer, some em fumaça.
+- **Skeleton** (rusher, 60): corre muito e desmonta fácil.
+- **Necromancer** (230): base do super lizard. Flutua meditando com as 4 runas girando em volta e o círculo tracejado no chão no lugar da sombra, levanta o braço quando conjura e, ao morrer, cai deitado. Ronda a casa de longe e abre um círculo de runas no chão, de onde saem 2 esqueletos. Ele mantém no máximo 4 esqueletos seus, e o mapa no máximo 10.
+- **Robot Gator** (elite, 1400): fica bem longe da casa, para, carrega um brilho vermelho no canhão do peito e solta rajadas de 3 lasers (14 cada), que saem do canhão. A pose de cabeça solta com fios é a morte dele. Os lasers passam por cima das cercas e das outras defesas.
+- Jacarépedia: os 6 novos entram em "Jacarés" (habitat Assombrado). Com o slimy dentro da ficha do Slime Fatty, são 30 e cabem na grade de 6x5 de sempre.
+- Dentes, painel de dev (+1 de cada) e a lista de elites também foram atualizados.
+- Testado no navegador, sem erros: cada mecânica isolada (fantasma 9/9 tiros atravessando no modo etéreo, slime fatty soltando 1, 2 e 3 slimys, veneno na casa, invocação, rajada de laser) e as estreias das waves 90/92/94/96. O save foi restaurado no fim.
+
+## Purussaurus, o colosso (depois da v0.45)
+O último chefão do Pântano Assombrado (wave 110) agora tem sprite próprio e uma luta nova. Antes ele ficava desligado e voltava o chefão antigo.
+- **O colosso**: ele fica numa lateral do mapa, na esquerda ou na direita, e o corpo dele está fora do mapa.
+  - Só aparecem a cabeça (bem grande) e as duas patas, uma acima e outra abaixo dela, cobrindo a lateral de cima a baixo.
+  - Ele nunca aparece inteiro na tela, e ninguém entra na cabeça nem nas patas.
+  - Fica longe da casa: a parte de trás da cabeça e das patas sai para fora da tela.
+  - Ele fica por cima de todo o cenário: lápides, pedras e árvores nunca cobrem ele. A vegetação continua dos dois lados do mapa.
+  - Chegar perto demais da cabeça ou de uma pata faz ele empurrar o jogador para trás (sem dano, só um tranco).
+  - As patas se movem sozinhas na patada, sem a linha de braço, e a mordida também não tem mais o tubo do pescoço.
+  - As animações de inspirar e rugir estavam trocadas: agora o inspirar usa os quadros com as linhas entrando na boca.
+  - O corpo nunca é mostrado.
+- **Só a cabeça leva dano.** Atirar na boca enquanto ele inspira dá 3x. Depois da mordida a cabeça fica tonta no chão por 2,4 s e leva 1,6x.
+- **Patada**: a pata estica até o círculo vermelho (no jogador ou na casa) e esmaga. Derruba cercas, faz um tremor que atordoa e fica presa 1 s no chão.
+- **Mordida**: a faixa no chão mostra para onde vai. A cabeça avança até você ou até a casa.
+- **Inspirar + rugido**: puxa o jogador para a boca (a esquiva escapa); chegar perto demais é mordida. Depois vem o rugido, com uma onda que atordoa.
+- **Troca de lado**: depois de 3 ou 4 golpes ele afunda na borda. Então vem uma de duas coisas:
+  - **a cauda**: ela entra sozinha pelo outro lado, numa faixa na altura do jogador (marcada no chão), e varre até a metade da arena;
+  - ou ele volta direto do outro lado.
+- **Furioso (metade da vida)**: brilho vermelho, golpes mais seguidos, patada dupla, duas caudas seguidas e chuva de ossos.
+- **Chegada em cinema**: aparecem barras pretas, a câmera vai para a borda dele e a terra treme cada vez mais, com bichos fugindo e árvores balançando. Uma pata bate, depois a outra, e a cabeça sobe devagar. Então ele dá o rugido: clarão, onda de choque, zoom e o ar saindo da boca. O nome dele entra logo depois.
+- **Morte em cinema**: a música para e a tela congela num clarão. Ele agoniza rugindo, com explosões grandes e seguidas pela cabeça e pelas patas, que se debatem. Ergue a cabeça bem alto e desaba no chão: tremor enorme e um estouro final por toda a cabeça. Solta o último suspiro de olhos fechados e **fica caído ali**, sem sair da tela.
+- **Vitória**: depois da cutscene, a partida acaba com a tela **VITÓRIA!** em dourado, ao som de uma fanfarra curta. A tela mostra abates, waves, tempo, "VOCÊ DERROTOU" com o Purussaurus, cartas e relíquias, o ranking e os botões de sempre. No Boss Run continua a tela de vitória do Boss Run.
+- **Câmera**: afastar o zoom (nas cutscenes, na luta ou em telas largas) nunca mostra a parte de fora do mapa. A NEBLINA (que fica em volta do jogador) some durante as cutscenes dele, para não embaçar a tela.
+- **Contra-ataque com a faca (janela curta)**: uma estrelinha discreta pisca no ponto certo (na boca, na pata ou na cauda). Acertar a faca nele cancela o golpe:
+  - **mordida**: a faca na boca nos últimos 0,24 s antes do bote ou durante o bote. Cancela a mordida, dá 2,5% da vida dele e deixa a cabeça tonta 3,2 s;
+  - **patada**: a faca embaixo da pata nos últimos 0,2 s antes dela cair. A pata volta sem esmagar ninguém, nem a casa;
+  - **cauda**: a faca na faixa nos últimos 0,24 s antes da pancada ("CAUDA PREGADA!"). A pancada não acontece;
+  - **inspirar**: muito tiro na boca (3% da vida dele) faz ele engasgar e ficar tonto;
+  - na fúria as janelas ficam 25% menores.
+- **3 QTEs** (o jogador fica preso e ele espera; não dá para atirar, golpear nem esquivar):
+  - **Na boca** (a mordida ou o puxão te pega): alterne A e D rápido para encher a barra, que desce cada vez mais rápido. **Falhou: DEVORADO, morte na hora.** Escapou: a cabeça fica tonta 2,6 s;
+  - **Preso na pata** (a patada te acerta): 4 teclas (W, A ou D) na ordem, cada uma com o seu tempo (0,6 s; 0,45 s na fúria). Tecla errada ou atrasada conta um erro (X vermelho). **No 3º erro: ESMAGADO, morte na hora.** Escapou: a pata volta e ele fica tonto;
+  - **Segure a cauda** (a cauda te acerta): aperte ESPAÇO quando o ponteiro passar no verde. Acertou: 3% da vida dele. Errou: perde 2 corações e fica atordoado (não mata).
+- **Mais dano na casa**: patada 55 (era 30), mordida 110 (era 60) e cauda 60 (era 25). Ele também mira mais na casa: 55% das patadas e 50% das mordidas.
+- Na morte, os dentes e o presente caem na frente da cabeça.
+- As peças foram recortadas do GIF (cabeça parada, piscando, rugindo, inspirando e mordendo, mais as patas e a cauda em 4 quadros) e embutidas em base64, como os inimigos do Assombrado.
+- A ficha dele voltou para a Jacarépedia (Chefões, 7 de 10), e o retrato aparece no banner e na barra de vida.
+- **Jacarépedia: close no rosto dos chefões.** Na aba Chefões, a foto e os selos mostram só o rosto de cada um: Açu, Cuca, Nilo, Anaconda, Jaré, Gavial e Purussaurus. As outras abas e os retratos fora da Jacarépedia continuam com o corpo inteiro.
+- Testado no navegador, sem erros:
+  - chegada pela wave 110 e troca de lado (direita, esquerda, direita);
+  - a cauda acertando o jogador e a casa;
+  - fúria com patada dupla, bloqueio da cabeça e dano 1x / 3x / 1,6x;
+  - vitória e o close de todos os chefões;
+  - os 3 QTEs (escapando e falhando: DEVORADO, ESMAGADO, 2 corações) e o contra-ataque na mordida (com a faca de verdade), na pata, na cauda e o engasgo;
+  - sem tiro durante o QTE, a pata só esmagando no 3º erro, o empurrão perto da cabeça e as cutscenes de chegada e de morte até a vitória;
+  - numa tela larga (1900×880), a vista nunca passa dos limites do mapa; o corpo fica caído e a tela VITÓRIA! toca a fanfarra uma vez;
+  - o save foi restaurado.
+
+## Bebezinho e os Manos com sprites (depois da v0.45)
+
+- O chefão Bebezinho voltou para o rogue (saiu do `NB_OFF`) e para a Jacarépedia, com sprites recortados do GIF (`BB_SRC`).
+- Nomes: **Bebezinho** (base Rusher), **Gordin** (base Roller), **Magrin** (base Ranged, com a thompson) e **Fortin** (base Crusher).
+- As peças soltas do GIF são as pernas do Bebezinho, do Magrin e do Fortin e os braços do Fortin. Elas foram montadas em tiras prontas (`bSuckP/W`, `bFlyP/W`, `cShootP/W`, `lIdleP/W`: P parado, W andando com o passo das pernas). No agarrão, o Fortin usa só a pose de ataque (sem braços extras).
+- **Cutscene de entrada** (barras de cinema): a câmera vai em cada um quando ele chega (o bebê desce e chora, o Gordin rola, o Magrin dá uma rajada pro alto, o Fortin cai do céu) e mostra um cartão grande com o nome e o papel. No fim, a câmera abre no grupo e vem o banner. As árvores ficam transparentes também durante a cutscene.
+- **Luta em turnos**: só um mano ataca por vez, na ordem Gordin → Magrin → Fortin → Bebezinho. Antes de atacar, o da vez treme com uma seta colorida e mostra o nome e o que vai fazer. Entre os ataques há 1,5 s de pausa (0,9 s quando algum mano já voltou como fantasma).
+- Fora da vez: o Gordin e o Fortin ficam de guarda perto do bebê. O Magrin anda em volta da casa o tempo todo.
+- **Gordin**: rola 3 vezes na direção do player, com faixa vermelha avisando, e fica parado onde a última rolada terminou (não volta ao lugar). Atropelou o player: arremessa bem longe (~600 px, para na parede da casa) e atordoa 2,1 s. Atropelou um irmão: tira 8% da vida dele, empurra e atordoa 1,8 s ("FOI MAL, MANO!"); se era a vez do irmão, ela acaba.
+- **Magrin** (peças do GIF: idle, pernas, morto, dano, arma):
+  - Idle parado com o olho aberto, piscando de vez em quando; as pernas dão o passo quando ele anda.
+  - Levou tiro: faz a pose de dano por um instante, e tomar tiro durante a mira atrasa o disparo (no máximo 1,2 s).
+  - Morreu: fica deitado no chão (pose de morto) e a lápide aparece 1,2 s depois.
+  - A thompson gira na mão e **foca o player**. Na vez dele, firma, mira o player com laser (trava um instante antes) e solta 3 rajadas de 3 balas.
+  - Bala que acerta o player: **atordoa** (1,3 s), a arma vira para a casa e o Magrin solta uma rajada de 6 balas nela (essas não atordoam de novo). Errou o player: as balas seguem e podem acertar a casa.
+- **Fortin** (peças do GIF dele: idle piscando, pernas, braços parados, modelo de posição, braços do agarrão, morte):
+  - Idle com o olho sempre vermelho, piscando só de vez em quando; pernas andando; braços parados na mesma posição do modelo (os dois por cima do corpo).
+  - Fora da vez dele, segue o Bebezinho. Na vez, persegue contornando a casa (não empaca mais na parede) e tenta 2 investidas (pisca vermelho antes). No bote abre os braços (arco + C); no agarrão só o laço com os dois braços em volta do player.
+  - Pegou: o player aparece com o sprite de agarrado entre os braços dele (braço de trás atrás do player, o da frente por cima) e começa o QTE de cliques (painel da anaconda, um pouco mais fácil que antes). Soltou: ele perde 12% e fica tonto. Falhou: -2 corações e atordoado.
+  - Morreu: animação de morte no chão e a lápide aparece 1,2 s depois.
+  - Se apanhar fora da vez, é o próximo, mas nunca duas vezes seguidas.
+- **Bebezinho**: voa rápido em volta da casa e pelo cenário (muda de sentido a cada 3–6 s). Não toma dano enquanto tiver mano ou lápide. Na vez dele, revive um mano de uma lápide (ajoelhado rezando) ou chora. Tiro nele enche o choro; cheio, ele chora (atordoa e dá manha aos manos) e o Fortin vem na hora atrás do player ("MEXEU COM O BEBÊ!"). Sem ninguém, foge e passa a tomar dano.
+- **Sinergia entre os manos** (o player preso ou atropelado vira chance de bater na casa):
+  - Fortin agarrou o player: o Magrin ou o Gordin (quem estiver vivo; se os dois, sorteado) ataca a casa. O Magrin mira a casa com laser e solta 6 balas; o Gordin rola direto nela (dano de rolada ×1,6).
+  - Gordin atropelou o player e a rolada não vai pegar a casa: o Fortin ou o Magrin ataca a casa. O Fortin corre até a parede e dá uma porrada ("PORRADA!", 70 de dano).
+  - Bala do Magrin atordoou o player: o próprio Magrin atira na casa (como antes).
+- **Tiros do Magrin rebatíveis**: são amarelos com anel branco, iguais aos do revólver do Gavial Armado. Golpe de faca neles: "REFLETIU!", a bala volta teleguiada no Magrin e tira 4% da vida dele.
+- **Choro estridente**: o Bebezinho tem um SFX próprio de choro (três soluços agudos com vibrato), na cutscene e sempre que chora.
+- **Fase 2** (vida da família abaixo de 50%): banner "OS MANOS SE JUNTARAM!" e os manos passam a atacar em dupla ("DUPLA!"), sempre dois e nunca os três, revezando os pares. A sinergia continua valendo.
+- **Bebezinho com sprites novos** (GIF dele: idle, pernas, manha/choro, rezando, desesperado correndo, morto, chupeta):
+  - Anda no chão com as pernas do GIF (parado: chupando a chupeta; andando: pernas alternando). Na cutscene desce do céu e pousa.
+  - Chorando usa a pose de manha; a chupeta sai voando girando e some. Revivendo um mano: ajoelhado rezando. Morto: deitado, sumindo aos poucos.
+  - Sempre prioriza reviver: assim que aparece uma lápide, larga tudo (menos o choro) e vai rezar nela, sem esperar a vez.
+  - Sozinho no fim da luta: corre desesperado (pose própria, com pernas) e a chupeta fica girando em volta dele. Se a chupeta encostar na casa, tira 8 de dano (no máximo a cada 0,5 s).
+- **SFX dos manos**: grunhido grave do Fortin (começo da vez, agarrão, porrada na casa), risadinha "he-he-he" do Magrin (quando atordoa o player e quando vai na casa), impacto pesado do Gordin (fim de cada rolada, atropelo do player e de irmão).
+- Cutscene: os cartões mostram só o nome (sem subtítulo), inclusive o do Bebezinho.
+- Gordin não fica mais grudado na casa: a rolada só bate na casa se estiver indo na direção dela, e depois de bater ele quica 150 px para trás.
+- **Jacarepédia**: Gordin, Magrin e Fortin ganham ficha própria na aba de chefões (vida, velocidade, dano, fraqueza e anotações). Cada um só entra quando é derrotado (vê-lo na tela não conta). A aba de chefões passou para 15 lugares (5 x 3) e a família aparece de corpo inteiro na foto. O texto do Bebezinho foi atualizado com as mecânicas novas.
+- Árvores na frente da família ficam transparentes. O retrato de morte mostra o mano que destruiu a casa com o sprite novo (bala do Magrin agora mostra o Magrin).
+- Testado: cutscene, turnos, Magrin em volta da casa, QTE, revive, tela de morte com o Fortin, sem erros.
+
+## Loja do Bill variável: defesas e parceiros novos (depois da v0.45)
+
+- **Vitrine por partida**: no começo de cada run o Bill sorteia o que vai vender. Ficam sempre as Placas de Metal e o Para-raio. Da barreira entram 2 entre Cercado, Arame Farpado, Trincheira e Estacas; do chão, 2 entre Minas, Armadilhas, Vespeiro, Lamaçal e Caldeirão de Óleo; da torre, 1 entre Besta no Telhado, Torreta Potente, Morteiro e Holofote; dos parceiros, 4 entre Primo Antony, Castores, Barata Joey, Tatu-Bola, Garça, Capivara e Macaco-Prego. A ordem em que as defesas vão liberando também muda. Nem toda run tem o cercado. *(regras mudaram; veja "Vitrine nova do Bill e parceiros novos" abaixo)*
+- **Arame Farpado** (55/130/240): anel de arame no fim da terra. Não segura ninguém, mas quem passa fica lento e leva 14/22/34 de dano por segundo. Nível 1 cobre só os 4 lados e o nível 2 fecha o anel. Só tiro inimigo e explosão arrebentam os pedaços. No máximo vira CONSERTAR.
+- **Trincheira** (50/115/210): 4 valas retas longe da casa (norte, sul, leste e oeste; as diagonais ficam abertas), com os sacos de areia do sprite do lado de fora.
+  - Ao entrar o personagem afunda no buraco (as pernas somem na vala), toca um SFX de baque + acorde e aparecem setinhas douradas e um ícone de buff no HUD, sem texto.
+  - Dentro da vala: +15/25/35% de dano e +20/35/50% de recarga.
+  - Durante a wave (sem chefão), sair exige esquiva ou ficar ~0,3 s forçando o passo (escalando). Entre waves é livre.
+  - O buraco usa o sprite de terra, levemente escurecido (montado em 9 partes no tamanho de cada vala) e o personagem fica sempre por cima dos sacos de areia.
+  - Jacaré não fica lento: ele trava ~0,45 s para pular a vala.
+- **Torreta Potente** (70/110/170/240/330/450, 6 níveis): minigun num tripé (sprite). A cada wave ela é colocada num lado sorteado da casa, longe o bastante para o telhado não esconder. Mira sozinha no jacaré mais perto, para qualquer lado, e dispara rajadas de 4 a 8 tiros (30 a 66 de dano cada). A cada 2 níveis a arma evolui e o sprite muda (3 armas).
+- **Colmeia** (antigo Vespeiro; 40/85/140): 2 a 4 colmeias (sprite de colmeia no poste) em volta da casa. Quem passa perto fica lento e leva ferroada.
+- **Baratas** (parceiro, 6 níveis: 45/70/110/150/210 e o upgrade final de 480), com sprites próprios (de lado e de frente):
+  - nível 1: **Joey**, que só busca as caixas de munição e traz até você;
+  - nível 3: chega o **Eddie**, que às vezes (7%) revira um jacaré morto, acha um kit médico e leva até a casa;
+  - nível 5: chega o **Hal**, que busca os presentes;
+  - níveis 2 e 4 deixam as baratas mais rápidas;
+  - upgrade final: +5% de munição, +5% de cura nos kits e +5% de chance de relíquia nos presentes que elas trazem.
+  - As baratas contornam a casa pelas quinas em vez de travar na parede.
+  - Em jogo as baratas usam só o sprite de lado (parada fica num quadro fixo); o sprite de frente aparece só no ícone da loja.
+  - Na Jacarepédia (aliados) cada barata tem a sua ficha (Joey, Eddie e Hal) com o sprite do jogo; Eddie entra no nível 3 e Hal no 5. A aba de aliados agora tem 12 lugares (4 x 3).
+- **Arame Farpado com sprite**: o anel no fim da terra usa os 8 rolos de concertina (cada trecho pega o rolo da mesma direção). O trecho danificado vai ficando transparente e treme ao levar tiro.
+  - Na loja o card muda conforme a próxima compra: BARATA JOEY (coleta munição), BARATA EDDIE (coleta kits médicos), BARATA HAL (coleta presentes), cada uma com o ícone de frente; o UPGRADE FINAL fica dourado como o das armas e mostra as três.
+- **Dev panel**: a aba DEFESA lista todas as defesas (as novas incluídas) e uma seção PARCEIROS, com botões para pôr cada uma no máximo, "todas", "tirar defesas" e "tirar parceiros". Botões das que estão ativas ficam amarelos.
+  - Consertos: minas, armadilhas, fogueiras e castores não funcionavam no campo de treino; as defesas novas que exigiam wave em andamento agora valem no treino; "tirar defesas" agora remove também cerca, Antony, castores, parede dupla e as novas.
+- **Poças com sprite** (pequena e grande, animadas): o veneno usa a roxa, o fogo a laranja, o Lamaçal a de lama, o Slime Fatty deixa uma de slime ao estourar e jacaré congelado ganha uma de gelo embaixo.
+- **Tatu-Bola** (parceiro, 65/135/230): rola em volta da casa sem parar, atropelando e empurrando quem estiver no caminho. *(removido depois; veja abaixo)*
+- **Estacas** (45/105/190): espinhos (sprite) em volta da casa, inclinados para fora nos lados. Quem encosta leva 35/55/80 de dano e é jogado para trás. Cada uma aguenta 3/5/7 pancadas e é reposta a cada wave.
+- **Lamaçal** (35/75/130): 3, 5 ou 6 poças de lama (um pouco menores) em volta da casa onde o jacaré anda devagar. A poça fica parada e só borbulha quando tem jacaré andando em cima. No nível 3, às vezes ele atola e fica parado 1 s.
+- **Caldeirão de Óleo** (55/120/210): dois caldeirões no telhado. Jacaré colado na parede leva um banho de óleo fervendo, com 60/90/130 de dano em área, e pega fogo. *(removido depois; veja abaixo)*
+- **Morteiro** (75/160/280): atrás da casa, atira uma granada em arco no maior grupo de jacarés (70/110/160 em área). Não acerta quem está colado na casa. Não arrebenta o arame.
+- **Holofote** (60/130/230): lanterna (sprite) fixa no telhado, girando e varrendo o pântano. Quem a luz pega fica cego (parado) por 0,6 s e leva dano por segundo. No nível 3 a luz queima.
+- **Defesas sem sobrepor**: no começo de cada wave as defesas do chão (torreta, espinhos, lama, colmeias, fogueiras, minas e armadilhas, nessa ordem) procuram um lugar livre mais longe da casa, sem encostar umas nas outras, nas valas, na cerca, no arame ou no telhado. Podem sair um pouco da areia. Comprar uma barreira nova reorganiza o resto na hora.
+  - Com Cercado, as valas da Trincheira ficam por dentro da cerca.
+  - O Velho Bill escolhe a vaga com menos defesas: à direita ou à esquerda da casa, mais perto ou mais longe, mais acima ou mais abaixo. Chega e vai embora pelo lado onde estacionou.
+- **Garça** (parceiro, 55/120/210): voa em volta da casa e mergulha no jacaré mais perto dela, de preferência nos atiradores e nos filhotes. *(removido depois; veja abaixo)*
+- **Capivara** (parceiro, 6 níveis): veja "Capivara e morteiro com sprites" logo abaixo.
+- **Macaco-Prego** (parceiro, 50/110/195): fica no telhado jogando coco nos jacarés, que levam dano e ficam tontos. *(removido depois; veja abaixo)*
+- Baratas, Tatu-Bola, Garça, Capivara e Macaco-Prego entram na aba de aliados da Jacarepédia quando comprados.
+
+## Capivara e morteiro com sprites (depois da v0.45)
+
+- Sprites novos em `sprites/defesas/`: `morteiro.png` e `capivara.gif` (2 quadros). Vão embutidos em base64 no jogo (`MORT_IMG`, `CAPI_IMG`), como os outros, para funcionar abrindo pelo arquivo.
+- **Morteiro:** o tubo azul na base de madeira fica no lugar do desenho antigo, atrás da casa. No tiro ele dá um coice (achata um pouco), e a granada e a fumaça saem da boca do tubo. O ícone da loja usa o mesmo sprite.
+- **Capivara, rework (6 níveis: 50/75/110/150/200/260):** a cada 2 níveis ela cresce e muda de sprite.
+  - **Bebê Capi** (níveis 1 e 2), **Capivara** (3 e 4) e **Vovô Capi** (5 e 6).
+  - Na loja, o card mostra o nome e a cabeça (as cabeças do lado esquerdo do GIF) da capivara da próxima compra. O botão diz CRESCER quando a compra troca de estágio.
+  - No começo de cada wave ela sorteia um lado, anda até lá (sprite andando, 2 passos) e senta (sprite sentada), olhando para fora da casa.
+  - Jacaré que chega perto dela **fica parado** na frente, olhando para ela (não é lentidão), soltando uns coraçõezinhos.
+  - Depois de um tempo ele ignora a capivara de vez e segue andando.
+  - Por nível: alcance de 120 a 225 px, até 3/4/5/6/8/10 jacarés parados ao mesmo tempo, por 2,5/3,2/3,8/4,5/5,2/6,5 s.
+  - Chefões não param.
+  - **Saiu:** a cura da casa e a lentidão em volta dela.
+- Jacarépedia (aliados) com o texto novo.
+- Testado no navegador:
+  - a capivara anda até o ponto sorteado e senta;
+  - num grupo de 6 jacarés, 5 pararam (o limite do nível 3) e seguiram depois do tempo;
+  - jacaré sozinho fica totalmente parado (num grupo, os de trás ainda empurram um pouco os da frente);
+  - os 3 estágios andando e sentados, os ícones da loja e o morteiro atirando;
+  - sem erros no console.
+
+## Vitrine nova do Bill e parceiros novos (depois da v0.45)
+
+- **Vitrine por run** (`ROSTER_POOLS`, `rollRoster`):
+  - **Barreira, 1 por run:** Cercado, Arame Farpado, Trincheira ou Estacas.
+  - **Defesas simples, 2 por run:** entre Minas, Armadilhas, Colmeia, Lamaçal, Besta no Telhado, Torreta Potente, Morteiro e Holofote.
+  - **Parceiro, 1 por run:** Primo Antony, Baratas, Capivara, Sapo-Boi, Tartaruga-Mordedora ou Tio Tinga.
+  - Sempre: Placas de Metal, Para-raio e o Filhote de Açu (pela cauda).
+  - **Castores (Carpinteiro) e Parede Dupla** saíram do sorteio: aparecem em toda run, do 2º cenário em diante.
+  - Ordem de liberação na aba Defesa: placas, barreira e 1ª simples na 1ª visita; para-raio na 2ª; 2ª simples na 3ª.
+- **Removidos:** Caldeirão de Óleo, Garça, Macaco-Prego e Tatu-Bola (loja, código, Jacarépedia e painel dev).
+- **Parceiros novos** (os sprites ainda são pixel art provisória desenhada no código):
+  - **Sapo-Boi** (55/120/210):
+    - fica num canto da casa e, a cada 9 s, pula para outro canto;
+    - lambida no jacaré mais perto a cada 2,6/2,0/1,5 s: 30/50/75 de dano e veneno;
+    - o jacaré lambido fica ZONZO e anda cambaleando para longe da casa por 1,4/1,9/2,4 s;
+    - no nível 3, ENGOLE inteiros os pequenos ("GULP!"): rushers de todos os cenários, esqueletos e slimys.
+  - **Tartaruga-Mordedora** (60/130/220):
+    - anda devagar até o jacaré mais perto de morder a casa e trava a boca nele ("NÃO SOLTA!");
+    - ele fica preso no lugar por 3/4/5,5 s levando 18/30/45 de dano por segundo (elites ficam metade do tempo);
+    - depois ela solta e procura o próximo. Sem ninguém por perto, volta para o lado da casa.
+  - **Tio Tinga** (60/140/230): jacaretinga aposentado de chapéu de palha.
+    - A cada 14/11/8 s sai de trás da casa até o maior grupo de jacarés e grita "PSIU! FESTA NO BREJO!".
+    - Até 3/5/7 jacarés vão atrás dele em fila, sem morder nada, para longe da casa, por 4/5/6 s.
+    - No fim ele volta correndo, e os enganados ficam tontos 0,9 s ("ENGANADO!").
+  - Os três têm ficha na aba Aliados da Jacarépedia e botões na aba DEFESA > PARCEIROS do painel dev.
+- Testado no navegador:
+  - sorteio da vitrine (6 sorteios conferidos);
+  - sapo lambendo, deixando zonzo e engolindo rusher;
+  - tartaruga prendendo por 4 s e soltando;
+  - Tio Tinga levando 5 jacarés para longe e voltando;
+  - loja com os ícones novos;
+  - sem erros no console.
+
+## Sapos, Mordedora e Tio Tinga com sprites (depois da v0.45)
+
+Os três parceiros novos ganharam sprites (`sprites/defesas/sapos.gif`, `mordedora.gif` e `tio-tinga.gif`, embutidos em base64) e passaram a ter 6 níveis.
+
+- **Sapos** (50/80/115/155/200/260): a cada 2 níveis vem um sapo novo, e cada um faz o que o anterior fazia.
+  - **Sapo Cururu** (níveis 1 e 2): lambida simples (dano e um tranquinho).
+  - **Rã Ponta-de-Flecha** (níveis 3 e 4): a lambida envenena.
+  - **Sapo-Boi** (níveis 5 e 6): engole os filhotes inteiros ("GULP!"): os da ninhada e os pequenos de cada cenário (rusher, dasher, blade, icecaster, esqueleto e slimy). Ele prefere mirar nos filhotes e abre a boca na lambida.
+  - Ficam sentados num canto da casa e pulam para outro canto de tempos em tempos, com a animação de pulo do GIF. A língua é o sprite do GIF esticado até o alvo.
+  - Na loja, o card mostra a cabeça e o nome do sapo da próxima compra, e o botão diz TROCAR DE SAPO quando muda o estágio.
+  - Saiu o "zonzo, anda pra longe" da versão anterior.
+- **Mordedora** (60/90/130/170/220/280): os upgrades só aumentam a mordida (35 a 165) e a velocidade (80 a 150).
+  - Caça o jacaré mais perto da casa. Quem fica a menos de 170 px dela **foge desesperado** (corre mais rápido, para longe dela, suando, com um "!!").
+  - Chegando a 170 px, ela dá um bote rápido e morde ("NHAC!").
+  - Sprites: parada, andando (2 passos) e mordendo.
+  - Não prende mais ninguém.
+- **Tio Tinga** (60/90/130/170/220/290; leva de 2 a 8 jacarés, por 3,5 a 6,5 s, a cada 15 a 7 s):
+  - Nível 3 põe o chapéu de palha, e nível 5 acende o cachimbo, no sprite e no ícone da loja.
+  - Andando, usa o corpo e as pernas do GIF; parado, o sprite em pé.
+  - A **festa** é bem chamativa:
+    - globo de festa girando em cima dele, com 6 feixes coloridos varrendo o chão;
+    - luzes coloridas no chão embaixo de cada um;
+    - confete e notas ♪;
+    - o Tio vai dançando, virando de um lado para o outro e quicando;
+    - os jacarés da fila vão dando pulinhos (`e.partyZ`) e correm para alcançar a festa.
+- **Lentidão da lama** é marrom: os jacarés ficam com um tom marrom e pingam lama (`e.mudT`). Antes usava o azul do gelo.
+- **Lentidão do arame** não tem cor: o jacaré só treme e pisca quando leva o dano (`e.wireT`).
+  - Lama e arame não contam mais como "lento" para as sinergias de gelo.
+- Testado no navegador:
+  - sapo-boi engolindo filhote e rushers e envenenando o grandão;
+  - jacarés fugindo da mordedora e as mordidas;
+  - festa do Tio Tinga com 6 jacarés;
+  - os 3 estágios de cada um e os ícones da loja;
+  - lama marrom e arame sem cor;
+  - sem erros no console.
+
+## Ajustes dos parceiros, loja dourada e Jacarépedia
+
+- **Loja sem `undefined`/`NaN`**: no nível máximo o card mostra o texto do último upgrade (sem a seta "antes → depois") com o selo **★ NÍVEL MÁXIMO ★** em dourado.
+- **Upgrade final sempre dourado**: armas, baratas e qualquer defesa ou parceiro com 2 níveis ou mais. O último quadradinho é dourado e o ícone ganha um palco dourado. O botão do último nível vira **UPGRADE FINAL**.
+- **Textos curtos**: arame, trincheira, torreta, colmeia, estacas, lamaçal, morteiro, holofote, capivara, sapos, Mordedora, Tio Tinga e baratas agora mostram só o número que importa e o que muda no nível.
+- **Parceiros contornam a casa** (`partnerMove`): andam por fora do desenho da casa e viram nas quinas, nunca por cima dela. Nenhum lugar de descanso fica escondido atrás da casa.
+  - Capivara, Mordedora e Tio Tinga moram na frente.
+  - Os sapos usam as 4 quinas por fora e só pulam para o canto vizinho.
+  - A capivara anda um pouco mais rápido (90).
+- **Tio Tinga** tem o tamanho do Antony (sc 4). A festa virou **boteco**:
+  - saem o globo de discoteca, as luzes coloridas e o confete;
+  - entram um brilho quente de lampião, canecos de chope com brinde de vez em quando e um "SAÚDE!" ou ♪ ocasional;
+  - a turma balança de leve em vez de pular.
+- **Mordedora** é mais rápida desde o nível 1 (120 → 190) e enxerga mais longe (650). Ela escolhe um jacaré e o persegue por até 9 s, mesmo que ele fuja até 1100 de distância da casa.
+- **Primo Antony**: 6 níveis (30, 60, 95, 135, 180, 240). Recarga cai de 0,85 s para 0,45 s e os tiros por rajada são 1, 1, 2, 2, 3, 3. Ganha o capacete no nível 3 e o colete no nível 6 (máximo).
+- **Jacarépedia**: a aba Aliados agora tem 16 lugares. Cada parceiro novo tem a própria ficha, com o sprite do jogo:
+  - Bebê Capi, Capivara e Vovô Capi;
+  - Sapo Cururu, Rã Ponta-de-Flecha e Sapo-Boi;
+  - Mordedora e Tio Tinga.
+  - Cada estágio aparece quando o item chega ao nível 1, 3 ou 5.
+
+## Gavial roxo, bossfight sem parceiros e parceiros na Jacarélandia
+
+- **Gavial Armado agora é roxo.** A folha nova (`sprites/boss/gavial/folha.gif`) tem o mesmo layout da antiga, então os sprites embutidos foram repintados com o mapa de cores tirado dela:
+  - 4 cores do corpo passam de azul para roxo; olhos, armas e efeitos ficam iguais;
+  - a lâmina da katana continua azul-clara (igual à `katana-limpa-original.png` enviada);
+  - ícones da barra de vida trocados pelos novos (fase 1 e fase 2);
+  - textos e rastros dele ("HAHAHA!", "VEM CÁ!", título, rastro da esquiva e moldura do agarrão) ficaram roxos; o tiro da uzi continua azul;
+  - os PNGs azuis antigos foram guardados em `sprites/boss/antigo/gavial-azul/`.
+- **Parceiros fogem em qualquer bossfight** (`partnerFleeBoss`), não só do Açu:
+  - capivara, sapos, Mordedora, Tio Tinga, baratas e castores gritam "!!" e correm suando para o mesmo canto do Antony e do filhote;
+  - quando o chefão cai, cada um volta para o seu lugar;
+  - a festa do Tio Tinga acaba na hora em que o chefão chega;
+  - o Antony agora diz "CHEFÃO! Tô fora, primo!".
+- **Chefões esmagam as defesas** (`bossWreck`). Por onde o chefão passa:
+  - cerca e arame quebram em 2 pancadas;
+  - estacas, colmeias e armadilhas somem na hora (com "CRAC!", "PLOFT!" e "CLANC!");
+  - as poças de lama se espalham e somem.
+- **Jacarélandia:** os parceiros novos aparecem depois de comprados na carroça do Bill, cada um com a cutscene e o comentário do Bill:
+  - Joey, Eddie e Hal dão voltas na carroça;
+  - a capivara e a filhote ficam de molho na beira do lago;
+  - o sapo fica numa poça, com uma mosca rondando;
+  - a Mordedora toma sol na poça de baixo;
+  - o Tio Tinga tem um boteco com barril e caneco.
+  - Só conta compra feita a partir desta versão (o save antigo não marcava esses parceiros).
+
+## Trincheira de verdade, Bill afastado e cheat das cutscenes
+
+- **Trincheira bloqueia 50% dos tiros**: tiro de jacaré que passa pelos sacos de areia tem metade de chance de parar ali ("BLOQUEOU!", poeira e som de madeira). O card da loja avisa.
+- **Só se entra pelo lado de dentro**: os sacos de areia são parede para quem está do lado de fora. Quem vem de fora ou pela ponta da vala para nos sacos, mesmo esquivando. Do lado da casa a entrada é livre, como antes.
+- **Buraco com cara de chão cavado**: o sprite repetido deu lugar a um buraco gerado em pixel art:
+  - borda torta e cantos arredondados;
+  - parede de terra no fundo e chão escuro com pedrinhas;
+  - terra revirada em volta da beirada.
+- **Mais longe da casa**: a vala de cima subiu 56 px (era a mais colada no telhado) e a de baixo desceu 12 px. As laterais já ficavam na beira da clareira de areia e não dava para afastar mais.
+- **Velho Bill sem sobrepor as defesas**:
+  - escolhe entre mais lugares (acima e abaixo da vala lateral) e evita vala, sacos de areia, arame e os lugares dos parceiros;
+  - minas, armadilhas, colmeias e estacas pesam menos, porque são pequenas;
+  - ele nunca estaciona fora da clareira se houver outra opção, e fica a 60–230 px da parede.
+- **Cheat `cutscene`** (temporário, como o `bichos`): digitar em qualquer tela libera todos os parceiros na Jacarélandia até recarregar a página, sem salvar nada. Ele repete uma vez as cutscenes dos parceiros: filhote, Antony, castores, baratas, capivara, sapo, Mordedora e Tio Tinga. Na Jacarélandia elas começam na hora; fora dela, na próxima vez que entrar.
+
+## Trincheira com 6 níveis
+
+- A trincheira agora tem **6 níveis**, e os sacos de areia mudam a cada 2 (`sprites/defesas/trincheira-niveis.png`, 3 conjuntos de topo, base, esquerda e direita):
+  - níveis 1–2: saco claro (o de antes);
+  - níveis 3–4: saco de tijolo, mais alto;
+  - níveis 5–6: muralha escura.
+- **Preços**: 50, 80, 120, 165, 220, 290.
+- **Na vala, por nível**: +15/20/25/30/35/45% de dano e +20/27/35/42/50/60% de recarga.
+- **Tiros bloqueados**: 50% nos níveis 1–2, 60% nos níveis 3–4 e 70% nos níveis 5–6. A hitbox e o bloqueio acompanham o tamanho dos sacos de cada estágio.
+- **Loja**: o botão diz **REFORÇAR** quando o próximo nível troca os sacos, e o efeito mostra "SACOS NOVOS". O ícone mostra o saco do estágio atual.
+
+## Boss Run renovado, Bill fixo e chefões em destaque
+
+- **Dicas de botões:** só aparecem na primeira partida com cada personagem (flag `tip_<personagem>` na metaprogressão). No Boss Run nunca aparecem.
+- **Trincheira fora do jogo:** saiu do sorteio de barreiras (`ROSTER_POOLS.bar`), da lista de defesas e da loja (`show: () => false`). O código continua guardado.
+- **Carroça do Bill:** sempre no mesmo lugar, no canto de cima à direita da casa, em cima da areia (`BILL_FIX`). A escolha antiga ficou em `billPickSpot0`.
+- **Ícones:**
+  - Placas de Metal ganharam ícone novo (barras de metal, 32x32).
+  - Castores aparecem na Jacarépedia (os dois, costas com costas).
+  - A carta do Pacto do Diabo não vira mais a Luva de Couro depois da escolha: guarda a relíquia em `pact.devilLast`.
+- **Gavial armado:** a mão de trás agora é roxa, como o resto dele.
+- **Ranking:** voltar rápido para a Jacarélandia ou para o menu não deixa mais o ranking abrir por cima. Cada partida nova invalida o carregamento anterior (`lbGen`).
+- **Boss Run:**
+  - Agora tem 8 chefões: Bebezinho e os Manos (wave 99) e Purussaurus (wave 110) entraram. A grade passou para 4x2.
+  - Cada chefão aparece com o retrato da barra de vida, o nome e o subtítulo. Quem ainda não foi encontrado aparece em silhueta.
+  - Clicar num chefão abre a confirmação "A SUA BUILD VAI SER ALEATÓRIA · tem certeza?" (SIM, LUTAR / VOLTAR, ENTER / ESC).
+  - Introdução própria antes da luta: mostra o retrato do chefão, os ícones das cartas sorteadas (com o nível) e as relíquias. O mundo espera o clique.
+  - Relíquias da build: de 1 (Açu) até 5 (Purussaurus), sorteadas só entre as que o jogador já achou (Jacarépedia). As malditas não entram.
+- **Chefões em destaque:**
+  - Sempre desenhados por cima do cenário (árvores, objetos). O jogador fica na frente quando está abaixo deles. A anaconda continua se enrolando normal.
+  - Contorno brilhante na cor de cada chefão.
+  - Luz própria: recortam a escuridão em volta, de dia e de noite, com um brilho colorido.
+
+## Loja em etapas, O Bill Indica, vender relíquias, fiado, contratos e o Contrabandista
+
+- **Ícone das Placas de Metal** maior (escala 3), parecido com o do cercado.
+- **Abas que destravam aos poucos** (`MERCH`, `shopTabs()`):
+  - 1ª visita: só ARMAS e DEFESA.
+  - A partir da 2ª visita: PARCEIROS e VENDER. O Bill avisa uma vez.
+  - No treino continua tudo no Bill, com relíquias.
+- **O BILL INDICA** (`billPick()`):
+  - Um item ou serviço por vez, recalculado a cada compra.
+  - Prioridade: curar a casa se estiver abaixo de 60%, depois Placas de Metal, depois subir a arma inicial, depois a primeira barreira, depois o primeiro parceiro, e por fim o mais barato.
+  - Ao abrir a loja, o Bill fala qual levaria e já abre na aba do item.
+  - O selo dourado aparece como fita embaixo do ícone na lista e em cima do card.
+- **Lista ordenada:** o que dá para comprar fica em cima, o que é caro demais no meio (apagado) e o que já foi comprado ou está bloqueado embaixo.
+- **VENDER** (aba do Bill e do Contrabandista):
+  - Cada relíquia que você tem vira uma linha com "+N" dentes.
+  - O Bill paga 40% do preço (60% nas malditas). O Contrabandista paga 55% (90% nas malditas).
+  - Vender uma maldita tira a desvantagem junto.
+  - A Cauda Longa (feita pelo Bill) foi para a aba ARMAS.
+- **FIADO** (serviço, a partir da 2ª visita): adianta `20 + 8 × visita` dentes. Na próxima visita o Bill cobra 1,5x do que der; enquanto houver dívida, não tem fiado novo.
+- **CONTRATO DO BILL** (serviço, a partir da 2ª visita):
+  - Um por visita, vale até o Bill voltar, e ele paga na chegada.
+  - Tipos: matar N jacarés (calibrado pela média da partida), matar N no golpe, matar N elites (a partir da wave 12) e terminar toda wave com a casa acima de 50%.
+  - Barra no canto de cima à esquerda, com "CONTRATO CUMPRIDO!" ou "CONTRATO PERDIDO".
+- **O CONTRABANDISTA** (`sprites/contrabandista/folha.png`, 4 quadros de 32x32):
+  - Aparece numa nuvem de fumaça a cada 2 visitas do Bill (2ª, 4ª, 6ª...), no canto de cima à esquerda da casa, com lampião azul à noite.
+  - Vende as relíquias (4 por visita, a trancada volta na próxima vez que ele vier) e também compra.
+  - Na loja, retrato com o casaco aberto e falas próprias. Vai embora junto com o Bill.
+
+## Contrabandista: cutscene, casaco e loja própria (e o travamento da venda)
+
+- **Travamento ao vender:** o botão VENDER do card procurava a relíquia só na lista de itens da loja, não achava e quebrava o jogo. Agora procura também nas relíquias à venda.
+- **Folha do sprite** refeita a partir dos 2 quadros do GIF: em cima, casaco fechado (2 quadros); embaixo, casaco aberto (2 quadros).
+- **Casaco:** só abre com o jogador perto, ou com a loja dele aberta. Abre e fecha com uma estufada rápida e som de pano; ao abrir, as relíquias tilintam.
+- **Chegada:**
+  - Ele vem andando de fininho da mata pela esquerda até o canto de cima à esquerda da casa, com passinhos abafados.
+  - Na primeira vez da partida é uma cutscene: faixas de cinema, câmera nele, som de chegada (zumbido grave, vento e quatro notas descendo) e a fala "psst... ei, garoto...". Clique ou E/ENTER/ESPAÇO pula.
+  - Nas outras vezes ele só chega andando, com o som e um aviso.
+- **Loja própria:**
+  - Tecido escuro com costura azul tracejada no lugar da madeira, e etiquetas azuladas nos itens.
+  - Fundo azul-escuro com o brilho do lampião, balão de fala azulado e aba ativa azul.
+  - No alto da coluna, um varal com as relíquias da visita balançando.
+
+## Contrabandista: animações certas e botão no painel dev
+
+- **Folha nova** (`sprites/contrabandista/folha.gif` → `folha.png`, 128x64): 4 colunas (parado, andando, abrindo, aberto) com 2 quadros cada (linhas).
+  - **Parado:** alterna os 2 quadros devagar.
+  - **Andando:** troca de quadro conforme anda, na chegada.
+  - **Abrindo:** toca quando o jogador chega perto (~0,3 s), e ao contrário quando ele se afasta.
+  - **Aberto:** em loop enquanto o jogador está perto e no retrato da loja.
+- **Painel dev** (aba JOGO, seção VELHO BILL): botão "chamar o Contrabandista".
+  - Ele chega na hora, sempre com a cutscene; clicar de novo manda ele embora.
+  - Funciona também no treino e sem o Bill, e sorteia relíquias se não houver.
+
+## Sem sobreposição, sem fiado, e relíquias e eventos que conversam entre si
+
+- **Sobreposição:** o Contrabandista (com o casaco aberto, que é largo) e o Bill agora são sólidos.
+  - O jogador desliza em volta deles em vez de entrar no sprite.
+  - Enquanto o Contrabandista chega andando, ele não bloqueia ninguém.
+- **Fiado removido** dos serviços do Bill.
+- **Relíquias novas** (loja do Bill e do Contrabandista):
+  - **APITO DE CAÇA** (85): parceiros +30% de dano (Antony, Sapo, Mordedora, Filhote de Açu).
+  - **COLEIRA DE DENTES** (70): +3 dentes por wave para cada parceiro que você tem.
+  - **LATA DE GRAXA** (85): defesas +25% de dano e cercas com +25% de vida.
+  - **CAIXA DE FERRAMENTAS** (75): no começo de cada wave, cercas e arame recuperam 30% da vida.
+  - **BALANÇA TORTA** (65): relíquias vendem por +50% e o Contrabandista cobra 15% menos.
+  - **ESPELHO DE BOLSO** (110): +2% de dano em tudo para cada relíquia que você tem (até +30%).
+  - **ALMANAQUE** (70): eventos acontecem com o dobro de frequência e rendem +50% de dentes.
+- **Eventos novos** (todos os cenários; só aparecem quando fazem sentido):
+  - **NOITE DE FESTA** (precisa de parceiro): parceiros com o dobro de dano, jacarés em bando e mais rápidos.
+  - **FERRUGEM** (precisa de defesa): defesas com metade do dano, jacarés com -25% de vida.
+  - **PRAGA DE CUPIM** (precisa de cerca ou arame): cupins roem cercas e arame a wave toda (até 15% da vida), e vêm menos jacarés.
+  - **NOITE DO CONTRABANDO** (a partir da wave 10 do cenário): abata 20 jacarés e ganhe uma relíquia; sem relíquia disponível, ganha 60 dentes.
+  - **BRILHO DAS RELÍQUIAS** (precisa de 3 relíquias): +3% de dano por relíquia nesta wave, jacarés com +25% de vida.
+- Os efeitos se somam: Apito + Festa dá 2,6x de dano nos parceiros; Graxa ameniza a Ferrugem; Espelho + Brilho fica bem forte com muitas relíquias.
+
+## Interface mais limpa: fonte pixel própria, cartas novas e uma coisa por vez na tela
+
+- **Fonte Gator Pixel** (`fontes/gator-pixel.ttf`, gerada por `fontes/gerar-fonte.py`): fonte em pixel art própria, 5x7, com minúsculas, acentos do português e cedilha.
+  - Vai embutida no `index.html`.
+  - Os tamanhos são sempre múltiplos de 8, para os pixels ficarem nítidos.
+  - Usada no HUD, nas cartas, nos títulos das telas de escolha, na gaveta do Bill e nas dicas da Jacarélandia.
+- **HUD:** os painéis perderam a caixa com moldura. Agora são uma sombra escura escalonada em pixel; um traço de cor embaixo só aparece quando importa (sem munição, golpe pronto).
+- **Cartas** (bônus inicial, relíquia e upgrades):
+  - Moldura em pixel com sombra dura e uma fileira de dentes de jacaré no topo; sem brilho, gradiente nem fitas.
+  - O ícone fica numa janelinha escura.
+  - O título é maior que a descrição e quebra em 2 linhas se precisar.
+  - As cartas de upgrade levam uma etiqueta pendurada no topo (ÉPICO · ESCOPETA, SUPER...), e o custo aparece como "▼ CUSTO".
+  - Saiu o "clique ou tecla N" de todas as escolhas (bônus, relíquia e cartas da noite), e a linha do pântano da partida saiu do bônus inicial.
+- **Escolha de personagem:**
+  - Sem o botão ESCOLHER, a dica ENTER, o "ESC voltar" e o nome embaixo do retrato.
+  - Clicar de novo no retrato em foco (ou ENTER) começa; uma dica à direita da faixa explica isso.
+- **Jacarélandia:** saiu o "entre em casa para começar". No canto inferior direito, um objetivo em pixel: "entre na cabana para começar a partida", que vira "aperte E para entrar" perto da porta.
+- **Visita do Bill:** sem o banner grande "ENTRE EM CASA".
+  - A gaveta roxa diz "falar com o Bill" ou "entrar em casa", conforme o momento, e dá um pulinho quando você tenta sair antes.
+  - Fica acima da linha do HUD de baixo.
+- **Uma coisa por vez:** com cartas, pacto da noite, inventário ou pausa abertos, o HUD sai de cena. Pausar no meio de uma escolha esconde as cartas e deixa só o menu, com o fundo mais escuro.
+
+## Ajuste das cartas e da Jacarélandia
+
+- **Cartas de upgrade:**
+  - Voltaram os tamanhos de antes: ícone grande (até 40% da altura) e título em 16 px. Se o título não couber, quebra em 2 linhas para baixo.
+  - Saiu a fileira de dentes (triângulos) do topo de todas as cartas.
+- **Bônus inicial e relíquia:** o layout antigo voltou (medalhão redondo ou vitrine quadrada, faixa com o nome, descrição e custo), só que mais simples.
+  - Moldura em pixel, sem brilho, gradiente, losangos nos cantos ou pontas de fita.
+  - Continuam sem "clique ou tecla N" e sem a linha do pântano.
+- **Jacarélandia:**
+  - Saiu a dica "clique em X de novo para jogar" da tela de escolha; clicar de novo no retrato em foco continua começando.
+  - Andando, o aviso no canto inferior direito é só "entre na cabana", em roxo, sem fundo nem ícone, e não muda perto da porta.
+
+## Cartas de upgrade de volta ao tamanho antigo, faixas de cinema e saída do Contrabandista
+
+- **Cartas de upgrade:**
+  - Voltaram os parâmetros de antes: ícone, título e descrição nos tamanhos antigos, agora na fonte pixel. A moldura tem cantos escalonados em pixel.
+  - Voltaram o brilho e a faixa de luz passando nas cartas épicas, super e de evolução.
+  - Saiu o texto da tag ("+1 CHUMBO"). No canto de cima à direita fica o ícone da tag, que pisca na cor dela quando a carta liga um bônus.
+  - A etiqueta do topo (◆ ÉPICO · ESCOPETA ◆) se centraliza no espaço que sobra ao lado do ícone.
+- **Faixas de cinema:** mais altas (11% da tela), pretas, e o HUD some enquanto elas estão na tela (Bill, Contrabandista, chefões).
+- **Jacarélandia:** "entre na cabana" passou para o canto inferior esquerdo.
+- **Visita do Bill:** saiu a gaveta "falar com o Bill"; a gaveta roxa só aparece depois da loja, com "entrar em casa".
+- **Contrabandista:** no fim da visita, sai correndo para a esquerda, virado, com passinhos e poeira, e some na mata.
+
+## Ícones novos das tags, dica no hover e loja sem avisos
+
+- **Ícones das tags** trocados pela folha nova (`sprites/interface/icones-tags.png`, 5 x 2 de 16 px, na ordem chumbo, lâmina, fortaleza, ganância, veneno, fogo, gelo, explosão, rajada, precisão). Valem em todo lugar que mostra tag.
+- **Cartas de upgrade:**
+  - O ícone da tag no canto de cima à direita ficou sem fundo.
+  - Passar o mouse nele abre uma caixinha com o nome da tag, o nível agora → com a carta, e o próximo bônus a ligar.
+- **O BILL INDICA:** virou um selo pequeno e discreto ("★ BILL INDICA" em fonte pixel numa plaquinha escura), sem pulsar nem girar.
+- **Na hora da loja, nada por cima:**
+  - A gaveta "entrar em casa" saiu.
+  - Os avisos grandes (banners) não aparecem durante a visita do Bill e do Contrabandista. A tecla E e o balão de fala continuam.
+
+## Anúncios grandes com faixas pretas e batida de volta
+
+- **Faixas de cinema:**
+  - Os anúncios grandes (DEFENDA SUA CASA, WAVE X, nomes dos chefões) ganharam faixas pretas sólidas, que descem rápido e cobrem o HUD.
+  - O HUD some enquanto o anúncio está na tela.
+  - O anúncio agora é desenhado depois do HUD (antes era desenhado no meio dele, e as faixas semitransparentes deixavam o HUD aparecer).
+- **Título:** mesma fonte, tamanho e cores de antes. Entra enorme e bate no lugar, e agora a tela treme no instante da batida.
+
+## Zoom da câmera
+
+- **Voltar ao menu:** o zoom volta ao padrão sempre que troca de modo (menu, Jacarélandia, partida nova). O menu não fica mais ampliado.
+- **Roda do mouse bloqueada** com inventário, Jacarépedia, história, opções, pacto, escolha de personagem, quadro da Jacarélandia, abertura, viagem para dentro de casa ou anúncio grande na tela. Continua bloqueada na loja, nas cartas, na pausa e nas cutscenes, como antes.
+
+## Aba CONTRATOS no Bill, sem VENDER, e acertos de HUD
+
+- **Loja do Bill:**
+  - A aba VENDER saiu do Bill. O Contrabandista continua comprando relíquias.
+  - No lugar dela entrou a aba **CONTRATOS**, destacada com moldura verde que pisca enquanto você não tem contrato.
+  - A cada visita (a partir da 2ª), o Bill oferece 3 contratos de tipos diferentes: CAÇADA (mate X jacarés), NA FACA (mate X no golpe), CABEÇA GRANDE (mate X elites), CASA EM PÉ (casa acima de 50% em toda wave).
+  - Você aceita um por vez: depois de aceitar, ele fica como ACEITO e os outros como OCUPADO. O pagamento continua na volta do Bill.
+  - O contrato saiu da lista de serviços.
+- **O BILL INDICA:** selo na fonte pixel em tamanho nativo, sem escala, nítido. Na lista ele fica colado à esquerda do item e não é mais cortado.
+- **Cartas:** a etiqueta (◆ ÉPICO · ESCOPETA ◆) voltou a ficar no meio da carta. Ela encolhe se for encostar no ícone da tag.
+- **Setas de onde vêm os jacarés:** a de baixo agora fica acima do ícone do poder, e as setas são desenhadas por baixo do HUD.
+
+## Contratos de verdade, Açu brilhando só na fase 2
+
+- **Aba CONTRATOS com layout próprio:**
+  - Três papéis de contrato lado a lado, ocupando a lista e o painel. Cada papel tem o cabeçalho do Bill, o nome do contrato, o objetivo, a frase do Bill e a recompensa.
+  - O botão ACEITAR funciona, e clicar no papel também aceita.
+  - O contrato aceito ganha o carimbo vermelho ASSINADO. Os outros escurecem e mostram UM POR VEZ.
+  - A descrição não fala mais "eu pago X dentes quando chegar"; a recompensa aparece só no rodapé do papel.
+  - O aceitar não funcionava antes porque o botão só procurava itens da loja e de venda.
+- **26 tipos de contrato**, com o nome dos inimigos do cenário atual (Jacaré/Croc/Toasted/Caiman/Megagator e assim por diante):
+  - Caçada, Na Faca, Cabeça Grande (elites), Limpeza, Couro Duro, Atiradores, Pernas Longas e Sem Remédio (um para cada tipo de inimigo).
+  - Churrasco (queimando), Veneno na Água, Geladinho (lentos ou congelados).
+  - Chumbo Grosso, Ratatá e Duelo (por arma).
+  - Na Porta (perto da casa), Olho de Lince (longe de você), Chuva de Dentes (5 abates em 2 s).
+  - Faca no Couro e Corta Essa (tanques e atiradores no golpe).
+  - Casa em Pé, Casa Nova (acima de 80%), Porta Fechada (wave sem mordida na casa).
+  - Cofrinho (junte dentes), Mostra o Poder, Só na Bala (wave sem golpe), Noite Cheia (abates numa wave só).
+  - Os de fogo, veneno e gelo só aparecem se você tiver a tag. Os de arma só aparecem se você tiver a arma, e o de elites a partir da wave 12.
+- **Contrato cumprido:** toca um brilho agudo (arpejo e cintilar) e aparece no alto da tela o aviso **CONTRATO CONCLUÍDO!**, com o nome do contrato. Se houver cartas ou loja abertas, o aviso espera elas fecharem.
+- **Jacaré Açu:** o contorno e a aura vermelha só aparecem na fase 2 (furioso). O brilho branco de acerto continua nas duas fases.
+- **O BILL INDICA:** desenhado em pixel inteiro mesmo enquanto a loja desliza ao abrir.
+
+## Contratos que abrem, carimbo de assinatura e ícones dos parceiros
+
+- **Aba CONTRATOS mais simples:**
+  - Em cima ficam 3 papeizinhos com só o nome e a recompensa.
+  - Clicar num deles abre o contrato grande embaixo, crescendo a partir do papelzinho, com o objetivo, a frase do Bill, a recompensa e a linha de assinatura. Clicar de novo no mesmo papelzinho fecha.
+  - Sem contrato aberto, a área mostra "CLIQUE NUM CONTRATO PARA LER".
+  - Clicar no papelzinho nunca aceita, nem com dois cliques. Só o botão **ASSINAR** do contrato aberto aceita, e ele só libera 0,25 s depois de abrir.
+  - Em tela baixa (menos de 400 px de papel), o contrato aberto fica compacto e a frase do Bill some se não couber.
+  - A barra de rolagem da lista não aparece mais no meio da aba.
+- **Assinatura com impacto:**
+  - A caneta risca a assinatura na linha (0,42 s), com som de rabisco.
+  - O carimbo ASSINADO cai do alto e bate no papel (0,56 s): clarão, respingos de tinta, o painel da loja treme e toca uma batida grave com fanfarra curta.
+  - Logo depois aparece a faixa **CONTRATO ASSINADO!** com brilhos em volta, por cerca de 2 s.
+  - O papelzinho do contrato aceito ganha um carimbinho no canto; os outros escurecem.
+- **Jacarépedia:** a aba RELÍQUIAS tinha 90 lugares (10 x 9) e o jogo já tem 97 relíquias, então as 7 mais novas ficavam de fora. Agora o número de linhas acompanha a quantidade de relíquias (10 x 10).
+- **Ícones dos parceiros na loja** (`sprites/defesas/`):
+  - `icone-tio-tinga.png`: 3 quadros de 32 px; o chapéu aparece no nível 2 e o cachimbo no nível 4.
+  - `icone-antony.png`: 3 quadros de 32 px; o capacete aparece no nível 3 e o colete no nível 6.
+  - `icone-mordedora.png`: a cara da tartaruga-mordedora.
+- Testado no navegador: dois cliques no papelzinho não aceitam, ASSINAR aceita, a sequência caneta → carimbo → faixa aparece, os 3 ícones aparecem nos estágios certos e a Jacarépedia mostra 97 de 97 lugares.
+
+## Aba CONTRATOS no layout da loja
+
+- A aba CONTRATOS agora usa o mesmo layout das outras abas da loja:
+  - Os 3 contratos ficam na área da lista, lado a lado (da esquerda para a direita), cada um com o nome, o selo e a recompensa.
+  - O contrato escolhido aparece aberto no painel da direita, onde fica o item expandido nas outras abas. Ele cresce a partir do papel clicado.
+  - Sempre tem um contrato aberto, como nas outras abas: o seu contrato aceito ou, se você não tiver nenhum, o primeiro.
+- Clicar num papel só escolhe qual abrir. Aceitar continua sendo só pelo botão ASSINAR do painel.
+- O painel monta de baixo para cima (botão, assinatura, recompensa) e o texto de cima não invade essa parte. Em tela baixa tudo fica mais junto, e a frase do Bill some se não couber.
+- O contrato aceito ganha o carimbo ASSINADO no lugar do selo do papel.
+- A faixa CONTRATO ASSINADO! aparece no meio da loja.
+- Testado no navegador em 1500x850 e 1024x640.
+
+## Contratos desligados por enquanto
+
+- Os contratos saíram do jogo temporariamente: o Bill não oferece contratos, a aba CONTRATOS não aparece e nenhum contrato fica ativo na partida.
+- O código continua lá. Para religar, troque `CT_ON = false` por `true` (logo antes de `rollContracts`).
+- Testado no navegador: na 3ª visita do Bill as abas são só ARMAS, DEFESA e PARCEIROS.
+
+## Jacarélandia: boteco do Tio Tinga, contrabandista e bichos no lugar
+
+- **Boteco do Tio Tinga** (sprites em `sprites/cenario/jacarelandia/boteco.png`: 9 bebidas, barril e as 2 peças do balcão):
+  - O balcão é montado com as duas peças em L e fica em forma de コ, aberto para a esquerda. Os braços foram esticados repetindo uma coluna e uma linha do meio, e o resultado está em `balcao.png` (41 x 64 px).
+  - O barril fica na entrada de trás, à esquerda, e fecha a passagem.
+  - O Tio fica no meio, na mesma posição de antes, olhando para a direita. Ele não segura mais caneco: fica parado respirando (cabeça e tronco sobem 1 px) e solta uma fumacinha do cachimbo.
+  - As bebidas só aparecem em cima do balcão, em 11 lugares possíveis. A cada visita, cada lugar tem 50% de chance de ganhar uma das 9 bebidas sorteadas. Então elas podem repetir ou nem aparecer.
+  - Com o Tio na cidade, o boteco fica bem iluminado: abre um buraco grande no escuro e ganha uma luz clara.
+  - A mesa de conquistas foi um pouco para a direita (de -458,74 para -410,84) para não encostar no balcão.
+- **Falas** (aperte E perto; cada personagem tem uma fila de falas embaralhada a cada visita, sem repetir até acabar):
+  - Tio Tinga: 30 histórias do pântano e mais uma fala para cada coisa que existe na cidade naquele momento. São 8 fixas (fogueira, cabana, laguinho, poças, lampiões, espantalhos, as bebidas e o barril) e as outras dependem do que você já liberou: Bill, livro, quadro, mesa, caixa do crânio, filhote, Antony, castores, baratas, capivaras, sapo, mordedora e contrabandista.
+  - Primo Antony: 14 falas novas, uma para cada ponto novo (só aparecem quando aquilo está na cidade).
+  - Velho Bill: 7 falas novas (filhote na fogueira, baratas atrás dele, sapo, mordedora, as garrafas e o barril do Tio, contrabandista).
+- **Contrabandista na Jacarélandia**: depois de ele aparecer em alguma partida (flag `contra`), tem 35% de chance de estar numa clareira da mata, à esquerda e acima da cabana. Ele tem uma luz azul fraca, abre o casaco quando você chega perto e tem 5 falas. Por enquanto não vende nada. O cheat `cutscene` também chama ele.
+- **Bichos no lugar**:
+  - A mordedora fica dentro da poça de baixo, à esquerda. Só o casco e a cabeça ficam fora da água, balançando de leve, com a marola em volta.
+  - O filhote de açu dorme ao lado da fogueira (-78,96), então aparece até na tela de escolha.
+  - A capivara filhote fica mais longe da mãe.
+  - As baratas estão um pouco menores (78%) e rodam numa roda pequena atrás do Bill.
+- Testado no navegador com o cheat: o balcão aparece com as bebidas e na profundidade certa, o Tio respira, a fala, o "E" e o balão funcionam, as luzes acendem, a mordedora fica na poça e o filhote, as baratas e o contrabandista aparecem no lugar. Sem erros no console, e o save foi restaurado no fim.
+
+## Jacarélandia: ajustes do boteco, capivaras e Joey
+
+- **Tio Tinga**: o idle agora usa o sprite novo, `sprites/defesas/tio-tinga-idle.gif` (2 quadros de 26 x 32, já com chapéu e cachimbo). No jogo ele fica espelhado, olhando para a direita, e aparece como a tira `tio-tinga-idle.png`. A velocidade é a mesma da respiração anterior: a troca de quadro segue `sin(clock * 2,2) > 0,2`. A fumacinha que eu tinha desenhado saiu, porque o sprite já tem o cachimbo.
+- **Capivaras**: agora ficam na poça da direita, que cresceu de 64x25 para 100x34. As duas ficam de molho, cortadas na linha d'água e com marola, e a filhote fica um pouco mais longe da mãe. As falas do Bill e do Tio foram ajustadas para falar da poça.
+  - Cutscene: as capivaras apareciam, mas a câmera chega devagar e a área do lago antigo era escura. Testei de novo: na poça nova elas aparecem com a nuvem de poeira.
+- **Só o Joey** fica na Jacarélandia, rodando atrás do Bill. As 5 falas que citavam as baratas agora falam só dele (cutscene e Bill, Antony e Tio).
+- **Lampião no boteco**: tem um lampião no canto da frente, à direita do balcão. Ele ilumina e justifica a luz do boteco, e também bloqueia a passagem.
+- **Mesa de conquistas**: agora fica na frente da cabana, à esquerda da porta, junto do quadro de missões e longe do boteco (-300,-96).
+- Testado no navegador: as capivaras aparecem na poça andando e na cutscene, o Tio respira com o sprite novo, o lampião e a mesa estão no lugar, só o Joey aparece e não houve erros. O save foi restaurado.
+
+## Correção: jogo travava conversando com o contrabandista
+
+- Causa: a fila de falas do contrabandista era a própria lista `HUB_CONTRA`, e cada conversa tirava uma frase dela. Na 6ª conversa a lista ficava vazia, o balão recebia um texto `undefined` e o jogo parava. Isso não tinha a ver com o jacaré estar de costas. O Tio e o Antony não tinham o problema, porque as filas deles já eram cópias.
+- Correção: a fila agora usa uma cópia da lista, e `hubNpcSay` não abre balão se não tiver fala.
+- Testado no navegador: 20 conversas seguidas com o contrabandista, o Tio e o Antony, sem erro. O contrabandista repete as 5 falas, e o Tio e o Antony não repetem nenhuma nessas 20.
+
+## Boteco: provar uma bebida no barril
+
+- Chegando por trás do barril (do lado esquerdo) aparece o **E**. Apertando, abre uma conversa interativa com o Tio Tinga:
+  - Ficam as faixas de cinema, a câmera para entre o jacaré e o Tio e o jogador não anda.
+  - O Tio vira para o jacaré com um pulinho e pergunta: "ei frank (ricky / tony), quer provar uma bebida?".
+  - Escolhas, cada uma com o ícone da bebida: **Suco de laranja, Hidromel, Vinho, Café, Água** e **Não, obrigado**. Dá para escolher com o mouse, com as teclas 1-6 ou com WASD/setas + E. ESC sai.
+  - Depois da escolha, o Tio anuncia a bebida, ela voa em arco do balcão até o jacaré, e o jacaré vira o copo com três goladas.
+  - Aí ele pergunta "e aí, o que achou?" e abre mais uma escolha: **Delicioso!**, **Esquisito...** ou **Desce outra!**. "Delicioso" tem uma resposta diferente para cada bebida. "Desce outra" aumenta o efeito em 60% da duração.
+- **Efeitos** (só na Jacarélandia; o tempo começa a contar quando a conversa acaba; aparece o nome do efeito em cima do jacaré e "passou..." no fim):
+
+| Bebida | Duração | Efeito |
+|---|---|---|
+| Suco de laranja | 12 s | ENERGIA DE LARANJA: 30% mais rápido, fôlego sempre cheio, faíscas laranjas subindo |
+| Hidromel | 14 s | ZONZO: o jacaré escorrega sozinho para os lados e balança, soluça ("hic!") com um pulinho, câmera balançando de leve e tela dourada |
+| Vinho | 14 s | TUDO GIRANDO: 20% mais lento, deriva e balanço mais fortes, soluços e "z", câmera balançando bastante e tela roxa |
+| Café | 10 s | ACELERADO: 60% mais rápido, fôlego sempre cheio, o jacaré treme, solta vapor e "!!" e a tela pulsa |
+| Água | 4 s | REFRESCADO: espirra água, pinga, deixa o fôlego cheio e troca qualquer outro efeito por ele (mata o porre) |
+
+- Sons novos: `sfx.gulp` (três goladas) e `sfx.hic` (soluço).
+- Uma visita nova zera a conversa e o efeito.
+- Testado no navegador: o E aparece atrás do barril, a conversa abre com o Tio virado para o jacaré e a bebida voa. As 18 combinações (6 escolhas x 3 respostas) rodaram quadro a quadro sem erro, e o efeito do vinho aparece na tela. O save foi restaurado.
+
+## Boteco: acertos do barril e da bebida
+
+- **Borda do mapa**: o balanço da câmera do vinho e do hidromel era somado depois do limite do mapa. Perto das bordas, isso mostrava a faixa escura de fora. Agora o balanço entra antes do limite, então a câmera balança só até onde o mapa vai.
+- **Contorno branco no barril**: quando dá para interagir (você atrás dele, com o E aparecendo), o barril ganha o mesmo contorno branco da cabana e dos outros pontos.
+- **Mão segurando a bebida**: na hora do gole, o copo fica na mão do jacaré (a mãozinha da cidade, na cor de cada personagem), virando até a boca. A mão da frente sai do lugar normal enquanto segura o copo.
+- Testado no navegador: o contorno aparece atrás do barril e a taça fica na mão durante o gole. Com o vinho encostado na borda esquerda, a câmera parou exatamente no limite durante 13 s de balanço. O save foi restaurado.
+
+## Câmera de volta, carroça de caudas e a arma do primo Antony
+
+- **Câmera travada (correção)**: na rodada anterior, um comentário colado na linha da câmera anulou a atualização vertical, e a câmera não descia mais. Voltou ao normal. O balanço do vinho e do hidromel voltou a ser como antes (por cima da câmera); a única diferença é que o resultado final é limitado à borda do mapa, então a faixa de fora não aparece.
+- **Bill e carroça separados**:
+  - Para conversar com o Bill, é preciso chegar perto dele.
+  - Chegando na **carroça**, o E abre a modal **CARROÇA DO BILL**: itens que valem para todas as partidas, pagos com **caudas de jacaré**. A moeda aparece com o sprite da cauda do Açu.
+  - A carteira tem dois contadores, `caudasG` (ganhas) e `caudasU` (gastas), e o saldo é a diferença. Os dois só crescem, porque o progresso salvo no servidor sempre fica com o maior valor; um saldo que diminuísse voltaria na sincronização. Os itens comprados viram a flag `cb_<id>`.
+  - **Ainda não tem como ganhar caudas**: a carteira começa em 0. Os itens são provisórios:
+
+| Item | Preço | Efeito |
+|---|---|---|
+| Dente da Sorte | 2 caudas | começa a partida com 15 dentes |
+| Bota de Couro | 3 caudas | +15% de fôlego |
+| Tábuas Extras | 4 caudas | a cabana tem +10% de vida |
+| Pinga do Tio | 3 caudas | o primo Antony tem +25% de vida |
+
+- **A arma do primo Antony**:
+  - A arma encostada na árvore ganha contorno branco quando você chega perto, uma vez por visita.
+  - Apertando E, o primo vira para você (com um pulinho) e pergunta: "ei primo, o que acha das minhas habilidades com a escopeta?". O nome muda conforme a arma.
+  - Respostas: **Tá mandando bem!** (ele fica com a arma), **Dá pra melhorar...** (troca para a próxima: escopeta > uzi > revólveres > rifle > lança-chamas, e depois volta para a escopeta) e **Volta pra escopeta.** Com a escopeta na mão, essa última vira **Nunca reparei.** e ele não troca.
+  - A troca é na hora: a arma da árvore muda com uma nuvem de poeira e fica salva no navegador (`gatorAntonyGun`). Vale para as próximas partidas mesmo que você feche a página.
+  - Na partida, o Antony usa a arma escolhida (sprite e som próprios):
+
+| Arma | Ritmo | Dano por tiro | Alcance | Detalhe |
+|---|---|---|---|---|
+| Escopeta | igual antes | igual antes | 600 | chumbos pelo nível |
+| Uzi | 3,3x mais rápida | 42% | 560 | uma bala com espalhamento |
+| Revólveres | 1,8x mais rápido | 80% | 640 | atravessa 2 |
+| Rifle | 1,7x mais lento | 280% | 880 | atravessa 3 |
+| Lança-chamas | contínuo | o fogo do jogo | 330 | queima como o do jogador |
+
+  - A fala do Antony sobre a arma na árvore agora usa a arma atual ("minha uzi tá ali na árvore...", "meus revólveres tão...").
+- Testado no navegador:
+  - A câmera desce de novo, e com vinho na borda esquerda o balanço parou no limite.
+  - O Bill, a carroça e a arma respondem separados. A conversa do Antony trocou a escopeta pela uzi na árvore.
+  - A carroça abre com os 4 itens. Com 5 caudas de teste (sem enviar ao servidor), a compra descontou, recusou quando faltou e o Dente da Sorte deu 15 dentes.
+  - O Antony atirou com as 5 armas sem erro.
+  - O save foi restaurado.
+
+## Carroça no estilo da loja e arma do Antony sem spoiler
+
+- **Modal da carroça**: agora tem o mesmo jeitão da loja do Bill na partida:
+  - painel de madeira, título e botão **SAIR [E]**;
+  - as caudas do jogador ao lado do SAIR, com o sprite da cauda do Açu;
+  - à esquerda, o retrato do Bill com um balão de fala (ele comenta o item quando você passa o mouse e reage à compra);
+  - os itens em linhas: ícone num quadrado escuro, nome, descrição em verde e o preço em caudas embaixo à direita, ou **COMPRADO**.
+  - Ícones: dente (Dente da Sorte), uma bota de couro desenhada em pixel (Bota de Couro), a cabana (Tábuas Extras) e o primo (Pinga do Tio).
+  - Clicar num item compra, e clicar em SAIR ou fora do painel fecha. ESC ou E também fecham.
+- **Contorno branco**: agora aparece na **carroça** quando você chega perto dela. Perto do Bill não aparece contorno, e o E só conversa com ele.
+- **Arma do Antony**:
+  - Fica do **outro lado da árvore** (à direita do tronco), um pouco maior e desenhada na frente do tronco, para dar para ver melhor.
+  - **Sem spoiler**: a conversa não diz mais qual arma ele vai trazer ("na próxima vez que me chamar eu apareço com uma surpresa!"). A arma da árvore continua a mesma.
+  - A arma escolhida fica guardada em segredo (`gatorAntonyNext`) e só passa a valer quando o primo **for comprado na partida**. Aí ela vira a arma atual (`gatorAntonyGun`) e aparece na árvore na próxima visita. Comprar upgrades dele com ele já em campo não troca a arma no meio da partida.
+  - "Tá mandando bem!" cancela uma troca combinada antes.
+- Testado no navegador:
+  - Contorno na carroça, e nenhum perto do Bill.
+  - A modal com os 4 itens: compra de teste marcou COMPRADO.
+  - Arma visível do lado direito, com contorno.
+  - Depois de "Dá pra melhorar...", a árvore continuou com a escopeta, e a uzi entrou só quando o Antony foi comprado.
+  - O save foi restaurado.
+
+## Quadro de missões, Caçador de Recompensas e resposta do Antony gravada
+
+- **Primo Antony**:
+  - A resposta sobre a arma fica gravada no navegador (`gatorAntonyAsked`). Ele não pergunta de novo, nem saindo da Jacarélandia, nem fechando a página.
+  - Ele só volta a pedir opinião depois de ser comprado numa partida, quando aparece com a arma nova.
+- **Quadro de missões** (sprite novo `sprites/cenario/jacarelandia/quadro-missoes.gif`, recortado em `quadro-missoes.png`):
+  - Com missão no quadro, o sprite muda para o quadro cheio de papéis.
+  - Enquanto tem papel que você ainda não leu, o quadro pisca entre os 2 quadros do gif e uma **exclamação** amarela flutua em cima dele. Ao abrir o quadro, ela some.
+  - O "E" de interagir sobe para não ficar em cima da exclamação.
+- **Quando aparece missão**: não é sempre. Uma missão nova pode ser pregada quando você:
+  - chega numa **área nova** (`z_1`, `z_2`...);
+  - encontra um **chefão novo** (`b_*`);
+  - ganha uma **conquista** (`a_*`).
+  - Detalhes:
+    - O quadro aceita no máximo 3 missões abertas.
+    - O jogo prefere a missão ligada ao que acabou de acontecer (chefão novo → missão de chefão).
+    - Quem já jogou uma partida ganha a primeira missão ao entrar na Jacarélandia.
+- **Modal MISSÕES**: até 3 papéis pregados, brancos ou pardos (com o papelzinho do sprite), cada um com:
+  - quem pediu: Velho Bill, Primo Antony, Tio Tinga, O Caçador, Xerife do Brejo ou Zé da Balsa;
+  - o nome, o objetivo e uma fala;
+  - a dificuldade (1 a 3 caveiras) e a recompensa em caudas;
+  - por que a missão apareceu;
+  - o selo NOVA!;
+  - o estado: CLIQUE PARA PEGAR, MISSÃO ATIVA ou CUMPRIDA · ESPERANDO O CAÇADOR.
+  - Clicar num papel pega a missão: uma por vez, e ela fica salva.
+  - No rodapé: missões registradas e caudas.
+- **Na partida**:
+  - A missão ativa aparece no canto de cima à esquerda, com a barra de progresso.
+  - Precisa ser cumprida **numa partida só**: o progresso zera a cada partida.
+  - Algumas regras fazem perder a missão naquela partida (comprar, usar o golpe, o Antony cair...).
+  - Quando você cumpre, aparece "MISSÃO CUMPRIDA!".
+  - Se ninguém escolheu missão, a partida começa com a primeira do quadro.
+- **Caçador de Recompensas**: na próxima vez que o Velho Bill chegar, o Caçador aparece numa nuvem de fumaça do lado da carroça.
+  - Visual: um jacaré de casaco marrom, chapéu preto e rifle nas costas.
+  - Ele **registra** todas as missões cumpridas e paga as **caudas** ("MISSÃO REGISTRADA! +N caudas para a carroça").
+  - Ele vai embora junto com o Bill.
+  - Se você cumprir e a partida acabar antes, ele aparece no primeiro Bill da partida seguinte.
+- **27 missões** (as recompensas somam 107 caudas):
+
+| Liberação | Missões |
+|---|---|
+| desde o começo | Mil Cabeças (600 jacarés), Faca no Dente (120 no golpe), Mão de Vaca (wave 12 sem comprar), Só na Bala (wave 15 sem golpe), Cofre Cheio (400 dentes), Noite Cheia (80 numa wave), Casa de Pedra (8 waves seguidas acima de 90%), Enxurrada (8 em 3 s, 5 vezes), Olho de Águia (100 de longe), Porta Trancada (5 waves sem mordida), Truque Velho (poder 40 vezes) |
+| área nova | Águas Profundas, Noite sem Fim (wave 30), Caça Grande (30 grandões), Colecionador (10 relíquias), Velha de Guerra (wave 15 só com escopeta e golpe) |
+| chefões | Rei sem Coroa (Açu sem mordida na casa), Na Raça (chefão sem poder), Dois de uma Vez, Sozinho no Pântano (chefão sem o Antony), Quebra-Feitiço (Cuca sem comprar nada) |
+| conquistas | Mil e Uma Noites (1.500), Dentuço de Ouro (800 dentes), Maratona (wave 40), Freguês Fiel (25 compras), Primo Protegido (wave 20 com o Antony de pé), Churrasco (150 pegando fogo) |
+
+- **Como o progresso fica salvo**: em flags do progresso, que o servidor junta por união e por isso nunca se perdem:
+  - `mo_` = oferecida, `ms_` = lida, `md_` = cumprida, `mr_` = registrada e paga.
+  - A missão ativa fica em `gatorMissAtiva` e o motivo de cada uma em `gatorMissWhy`.
+  - As caudas pagas entram em `caudasG`, a carteira da carroça.
+- **Para criar missão nova**, basta um item em `MISSIONS`:
+  - `gate` diz quando ela pode aparecer;
+  - os rastreios disponíveis são `kill`, `killRaw`, `wave` e `on.{teeth, skill, buy, melee, antDie}`;
+  - `need` é a meta e `prog` o valor mostrado na barra.
+- Testado no navegador:
+  - O quadro trocou de sprite, com contorno e exclamação, e a exclamação sumiu ao abrir.
+  - O modal mostrou 3 missões.
+  - Pegar a missão "Mil Cabeças" valeu na partida. 600 abates de teste cumpriram a missão e o Bill chegou com o Caçador, que registrou e pagou 3 caudas.
+  - O Antony não perguntou de novo na visita seguinte.
+  - Sem erros no console. O save foi restaurado.
+
+## Missões mais difíceis, do Caçador, e aba MISSÕES no inventário
+
+- **Quadro**:
+  - O 2º quadro do gif é a versão com contorno branco. Agora ele só aparece quando você chega perto, como nos outros pontos. O quadro não pisca mais.
+  - A exclamação continua até você ler os papéis novos.
+- **Missões só por marcos**: o quadro não ganha missão quando você entra na Jacarélandia nem quando o Caçador paga. Só área nova, chefão novo ou conquista.
+- **Contador corrigido**: a barra das missões de wave ("termine a wave 25...") só anda no fim de cada wave. Antes, pegar um dente durante a wave 8 já contava 8.
+- **Quem pede é sempre o Caçador de Recompensas**: os papéis dizem "PEDIDO PELO CAÇADOR DE RECOMPENSAS", e as falas são dele. A cor do papel (branco ou pardo) alterna.
+- **HUD discreto**: na partida, só um texto pequeno e meio transparente no canto: "MISSÃO SÓ NA BALA ATIVA" (ou PERDIDA / CUMPRIDA). Os detalhes ficam no inventário.
+- **Inventário (TAB), aba nova MISSÕES (tecla M)**:
+  - à esquerda, a missão ativa: objetivo, fala, dificuldade, recompensa e a barra de progresso desta partida;
+  - à direita, as missões do quadro com o estado de cada uma, as registradas (com as caudas ganhas) e as caudas na carteira.
+  - A aba ganha o selo NOVO! quando tem papel não lido.
+- **30 missões, bem mais difíceis** (todas dentro de uma partida só; as recompensas somam 211 caudas):
+
+| Liberação | Missão | Objetivo | Caudas |
+|---|---|---|---|
+| começo | Mil e Quinhentas | 1.500 jacarés | 5 |
+| começo | Faca no Dente | 300 jacarés no golpe | 6 |
+| começo | Mão de Vaca | wave 20 sem comprar nada do Bill | 6 |
+| começo | Só na Bala | wave 25 sem usar o golpe | 6 |
+| começo | Cofre Cheio | 1.000 dentes de uma vez | 5 |
+| começo | Noite Cheia | 150 jacarés numa wave só | 6 |
+| começo | Casa de Pedra | 15 waves seguidas com a casa acima de 90% | 7 |
+| começo | Enxurrada | 12 jacarés em 3 segundos, 8 vezes | 6 |
+| começo | Olho de Águia | 300 jacarés bem longe de você | 5 |
+| começo | Porta Trancada | 12 waves seguidas sem mordida na casa | 7 |
+| começo | Sem Truque | wave 20 sem usar o poder | 6 |
+| começo | Bolso Furado | wave 20 sem nunca passar de 100 dentes | 7 |
+| começo | Relâmpago | wave 15 em menos de 12 minutos | 6 |
+| área nova | Águas Profundas | chegar no 2º cenário sem a casa terminar nenhuma wave abaixo de 80% | 7 |
+| área nova | Noite sem Fim | wave 45 | 8 |
+| área nova | Caça Grande | 80 elites e tanques | 6 |
+| área nova | Colecionador | 15 relíquias | 6 |
+| área nova | Velha de Guerra | wave 25 matando só com a escopeta e o golpe | 8 |
+| chefão (Açu) | Rei sem Coroa | Açu sem mordida na casa e sem usar o poder | 8 |
+| chefão | Na Raça | chefão sem poder e sem o Antony em campo | 7 |
+| chefão derrotado | Três Cabeças | 3 chefões numa partida | 9 |
+| chefão | Cabana Intocada | do começo até o 1º chefão sem nenhuma mordida na casa | 9 |
+| chefão (Cuca) | Quebra-Feitiço | Cuca sem comprar nada do Bill | 10 |
+| conquista Exterminador | Três Mil Couros | 3.000 jacarés | 9 |
+| conquista Dentuço | Dentuço de Ouro | 2.000 dentes de uma vez | 8 |
+| conquista Veterano | Maratona | wave 60 | 10 |
+| conquista Freguês do Bill | Mochila Leve | wave 30 com no máximo 5 compras | 8 |
+| Antony comprado | Lobo Solitário | wave 25 sem comprar nenhum aliado | 8 |
+| Antony comprado | Primo Protegido | wave 35 com o Antony de pé, sem cair | 7 |
+| conquista Caçador | Churrasco | 400 jacarés pegando fogo | 6 |
+
+- Missões antigas que saíram do catálogo (Truque Velho, Dois de uma Vez, Sozinho no Pântano, Freguês Fiel) somem do quadro sozinhas. As que já foram registradas continuam pagas.
+- Testado no navegador:
+  - Quadro sem contorno de longe e com contorno de perto, sem piscar.
+  - Entrar na Jacarélandia não criou missão.
+  - Durante a wave 8 o contador ficou em 7 e só subiu no fim da wave.
+  - Usar o golpe perdeu "Só na Bala".
+  - A aba MISSÕES do inventário abriu com a ativa, o quadro e as registradas, e o texto discreto do HUD foi desenhado.
+  - Sem erros no console. O save foi restaurado.
+
+## Missões: fila de marcos e sem escolha automática
+
+- **Fila de marcos**: quando o quadro já tem 3 missões abertas, o marco novo (área, chefão ou conquista) não se perde mais. Ele entra numa **fila** (`gatorMissFila`, no navegador).
+  - **O Caçador paga**: as vagas abertas recebem na hora os marcos da fila, do mais antigo para o mais novo. A missão continua preferindo o assunto do marco (por exemplo, Cuca vira "Quebra-Feitiço").
+  - **Fim de partida**: se o quadro tem vaga, **um** marco da fila vira missão.
+  - Entrar na Jacarélandia continua não criando missão nenhuma.
+  - **Jogador veterano**: na primeira vez que a fila é usada, todos os marcos que o save já tinha entram nela. Assim quem já passou por tudo também recebe serviço, aos poucos.
+  - Quando não sobra missão para pregar, a fila é esvaziada.
+- **Sem escolha automática**: a partida só leva a missão que **você pegou no quadro**. Sem escolha, não tem missão (nem no HUD).
+  - Depois de cumprida, ela deixa de ser a ativa e você escolhe outra.
+  - Clicar de novo no papel ativo **larga** a missão (o botão mostra "CLIQUE PARA LARGAR").
+  - Sem missão ativa, o quadro avisa "nenhuma missão ativa: clique num papel para pegar".
+- Testado no navegador:
+  - Com o quadro cheio, Cuca e área nova foram para a fila. O Caçador pagou e a vaga recebeu "Quebra-Feitiço" na hora.
+  - Duas partidas começaram sem missão ativa.
+  - Pegar e clicar de novo largou a missão.
+  - Sem erros no console. O armazenamento do navegador de teste foi restaurado.
+
+## Ritmo das waves definido: 100 waves, 20 Bills e 10 chefões
+
+A partida segue uma regra fixa:
+
+- **Os chefões não contam como wave.** A tela vai da wave 1 à 100.
+- **Velho Bill** depois de toda wave múltipla de 5: 20 visitas na partida.
+- **Chefão** depois das waves múltiplas de 10, logo depois do Bill: wave 10, Bill, chefão, wave 11.
+- **Contrabandista** vem junto com o Bill em visitas alternadas: as das waves 10, 20 … 100, sempre de noite.
+- **Caçador de Recompensas** só vem quando há missão cumprida esperando pagamento.
+
+Ordem dos 10 chefões, agora fixa (a troca sorteada entre pares foi desligada; ainda dá para testar com `?trocachefe`):
+
+| # | Depois da wave | Chefão | Cenário |
+|---|---|---|---|
+| 1 | 10 | Jacaré Açu | Pântano |
+| 2 | 20 | A Cuca | Pântano |
+| 3 | 30 | Crocodilo do Nilo | Cheia |
+| 4 | 40 | Anaconda | Cheia |
+| 5 | 50 | Jaré | Queimada |
+| 6 | 60 | Gavial Armado | Queimada |
+| 7 | 70 | Caiman Rei (voltou para o jogo) | Místico |
+| 8 | 80 | Bebezinho e os Manos (antes era o 9º) | Místico |
+| 9 | 90 | **Chefe X** (ainda não definido: por enquanto volta o Jacaré Açu) | Assombrado |
+| 10 | 100 | Purussaurus | Assombrado |
+
+- O Caiman Rei e o Bebezinho entraram no Boss Run. A grade do Boss Run passou para 5 x 2, com vaga para os 10.
+- Na Jacarepédia, o Caiman Rei voltou e o Bebezinho e os Manos agora aparecem no Místico.
+- O Crocodilo Australiano continua guardado no código (só no treino do painel dev).
+
+**Painel dev:** o campo de wave agora usa a wave da tela (1 a 100). Antes ele usava a numeração interna, que conta os chefões, e por isso lançava o jogador waves antes do esperado. A dica embaixo mostra o cenário e o que vem depois (Bill, ou Bill e qual chefão). Os botões de cenário mostram 1, 21, 41, 61 e 81.
+
+- Testado no navegador:
+  - A sequência deu 20 visitas do Bill, os 10 chefões na ordem acima e o contrabandista só nas visitas de noite.
+  - No painel, a wave 50 começou na wave 50 da tela.
+  - Começando antes dos chefões 7, 8, 9 e 10 nasceram Caiman Rei (Místico), Bebezinho e os Manos (Místico), Jacaré Açu (Assombrado) e Purussaurus (Assombrado).
+  - Boss Run com 9 cartas em 5 x 2 e Jacarepédia desenharam sem erro. Sem erros no console. O armazenamento do navegador de teste foi restaurado.
+
+## v0.46 Pântano Expandido: Parte 1
+
+Cem waves, chefões novos e uma Jacarélandia cheia de vida.
+
+- A jornada agora tem 100 waves e 10 chefões: o Bill chega a cada 5 waves e, a cada 10, um chefão vem logo depois dele.
+- Chefões novos: Caiman Rei, Bebezinho e os Manos e o colosso Purussaurus. O Gavial Armado ficou roxo.
+- Inimigos novos no Pântano Assombrado.
+- Loja do Bill renovada: vitrine nova, estoque que muda a cada visita, defesas e parceiros novos.
+- Parceiros com sprites: capivara com morteiro, sapos, Mordedora e Tio Tinga. Trincheira com 6 níveis.
+- O Contrabandista aparece nas visitas noturnas do Bill com relíquias por baixo do pano.
+- Jacarélandia: boteco do Tio Tinga com bebidas no barril, parceiros pela cidade e a arma do primo Antony na árvore.
+- Quadro de missões: o Caçador de Recompensas pede desafios difíceis e paga em caudas. Aba MISSÕES no inventário.
+- Boss Run renovado, com os chefões novos.
+- Interface mais limpa: fonte pixel própria, cartas e ícones novos, anúncios de cinema e zoom da câmera.
+- Relíquias e eventos que combinam entre si.
+- Correções: travamento ao falar com o contrabandista e câmera da cidade.

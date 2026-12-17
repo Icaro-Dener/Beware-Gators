@@ -1,0 +1,4 @@
+# backups manuais das rodadas (o git guarda o histórico)
+*.bak_*
+# configurações locais do Claude Code
+.claude/settings.local.json
