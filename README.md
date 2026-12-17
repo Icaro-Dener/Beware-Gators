@@ -3138,3 +3138,16 @@ O Rei Caiman (chefão 7, Pântano Místico) ganhou sprites de verdade e uma luta
 - Ela só tocava em dois lugares, que passaram a usar a Gator Story: o campo de treinamento e os créditos.
 - Nos créditos, a Gator Story que começa na vitória continua tocando, sem trocar de faixa.
 - Testado no navegador: o jogo carrega sem pedir o arquivo e sem erros no console.
+
+## v0.47 Pântano Expandido: Parte 2
+
+O jogo tem fim: 100 waves, 10 chefões e o modo infinito.
+
+- Sobreviva 100 waves: o Bill chega a cada 5 waves e, a cada 10, um chefão vem logo depois dele. Os chefões não contam como wave.
+- 10 chefões em ordem fixa, do Jacaré Açu ao Purussaurus. Novos na jornada: Rei Caiman, refeito com monolitos e cutscenes, e o Jacaré Açu Albino.
+- Final no Purussaurus: "SUA CASA ESTÁ SEGURA, por enquanto...", com placar e créditos.
+- Modo infinito depois da vitória: cada wave mais difícil, sem fim.
+- Ranking: quem zerou fica acima de todos, e a luta contra um chefão não conta mais como wave.
+- Conquista nova: CASA SEGURA.
+- Boss Run com os 10 chefões e sem queda de FPS ao abrir.
+- Jacarépedia com close no rosto do Rei Caiman, do Bebezinho, dos manos e do Açu Albino. O Purussaurus aparece só com a cabeça nos retratos.
