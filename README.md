@@ -633,7 +633,7 @@ A partir da CHEIA (o primeiro cenário depois do pântano), os inimigos de sempr
 - **Música:**
   - menu: a música da história;
   - tela da história: sem música;
-  - campo de treinamento: a música principal antiga (`gator-shooter-theme.mp3`).
+  - campo de treinamento: a Gator Story (a `gator-shooter-theme.mp3` saiu do projeto).
 - **Cerca nível 3+:** fecha a clareira inteira, cercando toda a borda (16 → 28 → 44 cercas).
 - **Armas novas:** o dano é multiplicado pelo crescimento de vida dos jacarés na wave em que a arma desbloqueia:
 
@@ -2949,3 +2949,192 @@ Cem waves, chefões novos e uma Jacarélandia cheia de vida.
 - Interface mais limpa: fonte pixel própria, cartas e ícones novos, anúncios de cinema e zoom da câmera.
 - Relíquias e eventos que combinam entre si.
 - Correções: travamento ao falar com o contrabandista e câmera da cidade.
+
+## Rei Caiman refeito: sprites, monolitos, fases e as duas cutscenes
+
+O Rei Caiman (chefão 7, Pântano Místico) ganhou sprites de verdade e uma luta nova. Os GIFs ficam em `sprites/boss/rei-caiman/` (`rei-caiman-sheet.gif` e `bebe-caiman-sheet.gif`), junto com as tiras montadas em PNG.
+
+- **Sprites montados**: no GIF o corpo do rei é parado e o cajado, os braços e as pernas animam separados. Eles foram montados em tiras de 60 x 44: rei de capa e coroa, só de coroa e sem nada, cada um com parado, invocando e batendo; o rei apavorado com as mãos para cima; as pernas (andando); coroa, capa e cajado soltos; a gota de desespero; e os 3 monolitos (cada um com runas diferentes).
+- **Cutscene de entrada**: um bebê caiman chega devagar e todo fofo (corações rosa, "PAPAI REI?"), o rei ergue o cajado e esmaga ele com uma paulada ("PLAFT!"). Depois ri, o nome aparece e os 3 monolitos sobem do chão.
+- **Monolitos**: enquanto houver um de pé, só eles levam dano (9000 de vida cada). A barra soma a vida dos monolitos com a do rei (24000), dando 51000. Cada monolito quebrado muda a fase, derruba uma peça do rei (ela quica e fica no chão) e o rei fica com a **gota de desespero** e foge do jogador por 3,2 s, mais rápido.
+- **Fase 1** (3 monolitos): invoca 3 a 4 **bebês caiman** (inimigo novo, só desta luta: pequeno, 60 de vida, corre para a casa). De tempos em tempos vai até um invocado e mata com o cajado, por maldade (no máximo 2 por paulada). Quebrou um monolito: **cai a capa**.
+- **Fase 2** (2): invoca caimans. Continua batendo em alguns. Se o jogador passar 11 s sem causar dano (nem no rei, nem num monolito), vai até a casa e dá uma paulada nela. Quebrou: **cai a coroa**.
+- **Fase 3** (1): invoca big caimans. Bate menos neles (40% de chance), e o big caiman que apanha **revida uma vez**: corre até o rei e morde (2,5% da vida dele, fura o escudo). Bate na casa a cada 10 a 13 s e também depois de 6 s sem dano. Quebrou: **cai o cajado**.
+- **Sem monolitos**: sem cajado ele não invoca mais. Corre desesperado com a gota na cabeça, fugindo do jogador e da casa, e tropeça a cada 6 a 9 s (fica 1,7 s caído). Só agora leva dano.
+- A paulada também machuca o jogador perto da ponta do cajado e quebra cerca.
+- **Cutscene final**: os caimans invocados que sobraram (e mais alguns que chegam da mata, até 9) cercam o rei e batem nele até ele cair ("POW!", "VINGANÇA!", "SOCORROOO!", "K.O.!"). Eles comemoram e vão embora. O rei fica caído no chão.
+- Nome trocado para **REI CAIMAN** (barra, anúncio e Jacarépedia). Barra: "REI CAIMAN · 3 MONOLITOS", "DESESPERADO!" e "CAÍDO!".
+- A ordem dos chefões não mudou: o Rei Caiman continua sendo o 7º (depois da wave 70), e o Bebezinho e os Manos fecham o Místico.
+- Testado no navegador:
+  - No treino: a cutscene de entrada, as 3 fases, as peças caindo, a revanche do big caiman (2 mordidas, 1200 de dano no rei), a corrida com tropeço e a cutscene final até o fim.
+  - No roguelike: o rei nasce na wave 77 e, depois da morte, a partida segue para as cartas.
+  - Sem erros no console. O armazenamento do navegador de teste foi restaurado.
+
+## Rei Caiman: ajustes depois do primeiro teste
+
+- **Braços e cajado:** a montagem segue o print de referência. As peças de cajado e braço ficam 70 px à direita do corpo no spritesheet, e a tira passou de 60 para 76 px de largura para caber tudo.
+- **Filtro amarelado:** fora do roguelike, o anúncio grande do chefão nunca terminava, e o clarão creme do começo dele ficava preso na tela. Agora o tempo do anúncio corre em qualquer modo.
+- **Janela de dano:** cada monolito quebrado deixa o rei vulnerável por 6 s, mas ele perde no máximo 12% da vida nessa janela (`NB.rei.vuln`). Ele brilha em vermelho e a barra mostra `VULNERÁVEL!`. A janela fecha antes se o limite for atingido.
+- **Bebês caiman maiores:** a escala subiu de 3 para 4.
+- **Invocados saem da mata:** nascem na borda do mapa como inimigos normais (`spawnEdgeEnemy`) e não mais em volta do rei. O limite de cada fase conta só o tipo daquela fase.
+- **Sem frases durante a luta:** só as cutscenes têm falas.
+- **Sem tropeço:** sem monolitos, ele só corre desesperado.
+- **Cutscene inicial nova:** o bebê sai da mata e o rei vem andando atrás dele. O bebê para, vira para o rei e pergunta "PAPAI REI?". Então leva a paulada. A pose fofa do GIF olhava para o lado oposto, por isso foi espelhada.
+- Testado no navegador:
+  - No treino: a cutscene nova, a ordem bebê → rei → virada → paulada, a janela de dano com o limite, o anúncio terminando, as 3 fases (bebês, caimans e big caimans vindos da mata), a corrida sem tropeço e a cutscene final.
+  - No roguelike: wave 77.
+  - Sem erros no console e com o armazenamento restaurado.
+
+## Rei Caiman: braços, pernas, monolitos e cutscenes (segunda rodada)
+
+- **Braços:** cada peça de cajado se encaixa pelo ombro. O da frente fica em (19,22) e o de trás em (27,23), nas coordenadas do corpo medidas no print de referência.
+  - Parado e invocando: os dois braços aparecem. O de trás é desenhado por cima do corpo, como no print.
+  - Batendo: cada quadro tem o próprio encaixe, então os braços saem sempre do ombro, e o braço de trás separado não entra.
+- **Pernas:** são desenhadas depois do corpo e saem por baixo da capa, na frente dela.
+  - Bebê caiman: as pernas ficam embaixo da barriga, na frente do corpo.
+- **Monolitos:** a barra do chefão mostra só a vida do rei (24000), e atirar num monolito não mexe nela. Cada monolito tem a própria barrinha. Na Jacarépedia, a vida passou a 24000.
+- **Janela de dano:** quando um monolito quebra, o elo dourado e o escudo somem durante a janela de 6 s.
+- **Fuga:** o destino de fuga é escolhido longe do jogador e também longe das bordas, sem passar por cima do jogador. Se ele ficar parado ou perto de uma borda, procura mais longe. No teste, ele saiu do canto com o jogador indo atrás.
+- **Cutscene inicial:** começa mais perto da clareira, e o bebê e o rei ficam por cima das árvores.
+- **Cutscene final, mais brutal:**
+  - A surra fica mais forte com o tempo: mais sangue, o chão vai ficando vermelho, há golpes fortes com tranco e "PIEDADE...!".
+  - Depois que ele cai, ainda pisam nele.
+  - Por fim, três caimans arrastam o corpo para a mata do lado mais perto, deixando um rastro de sangue. O rei não fica mais caído na clareira.
+  - A roda de caimans fica atrás e dos lados dele, para a surra aparecer.
+- Testado no navegador:
+  - Treino: o intro, os quadros da paulada, a barra parada ao bater no monolito, a janela de dano com o limite, a fuga do canto e a cutscene final até o fim.
+  - Roguelike: wave 77, seguindo para as cartas.
+  - Sem erros no console e com o armazenamento restaurado.
+
+## Rei Caiman: relíquia, retratos, escudo de 1/3 e a manada (terceira rodada)
+
+- **Retratos:** `port1`, `port2` e `port3` (com capa e coroa, só coroa, sem nada) são os desenhos do usuário, de 44×38.
+  - O ícone da barra troca conforme ele perde as peças.
+  - O anúncio e o retrato geral usam o `port1`.
+- **Escudo:** ao quebrar um monolito, o rei fica vulnerável sem limite de tempo até perder 1/3 da vida (8000). Aí o escudo volta, com um brilho dourado nos monolitos. Quebrar outro monolito abre uma janela nova de 1/3. A barra mostra só a vida do rei.
+- **Capa:** some numa nuvem vermelha assim que cai no chão.
+- **Cajado e coroa:**
+  - Dá para pegar só um dos dois por luta, com o botão direito, como o chapéu. Qualquer personagem pega.
+  - A peça brilha, ganha um contorno branco e mostra a dica do mouse quando o jogador está perto. Quando ele pega uma, a outra some.
+  - Fica guardada em `run.reiLoot` e é vendida no Bill, no mesmo lugar da venda da cauda: "VENDER COROA/CAJADO DO REI", por 160 dentes mais 5 por visita.
+  - Ao vender, a peça sai do inventário.
+- **Cutscene final:**
+  - Ninguém arrasta mais o rei.
+  - A manada de 16 caimans chega da mata (4 big caimans, 5 caimans e 7 bebês, contando os que já estavam vivos) e pula em cima dele, montando uma pilha: os grandes na base e os bebês no topo.
+  - A pilha esmaga e morde, com sangue, poeira e o chão ficando vermelho.
+  - Quando eles descem e vão embora, fica o sprite do rei esmagado (`smash.png`) numa poça de sangue.
+  - Durante a cutscene a posição do rei fica travada, porque a manada empurrava o rei para fora do mapa.
+- O anúncio "SEM MONOLITOS" foi removido (sem frases durante a luta).
+- Testado no navegador:
+  - Treino e roguelike: a janela de 1/3 (continua aberta depois de 12 s e fecha ao tirar 8000), a capa sumindo, pegar a coroa (o cajado some) e vender no Bill (+160).
+  - A cutscene da manada até o fim, com o decalque do rei esmagado.
+  - Sem erros no console e com o armazenamento restaurado.
+
+## Rei Caiman: dano na casa, closes e FPS do Boss Run (quarta rodada)
+
+- **Dano na casa:** os caimans invocados pelo rei mordem a casa com 1,5× o dano normal (`NB.rei.houseBite`). Testado: 18 → 27 por mordida.
+- **FPS do Boss Run:** a silhueta dos chefões ainda não encontrados usava `ctx.filter` em todo quadro, a uns 5 ms por chefão. Agora cada silhueta é desenhada uma vez e guardada (`BP_SIL`).
+  - O retrato do Rei no Boss Run usa o de capa e coroa.
+- **Jacarépedia:**
+  - O Rei aparece de capa e coroa (antes mostrava a pose de medo).
+  - Close no rosto do Rei Caiman e do Bebezinho na aba Chefões.
+  - Close no rosto dos três manos (Gordin, Magrin e Fortin) também. No Gordin, a foto da Jacarépedia é a pose de bola, então o close pega a cabeça em cima dela; no Magrin, a thompson fica na frente do focinho, como no sprite.
+
+## Ordem dos chefões: Bebezinho antes do Rei Caiman e o Açu albino na vaga 9
+
+| # | Depois da wave | Chefão | Cenário |
+|---|---|---|---|
+| 1 | 10 | Jacaré Açu | Pântano |
+| 2 | 20 | A Cuca | Pântano |
+| 3 | 30 | Crocodilo do Nilo | Cheia |
+| 4 | 40 | Anaconda | Cheia |
+| 5 | 50 | Jaré | Queimada |
+| 6 | 60 | Gavial Armado | Queimada |
+| 7 | 70 | Bebezinho e os Manos | Místico |
+| 8 | 80 | Rei Caiman (fecha o Místico) | Místico |
+| 9 | 90 | Jacaré Açu Albino | Assombrado |
+| 10 | 100 | Purussaurus | Assombrado |
+
+- O Açu albino é o Açu que volta, com a força da wave dele: 99.000 de vida (9x o primeiro Açu) e cerca de 6,9x o dano. Ele não tem vaga própria no Boss Run, que tem uma entrada só para o Açu.
+- O anúncio dele agora é sempre "JACARÉ AÇU ALBINO · o irmão branco veio vingar o rei", e a barra mostra JACARÉ AÇU ALBINO.
+- No painel dev, a dica da wave 90 diz "chefão 9 (açu albino)".
+- Testado no navegador: a ordem das 10 vagas, o Bebezinho na wave 77 e o Rei Caiman na 88 (Místico), e o Açu albino na 99 (Assombrado) com o anúncio novo. Sem erros no console. O armazenamento do navegador de teste foi restaurado.
+
+## Cheats de teste e retrato do Purussaurus só com a cabeça
+
+- **Cheat `chefoes`** (temporário, como o `bichos` e o `cutscene`): digitar em qualquer tela libera o Boss Run inteiro até recarregar a página. Nada é salvo nem enviado ao banco.
+- **Cheat `umtiro`**: digitar liga e desliga. Ligado, qualquer acerto (tiro, golpe ou parceiro) mata o inimigo na hora. Os chefões levam o máximo que cada luta deixa: o Açu cai no primeiro acerto, mas quem tem escudo, monolitos ou limite de dano por janela (Rei Caiman, Purussaurus) ainda passa pelas fases, só que bem mais rápido.
+- **Purussaurus:** o ícone da barra do chefão e o retrato do Boss Run mostram só a cabeça (os primeiros 98 px do sprite, sem o pescoço).
+- Testado no navegador:
+  - `chefoes` abriu as 9 cartas do Boss Run sem gravar nada.
+  - Com `umtiro`, básicos e tank morreram com um acerto; o Açu caiu no primeiro, o Purussaurus em 14 rajadas e o Rei Caiman em 21. Digitar de novo desligou.
+  - Retrato do Purussaurus só com a cabeça, inclusive na silhueta.
+  - Sem erros no console.
+
+## Final do jogo, modo infinito e ranking de quem zerou
+
+**O jogo agora tem fim:** sobreviva 100 waves e derrote o Purussaurus.
+
+- **Vitória:** quando o primeiro Purussaurus cai, a luta segue 2 s e a tela escurece (`endWin`):
+  1. "SUA CASA ESTÁ SEGURA" e, logo depois, "por enquanto..." em vermelho, com a fanfarra de vitória.
+  2. Placar: personagem, jornada (100 waves + Purussaurus), tempo, abates, cartas e relíquias. Clique, E ou ENTER segue.
+  3. Créditos rolando (uns 20 s; um clique pula). A lista fica em `EW_CREDITS` e é fácil de editar.
+  4. Escolha: **CONTINUAR · MODO INFINITO** (ENTER) ou **VOLTAR PARA A JACARÉLANDIA**, que encerra a partida.
+- Antes, a vitória no Purussaurus terminava a partida com uma tela de fim de jogo "VITÓRIA!". Essa tela não aparece mais na partida normal.
+- **Modo infinito:** depois da wave 100, as waves seguem sem fim, com "WAVE N · INFINITO" no anúncio. Além do que já crescia, cada wave depois da 100 soma (`INF`):
+  - vida +4% composta (wave 130: 3,2x);
+  - mordida +3% por wave;
+  - velocidade +0,6% por wave, até +35%;
+  - horda +2% por wave, até 2x.
+  - Os chefões continuam a cada 10 waves: Açu albino e Purussaurus se revezam, cada vez mais fortes.
+- **Ranking:** a wave enviada não conta mais a luta de chefão como wave. Quem morre no Purussaurus fica com 100, e não 101 como antes. Quem zera entra com 101 na hora da vitória e, no infinito, com a wave em que parar. Como o ranking ordena pela wave, quem zerou sempre fica acima de quem não zerou, e entre eles vale a wave alcançada. Na tabela, quem passou da 100 aparece com **ZEROU** ao lado da wave. Não precisou mudar o banco.
+- **Conquista nova:** CASA SEGURA (derrote o Purussaurus depois da wave 100).
+- **Purussaurus só com a cabeça** também na apresentação do chefão e na tela de fim de jogo (a cabeça é recortada uma vez e reaproveitada).
+- **Açu albino na Jacarépedia e no Boss Run:**
+  - Ficha própria na aba Chefões (Assombrado, 99.000 de vida), com close no rosto. Ela é descoberta quando um Açu albino aparece.
+  - Boss Run com 10 chefões: o albino ocupa a vaga 9 e libera ao encontrá-lo numa partida (o cheat `chefoes` também libera).
+- Testado no navegador:
+  - Com `umtiro` na wave do Purussaurus: a vitória apareceu sem tela de fim de jogo. O ranking recebeu 101 (durante a luta, a wave do ranking era 100). A mensagem, o placar, os créditos e a escolha desenharam centralizados.
+  - MODO INFINITO levou à wave 101 da tela, com o anúncio novo e a horda maior. VOLTAR levou para a Jacarélandia.
+  - Retrato da cabeça do Purussaurus (98 x 68), Açu albino no Boss Run (colorido e silhueta) e na Jacarépedia, tabela do ranking com ZEROU e quadro de conquistas.
+  - Sem erros no console. O armazenamento do navegador de teste foi restaurado e nada foi enviado ao servidor.
+
+## Final mais bonito: a casa de pé, créditos com música e a caveira do infinito
+
+- **Sem cartas depois do chefão final.** Antes, a escolha "EVOLUÇÃO LIBERADA!" aparecia por trás da vitória e voltava ao continuar. Agora a wave do Purussaurus não abre cartas: a tela de vitória assume e, ao continuar, vem uma pausa curta antes da wave 101.
+- **Ato 1, vitória:**
+  - Noite estrelada com lua, mata e vagalumes. A casa iluminada fica no centro, com o seu jacaré na porta.
+  - "SUA CASA ESTÁ SEGURA" desce em dourado, na fonte pixel do jogo. No "por enquanto...", pares de olhos vermelhos começam a acender na mata.
+  - Placar num painel de madeira, como a loja do Bill:
+    - os 10 chefões derrotados, com retrato e ✓;
+    - dentes (com o dente de ouro), abates (com a caveira), tempo, cartas e o personagem;
+    - as relíquias da partida numa fileira em cima do painel.
+- **Ato 2, créditos:**
+  - Tocam com a Gator Story, a mesma da vitória, sem trocar de faixa.
+  - Seções: criado por, elenco, moradores da Jacarélandia, parceiros de trincheira, os 5 cenários, os 10 chefões (com retrato, cor e a frase de cada um), a sua jornada (números da partida), agradecimentos especiais e um "obrigado por jogar".
+  - Segurar o mouse acelera, e ENTER pula.
+- **Ato 3, a escolha:**
+  - Fundo preto com vinheta vermelha batendo como coração, e dezenas de olhos vermelhos acendendo.
+  - A caveira vermelha da caçada, grande, tremendo e brilhando.
+  - Rugido do Açu ao entrar, música de chefão e "ELES NUNCA PARAM.".
+  - **ENFRENTAR O INFINITO** em vermelho, com caveiras dos dois lados. "descansar na Jacarélandia" fica pequeno embaixo.
+- Testado no navegador:
+  - Vitória sem cartas, os três atos desenhados, o rugido na escolha e o modo infinito começando sem cartas.
+  - Sem erros no console. O armazenamento do navegador de teste foi restaurado.
+
+## Tela de vitória com o cenário do jogo
+
+- **Cenário feito com o que o jogo já tem:**
+  - Chão com os tiles de grama do tileset do pântano, misturados pixel a pixel, com grama seca e terra batida em volta da casa.
+  - Uma fileira de árvores do jogo no horizonte, onde os olhos vermelhos acendem, mais árvores grandes nas laterais e tufos balançando no chão.
+  - Tudo escurecido para a noite uma vez só e guardado (`ewBake`), sem filtro por quadro. A tela inteira leva uns 4 ms para desenhar.
+- **Placar:** saiu a fileira dos chefões derrotados. Ficou um painel pequeno de madeira, só com os números e os ícones: dentes, abates, tempo, cartas, relíquias e personagem.
+- **Música:** a vitória toca a Gator Story, e ela continua nos créditos.
+- Testado no navegador: a cena, o placar e o tempo de desenho. Sem erros no console. O armazenamento do navegador de teste foi restaurado.
+
+## Gator Shooter Theme fora do projeto
+
+- O arquivo `musica/gator-shooter-theme.mp3` e a faixa `theme` saíram do jogo.
+- Ela só tocava em dois lugares, que passaram a usar a Gator Story: o campo de treinamento e os créditos.
+- Nos créditos, a Gator Story que começa na vitória continua tocando, sem trocar de faixa.
+- Testado no navegador: o jogo carrega sem pedir o arquivo e sem erros no console.
