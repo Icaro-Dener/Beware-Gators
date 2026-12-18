@@ -25,9 +25,9 @@ Levantado em 17/12/2026 e atualizado no mesmo dia, depois das rodadas do final d
   - onde travam e quando desistem;
   - o que nunca descobrem (golpe, Bill, porta da casa, Jacarélandia, quadro, carroça).
 - [ ] 🟡 **Os primeiros 10 minutos.**
-  - Já existe: a dica obrigatória (SHIFT / golpe / TAB), retratos e fraquezas dos inimigos novos, a cutscene do Bill e os pontos que aparecem aos poucos na Jacarélandia.
-  - Falta apresentar: cartas, tags e relíquias, cercas, entrar em casa para virar dia ou noite, o quadro de missões e a carroça.
-  - Ideia: liberar um sistema por partida nas primeiras 5 partidas.
+  - Feito: tutorial da Jacaroa (casa, dentes, cartas e cores, relíquias, inventário e modificadores), cena e tour da loja do Bill, texto "entre em casa", apresentação da Jacarélandia e caudas explicadas pelo Dante na primeira missão paga.
+  - Objetivo do começo: sobreviver o máximo possível e chegar no Dante (wave 15). Sem meta extra, de propósito.
+  - Falta: ver no teste com jogadores se tudo isso é entendido sem ajuda.
 - [ ] 🟡 **Economia de caudas.**
   - Hoje só as missões pagam caudas.
   - Arrancar a cauda do Açu na partida já existe (`run.tailN`), mas não vai para a carteira. É a fonte natural: ligar.
@@ -46,7 +46,9 @@ Levantado em 17/12/2026 e atualizado no mesmo dia, depois das rodadas do final d
 - [ ] 🟡 **Carroça do Bill.** Só 4 itens provisórios (Dente da Sorte, Bota, Tábuas, Pinga). Definir o catálogo final (10 a 15 itens), os preços e talvez níveis.
 - [ ] 🟡 **Missões do quadro.** 30 missões, fila de marcos e Caçador funcionando, mas nenhuma foi jogada de verdade. Equilibrar metas e caudas depois do teste.
 - [ ] 🟡 **Modo infinito.** Funciona e cresce sem teto (vida +4% composta, horda até 2x), mas o equilíbrio não foi jogado. Os chefões dele só revezam Açu albino e Purussaurus.
-- [ ] 🟡 **Caçador de Recompensas.** O visual é improvisado (jacaré tingido, chapéu e rifle). Fazer o sprite próprio.
+- [x] ✅ **Caçador de Recompensas.** Agora é o Dante, com sprite próprio (jacaré velho, R puxado).
+- [ ] 🟡 **Quem libera o quê.** Dante (conhecido na wave 15) → bônus inicial e missões (pela missão de apresentação: chegar de novo até a wave 15). Contrabandista → relíquia da wave 1. Cuca → feitiço do pântano (condição da partida). Bill → loja. Tio Tinga → bebidas. Falta jogar o começo do zero para ver se a ordem faz sentido.
+- [ ] 🟡 **Conquistas (46).** Refeitas e mais difíceis. Falta conferir se as metas (100 mil abates, wave 20 em 15 min) estão justas.
 - [ ] 🟡 **Ícone da Bota de Couro.** Desenhado no código. Fazer o sprite.
 - [ ] 🟡 **Armas do primo Antony** (uzi, revólveres, rifle, lança-chamas). Funcionam, mas o equilíbrio não foi testado em partida.
 - [ ] 🟡 **Sprites marcados como "provisórios" no README** (armadilhas, fogueiras e outros). Levantar a lista e trocar ou aceitar.
@@ -81,6 +83,18 @@ Levantado em 17/12/2026 e atualizado no mesmo dia, depois das rodadas do final d
 - [ ] ⬜ **Um personagem que muda a regra do jogo**, não só os números: um que só comanda aliados, um construtor ou um com casa-barco.
 - [ ] ⬜ **Missões paralelas dentro da partida:** proteger um visitante, escoltar o Bill ou segurar um ponto do mapa.
 
+### Menu mais "jogo" (reaproveita dados que o jogo já guarda)
+
+- [ ] ⬜ **CONTINUAR com contexto:** último personagem e melhor wave ("melhor: wave 64"), ou a caveira e a wave do infinito para quem zerou.
+- [ ] ⬜ **Sua posição no ranking** direto no menu ("#12 no mundo · ZEROU"), com "falta 1 wave para passar o fulano".
+- [ ] ⬜ **COLEÇÃO** com porcentagem total ("Pântano 63% completo"): Jacarepédia, relíquias, chapéus, conquistas e chefões.
+- [ ] ⬜ **Desafio do dia** com contador e regra maluca do dia (mesmo item da rejogabilidade acima).
+- [ ] ⬜ **PERFIL do jacaré:** horas, abates, dentes, chefões vencidos, personagem e arma favoritos e o que mais destruiu a sua casa.
+- [ ] ⬜ **Menu que muda com você:** a casa do fundo de pé e iluminada para quem zerou, e o jacaré do menu com a arma do último personagem e os chapéus destravados.
+- [ ] ⬜ **Notícias do pântano:** faixa curta com o patch, o desafio do dia e as novidades do Bill (substitui o botão de patch notes).
+- [ ] ⬜ **Extras:** jukebox das músicas destravadas, galeria das cutscenes vistas e os créditos do final.
+- Evitar: loja com moeda própria no menu, recompensa só por entrar no jogo e mais de 5 botões grandes na tela inicial (o resto fica agrupado em COLEÇÃO e PERFIL).
+
 ## 5. Acabamento de produto
 
 - [ ] ⬜ **Esconder o que é de desenvolvedor** na versão pública: o painel dev, os cheats (`bichos`, `cutscene`, `chefoes`, `umtiro`) e os parâmetros `?wave=`, `?ordem=`, `?trocachefe`.
@@ -90,6 +104,8 @@ Levantado em 17/12/2026 e atualizado no mesmo dia, depois das rodadas do final d
 - [ ] ⬜ **Controle (gamepad).** Hoje não há suporte. Decidir se entra na 1.0.
 - [ ] ⬜ **Idioma.** Todo o texto é pt-BR, escrito direto no código. Decidir se a 1.0 é só pt-BR; o inglês exige tirar os textos para um arquivo.
 - [ ] ⬜ **Acessibilidade.** Opção de reduzir os flashes (bordas vermelhas da casa, telas brancas, a vinheta pulsando no final), tamanho do texto e cores para daltonismo nas poças e tags.
+- [ ] 🟡 **Histórico de partidas e marcos.** Pronto e gravando no banco (testado em 18/12/2026). Falta decidir o aviso curto de que as partidas são registradas.
+- [x] ✅ **Suporte no menu (bugs e opiniões).** Pronto e gravando no banco (testado em 18/12/2026).
 - [ ] ⬜ **Servidor (Supabase).** Revisar as regras de segurança: o que um jogador consegue gravar no ranking e no progresso de outro, e se dá para trapacear o ranking. Hoje dá para mandar qualquer wave até 500.
 - [ ] ⬜ **Tela de título** com logo final, e tela de pausa revisada.
 

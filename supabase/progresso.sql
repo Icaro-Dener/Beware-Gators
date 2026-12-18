@@ -25,14 +25,14 @@ declare
 begin
   if p_token is null or length(p_token) < 32 or length(p_token) > 128 then raise exception 'token_invalido'; end if;
   if p_flags is null then p_flags := '{}'; end if;
-  if cardinality(p_flags) > 200 then raise exception 'lista_grande'; end if;
+  if cardinality(p_flags) > 600 then raise exception 'lista_grande'; end if;
   if exists (select 1 from unnest(p_flags) x where x !~ '^[a-z][a-zA-Z0-9_]{1,31}$') then raise exception 'flag_invalida'; end if;
   if p_stats is null or jsonb_typeof(p_stats) <> 'object' then p_stats := '{}'; end if;
   h := encode(digest(p_token, 'sha256'), 'hex');
   select * into old from public.progress where token_hash = h;
   if found and old.updated_at > now() - interval '2 seconds' then return; end if;   -- devagar
   f := array(select distinct x from unnest(coalesce(old.flags, '{}') || p_flags) x order by 1);
-  if cardinality(f) > 200 then return; end if;
+  if cardinality(f) > 600 then return; end if;
   st := coalesce(old.stats, '{}');
   for k, v in select key, case when jsonb_typeof(value) = 'number' then value::text::numeric else null end from jsonb_each(p_stats) loop
     if k !~ '^[a-zA-Z][a-zA-Z0-9_]{0,23}$' or v is null or v < 0 or v > 100000000 then continue; end if;

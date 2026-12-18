@@ -3151,3 +3151,324 @@ O jogo tem fim: 100 waves, 10 chefões e o modo infinito.
 - Conquista nova: CASA SEGURA.
 - Boss Run com os 10 chefões e sem queda de FPS ao abrir.
 - Jacarépedia com close no rosto do Rei Caiman, do Bebezinho, dos manos e do Açu Albino. O Purussaurus aparece só com a cabeça nos retratos.
+
+## Treino da Jacaroa (tutorial)
+
+- **Onde fica:** na extrema direita da Jacarélandia há uma trilha com a placa **TREINO ›**. Andando até a borda na altura da placa, o jogador vai para o campo de treino.
+  - Enquanto o treino não foi feito, uma seta rosa pula na trilha.
+  - O Bill também comenta: "a jacaroa treina quem chega...".
+- **A Jacaroa** fica na frente da casa e ensina uma coisa por vez, no estilo Enter the Gungeon:
+  - ela fala num balão rosa;
+  - um painel no alto mostra "TREINO DA JACAROA · N/11" e o objetivo atual;
+  - a próxima etapa só vem quando o jogador cumpre o objetivo;
+  - as falas avançam sozinhas, e E ou ENTER pula.
+- **As 11 etapas:**
+  1. andar (WASD);
+  2. atirar nos espantalhos (5 acertos);
+  3. recarregar (R);
+  4. golpe com o botão direito: o jacaré tem que cair no golpe. Morreu com tiro, vem outro: "quase! esse aí era no golpe";
+  5. correr com SHIFT, com o fôlego;
+  6. defender a casa de 5 jacarés (no treino a casa não cai);
+  7. pegar os dentes na frente da casa;
+  8. escolher uma carta, com a explicação das tags;
+  9. escolher uma relíquia;
+  10. trocar para a uzi emprestada (tecla 2) e acertar os espantalhos;
+  11. modificadores: derrubar dois jacarés de capacete e colete.
+- **No fim** ela explica o ritmo (o Bill a cada 5 waves, um chefão a cada 10, 100 waves) e leva o jogador de volta para a Jacarélandia, ao lado da trilha. O treino fica marcado como feito (flag `tut`).
+- **Visual provisório:** por enquanto a Jacaroa é o jacaré do jogador tingido de rosa, com um laço. Basta trocar `drawJacaroa` quando o sprite dela chegar.
+- Para sair no meio, ESC pausa e o menu volta para a tela inicial.
+- Testado no navegador: a entrada pela trilha, as 11 etapas até o fim, a volta para a cidade com a marca de feito, a placa e a seta. Sem erros no console. O armazenamento do navegador de teste foi restaurado.
+
+## Treino da Jacaroa: primeiros ajustes
+
+- Saíram as etapas de andar (o jogador já chegou andando) e de trocar de arma. Agora são 9 tarefas.
+- **Pausa no treino:**
+  - os botões viram **RECOMEÇAR O TREINO** e **SAIR DO TREINO** (este volta para a Jacarélandia, ao lado da trilha);
+  - o balão e o painel da Jacaroa somem enquanto o jogo está pausado.
+- **Não começa mais pausado:** se o mouse se soltar no primeiro 1,5 s do treino (a troca da cidade para o campo), o jogo não pausa.
+- A placa TREINO na Jacarélandia subiu um pouco.
+- Testado no navegador: as 9 tarefas até o fim, os dois botões da pausa e a volta para a cidade. O armazenamento do navegador de teste foi restaurado.
+
+## Treino da Jacaroa vira o Acampamento da Jacaroa (historinha)
+
+- **Cenário próprio:** o treino deixou de ser o campo comum.
+  - Chão de terra batida, desenhado pixel a pixel, com grama seca em volta e grama nas bordas. Não tem lagoas, pedras nem vitórias-régias.
+  - Luz de fim de tarde.
+  - A casa do jogo vira uma **casinha de tábuas** com a plaquinha TREINO.
+  - Novos: alvos de madeira (no lugar dos espantalhos), barraca de lona com bandeirinha rosa, fogueira com tocos, baú, caixotes de munição, cercas de troncos e uma moita.
+  - As árvores e os tufos do mapa saem de dentro do acampamento durante o treino.
+- **A Jacaroa tem vida:**
+  - Anda (e corre) até cada ponto da cena e vira para o jogador.
+  - Usa a escopeta: no começo está atirando nos alvos e, na defesa, ajuda a derrubar os jacarés.
+  - Mostra um "!" quando tem algo novo para dizer e reage ao que o jogador faz ("boa!", "olha só! economizou bala").
+- **Roteiro em sequência:**
+  1. Ela está treinando e nota o novato.
+  2. Os alvos de madeira tombam a cada acerto.
+  3. Recarga.
+  4. Um jacaré sai da moita para o golpe.
+  5. O sino toca e o jogador corre até a casinha com SHIFT.
+  6. Defesa da casinha, com ela ajudando.
+  7. Ela chuta os dentes para o jogador.
+  8. Baú na barraca (E) com as cartas e as tags.
+  9. Relíquia "da coleção pessoal" (E).
+  10. Dois jacarés de capacete e colete chegam.
+  11. Fogueira e despedida.
+- **Destaques:**
+  - O que é para fazer agora ganha um anel branco pulsando no chão e uma seta.
+  - O que se usa com E ganha uma plaquinha "E abrir o baú" ou "E pegar".
+  - A câmera vai até a novidade por um instante (os alvos, a moita, a casinha, o baú, os jacarés de capacete).
+- O painel no alto mostra "ACAMPAMENTO DA JACAROA · N/10".
+- Testado no navegador:
+  - As 10 tarefas até o fim, a volta para a Jacarélandia e o recomeço do treino.
+  - A Jacaroa atirando na defesa e chutando os dentes, o baú e a relíquia com E.
+  - Sem erros no console. O armazenamento do navegador de teste foi restaurado.
+
+## Acampamento da Jacaroa com os sprites dela
+
+- Os sprites enviados ficam em `sprites/jacaroa/`: o GIF original (`jacaroa-acampamento.gif`) e os recortes (`corpo`, `maos-1`, `maos-2`, `arma`, `barraca`, `caixote-p`, `caixote-g`). Os recortes estão embutidos no jogo em base64.
+- **Jacaroa:**
+  - O corpo dela (de óculos e laço vermelho) foi espelhado para ficar virado como o do jogador.
+  - Ela anda com as pernas do jogador pintadas de rosa, no mesmo esquema do `walkFrame` (`jacFrame`).
+  - As mãozinhas trocam de quadro enquanto ela anda.
+  - Quando atira, segura a arma dela, apontada para o alvo.
+- **Barraca e caixotes** com os sprites dela: a barraca de circo verde com a bandeira e caixotes grandes e pequenos espalhados.
+- **Alvos:** voltaram a ser os espantalhos do jogo. Cada um tomba para um lado quando é derrubado.
+- **Cerca:** a cerca do jogo (a mesma do Cercado), em trechos nos cantos do acampamento.
+- Na despedida, ela senta no toco do outro lado da fogueira, e não mais em cima do fogo.
+- Testado no navegador: o roteiro inteiro com os sprites novos e os espantalhos tombando. Sem erros no console. O armazenamento do navegador de teste foi restaurado.
+
+## Acampamento da Jacaroa: casa, baú, besta e hitbox
+
+- **Casa e baú com sprite:** a casinha do treino usa `sprites/jacaroa/casa.png` (86x60, mesmo tamanho da casa do jogo) e o baú usa `sprites/jacaroa/bau.gif` (fechado / aberto, com brilho quando abre). Os quadros do baú também estão em `bau-1.png` e `bau-2.png`.
+- **A Jacaroa usa a besta do jogo:** ela segura a mesma besta do jogador (abaixada quando não atira) e dispara flechas de verdade, com o desenho das flechas do jogo. O dano chega quando a flecha acerta.
+- **Pernas dela:** saiu o filtro de matiz que deixava as pernas escuras. Agora as cores das pernas viram os rosas do corpo dela, por claridade.
+- **Hitbox:** o jogador não atravessa a barraca, o baú, os caixotes, a fogueira, os postes, as cercas nem os espantalhos em pé. A Jacaroa contorna a fogueira, a barraca e os caixotes, e espera ao lado do baú, não em cima dele.
+- **Cartas e relíquia:** ela explica primeiro e a escolha só abre quando a fala termina (E adianta). Com a escolha aberta, o balão e o painel do treino somem.
+- **Destaque:** a seta fica logo acima do anel no chão, não lá no alto.
+- **Cenário:** a terra batida ficou só na frente da casa, em volta da fogueira e no pé do estande, ligada por trilhas. O resto é grama com florzinhas, pedrinhas e os tufos do mapa. Também entraram postes com lampião (luz quente) e toras de sentar na fogueira.
+
+Testado no navegador: o treino inteiro rodou (alvos, recarga, golpe, corrida, defesa, dentes, carta, relíquia, capacetes, fogueira) e voltou para a Jacarélandia com a marca do tutorial. A colisão empurra para fora do baú e da fogueira, a tela de cartas e a de relíquia aparecem sem o balão por cima, e no fim ela fica na tora, ao lado da fogueira. Sem erros no console. O save foi restaurado depois.
+
+## Jacaroa com mãozinhas e trilha com troca de mapa
+
+- **Mão da Jacaroa** (`sprites/jacaroa/mao.png`): funciona como nos personagens da Jacarélandia. Ela tem duas mãozinhas soltas que balançam no passo: a de trás fica escurecida atrás do corpo e a da frente fica na frente. Quando ela atira, as duas seguram a besta (uma no gatilho, outra na frente da arma), e ela fica mirando um pouco mais depois do disparo.
+- **Trilha mais suave:** ao encostar na borda da direita, o jacaré continua andando sozinho para fora da tela enquanto a tela escurece. No acampamento, ele chega andando, com a tela clareando, como quem acabou de mudar de mapa. Na volta é igual ao contrário: a tela escurece no acampamento e o jacaré entra na Jacarélandia pela trilha, andando para a esquerda.
+
+Testado no navegador: ida pela trilha (escurece em 0,7 s, chega andando no acampamento), as mãos parada e mirando, e a volta (escurece, entra andando na cidade). Sem erros no console. O save foi restaurado depois.
+
+## Acampamento da Jacaroa: cutscenes, poder especial e hitbox de verdade
+
+- **Chegada pela esquerda:** o jacaré entra andando pela borda esquerda do mapa de treino, por uma trilha de terra que passa entre os espantalhos, enquanto a tela clareia. A Jacaroa atira nos alvos durante a chegada e só começa a falar quando ele para.
+- **Falas viram cutscenes:** quando ela fala, aparecem faixas pretas em cima e embaixo, a câmera aproxima e enquadra os dois, e o jogador fica parado (sem andar, atirar, golpear nem usar o poder). O painel de objetivo some durante a cena, e embaixo aparece "E: continuar". As falinhas rápidas durante as tarefas (os "boa!", a explicação das cartas) continuam sem travar nada.
+- **Sem spoilers:** saíram as falas sobre o Bill, a loja, o contrabandista, os chefões e as 100 waves. O dente agora "é o que paga as coisas por aqui", a relíquia é "guarda bem, não é todo dia que alguém te dá uma dessas", e a despedida ficou "o resto... o pântano te ensina".
+- **Passo novo, o poder especial:** depois do golpe, ela fala do truque de cada um (BERRO, ESQUIVA ou FERA, conforme o personagem). Aparecem 3 jacarés, o jogador aperta ESPAÇO e depois derruba os jacarés. A recarga do poder é zerada no começo do passo. O passo é pulado se o personagem não tiver poder.
+- **Hitbox das caixas e objetos:** viraram retângulos na pegada de cada objeto (a parte de baixo do sprite), e não mais elipses finas na base. Isso vale para barraca, baú, caixotes, postes, toras da fogueira e cercas; a fogueira e os espantalhos continuam com elipse. A largura do corpo do jacaré também conta, então ele não entra pela metade nas caixas.
+
+Testado no navegador: chegada pela esquerda, cena com faixas e jogador parado (andar durante a fala não move), o treino inteiro com o poder usado pela tecla ESPAÇO, cartas, relíquia e a volta para a Jacarélandia. Os 17 retângulos de hitbox empurram o jogador para fora. Sem erros no console. O save foi restaurado depois.
+
+## Acampamento da Jacaroa: sobreposição dos objetos
+
+- **Profundidade certa:** o jogador entra na ordem de desenho pelo centro do corpo, mas os objetos do acampamento usavam a base deles. Por isso, quem parava logo na frente de um caixote aparecia atrás dele. Agora cada objeto compara a base dele com os pés do jogador.
+- **Cada caixote e cada trecho de cerca tem a sua profundidade.** Antes, todos os caixotes dividiam uma única profundidade, e todas as cercas também.
+- **Barraca:** a profundidade dela fica um pouco acima da base, então as abas baixas da lona não cobrem mais quem passa ao lado. A hitbox foi alargada até as pontas da lona.
+- **Proteção:** se a casa ainda não tiver posição quando o treino começa (mapa recém-montado), o acampamento usa o centro do mundo, e o chão guardado em cache é refeito quando a casa muda de lugar.
+
+Testado no navegador: na frente do caixote o jogador aparece por cima, atrás dele fica coberto, e ao lado da barraca não some mais embaixo da lona. Sem erros no console. O save foi restaurado depois.
+
+## Tutorial no menu, Luva de Couro, inventário e cutscenes sem ações
+
+- **O tutorial saiu da Jacarélandia:** a trilha da borda direita, a placa "TREINO" e a seta rosa foram removidas, junto com a fala do Bill sobre a trilha.
+- **TREINAMENTO virou TUTORIAL** no menu principal e abre o acampamento da Jacaroa. Ao terminar (ou sair pela pausa), volta ao menu, com a tela clareando.
+- **Primeira vez no JOGAR:** quem nunca jogou uma partida e nunca fez o tutorial passa por ele antes, e depois segue para a Jacarélandia. Isso acontece uma vez só (marca `tutOffer`).
+- **Cartas e tags com fala imersiva** (numa cutscene, antes de abrir o baú): cada carta é um truque que fica com você até a sua casa cair, e as cartas da mesma cor se entendem e ficam mais fortes juntas.
+- **A relíquia é sempre a LUVA DE COURO, sem escolha:** ela conta a história da luva e o que uma relíquia faz, e o jogador pega a luva com E (aparece o aviso "LUVA DE COURO · relíquia: a faca empurra +25%").
+- **Passo novo, o inventário:** depois da luva, ela pede para abrir o TAB e olhar o que você carrega. O passo termina quando o inventário é fechado.
+- **Cutscenes travam tudo:** uma trava única (`cineLock`) vale para conversas, a chegada do contrabandista, a transformação da fera, as barras de cinema dos chefões, as entradas de chefão (erupção, gavião...) e as falas do tutorial. Durante a cena não dá para golpear, atirar, usar o poder, recarregar, trocar de arma, abrir o inventário nem usar a porta. O golpe corpo a corpo era checado antes da trava antiga, por isso dava para golpear alguns chefões na entrada.
+- **Inventário:** a aba JACAREPÉDIA só aparece depois que o livro aparece na Jacarélandia (`v_book`), e a aba MISSÕES só depois do quadro (`v_board`). As abas se recentralizam conforme a quantidade. A aba de missões agora mostra só a missão ativa (com a carteira de caudas); o quadro e as missões registradas ficam no quadro da cidade.
+
+Testado no navegador: o botão TUTORIAL abre o acampamento e o fim volta ao menu; o tutorial inteiro rodou com a luva entregue; numa fala, TAB, ESPAÇO e o golpe ficaram bloqueados; o inventário de um jogador novo mostra só INVENTÁRIO, e as abas aparecem conforme as marcas da cidade, com a aba de missões só com a ativa. O save foi restaurado depois.
+
+## Fim do tutorial: carteirinha APROVADO, conquista e acampamento livre
+
+- **Carteirinha do pântano:** depois da última fala, sobe uma carteirinha com a foto do jacaré, o nome, a função "DEFENSOR DA CASA", a data e a assinatura da Jacaroa. Um carimbo vermelho desce grande e bate torto no canto, "APROVADO · NA DEFESA DE PÂNTANO", com tremida na tela e respingos de tinta. E ou clique continua. A carteirinha é cena: nada de ação enquanto ela está na tela.
+- **Conquista nova, APROVADO** ("complete o tutorial da Jacaroa"): vem no carimbo. Quem já tinha feito o tutorial antes ganha a conquista na próxima checagem. A mesa de conquistas passa a ter 4 colunas sozinha.
+- **Acampamento livre:** depois da carteirinha, o painel mostra "TUTORIAL COMPLETO" e "treine à vontade · a saída é a trilha à esquerda", com o anel e a seta na saída. Dá para andar e atirar com munição sobrando; os espantalhos tombam com um tiro e levantam sozinhos depois de 3 s.
+- **Saída natural:** perto da trilha, a Jacaroa se despede ("vai lá, novato. e volta inteiro!"). Na borda, o jacaré continua andando para a esquerda enquanto a tela escurece, e volta ao menu (ou segue para a Jacarélandia, na primeira vez pelo JOGAR).
+
+Testado no navegador: a carteirinha com o carimbo e a conquista gravada; no modo livre, andar, atirar, espantalho caindo e levantando; a despedida e a saída pela trilha levando ao menu. Sem erros novos no console. O save foi restaurado depois.
+
+## Tutorial: carteirinha verde, queda sem game over, falas mais calmas
+
+- **Carteirinha:** o carimbo APROVADO agora é verde, um pouco menor e no canto de baixo à direita, sem cobrir a assinatura da Jacaroa. A foto é 3x4, com o rosto do jacaré de perto.
+- **A carteirinha só aparece na primeira vez** que o tutorial é completado. Nas próximas, depois da última fala o jogador já fica livre no acampamento.
+- **Música:** ao entrar no tutorial, a música recomeça do início, em vez de continuar a do menu.
+- **Falas mais calmas:** as falas são escritas mais devagar e ficam mais tempo na tela antes de passar sozinhas (E continua adiantando).
+- **Corrida:** em vez de uma fala só, ela explica em quatro: o sino da casa avisa que tem jacaré chegando, andando não dá tempo, segurar SHIFT para correr (cansa), e então "corre!". O objetivo virou "segure SHIFT e corra até a casinha".
+- **Dentes:** o jacaré que cai larga dentes, dente é o dinheiro do pântano, e é só passar por cima que eles vêm sozinhos. O objetivo virou "passe por cima dos dentes (faltam N)".
+- **Sem game over no tutorial:** se o jogador morre ou a casa cai, não aparece mais a tela de game over (cujo "recomeçar" levava ao treino antigo). A Jacaroa corre até o jogador numa cena: "opa, opa! deixa que eu cuido deles.", "desse jeito você não vai sobreviver no pântano, novato.", "levanta, sacode a lama e vamos de novo...". Os jacarés somem, a vida e a casa voltam cheias, e o passo recomeça do começo.
+- **Pausa:** os botões dizem "RECOMEÇAR O TUTORIAL" e "SAIR DO TUTORIAL".
+- **Espantalhos do acampamento:** ao levar um tiro, não soltam mais um chapéu voando por cima do desenho, nem entortam e esticam. Só piscam e tombam.
+
+Testado no navegador: a carteirinha verde com a foto de perto, a segunda conclusão sem carteirinha, morrer e deixar a casa cair no passo de defender a casinha (cena, jacarés limpos, passo de novo), e o espantalho acertado tombando reto. O save foi restaurado depois.
+
+## Tutorial: música contínua e saída com transição
+
+- **Música:** entrar no tutorial não reinicia mais a música. A do menu segue tocando do ponto em que estava (isso desfaz o reinício da rodada anterior).
+- **Balão na saída:** a despedida da Jacaroa (e a última fala dela) não fica mais presa na tela ao sair. Durante a saída, o balão e o painel de objetivo somem.
+- **Transição de saída:** ao chegar na trilha, o jacaré segue andando enquanto a tela escurece suavemente (1,1 s), segura um instante no preto e o menu clareia devagar (0,9 s). Na primeira vez pelo JOGAR, o caminho para a Jacarélandia continua com o mesmo escurecer.
+
+Testado no navegador: sair pela trilha escurece sem balão nem painel, o menu clareia e a transição termina. O reinício da música foi removido do código; não deu para ouvir no navegador de teste. O save foi restaurado depois.
+
+## Baús de relíquia e o novo pós-luta do chefão
+
+- **Sprites:** `sprites/baus/baus.gif` (2 quadros: fechado e aberto) e `baus-strip.png` (os dois quadros lado a lado, embutido no jogo).
+- **Relíquia de evento ou de chefão vira um baú:** ela não entra mais direto no inventário. Cai um baú do alto, que quica no chão. Vale para:
+  - o chefão;
+  - A CAÇADA e CABEÇA A PRÊMIO (os baús caem na frente da casa);
+  - a NOITE DO CONTRABANDO (o baú cai do lado do jogador).
+  Continuam na hora: a relíquia do presente, o item do pacto com o diabo (é uma compra) e a escolha de relíquia da wave 1.
+- **O sprite muda com a relíquia:**
+
+  | Baú | Relíquia |
+  |---|---|
+  | madeira pequeno | comum (menos de 70 dentes) |
+  | madeira grande | média (70 a 119) |
+  | ouro pequeno | cara (120 ou mais, ou de fim de jogo) |
+  | ouro grande | de chefão |
+  | preto com chifres | amaldiçoada |
+
+- **Mais destaque que o presente:** coluna de luz alta na cor do baú, brilho em volta, faíscas subindo, anel pulsando no chão e o nome em cima ("BAÚ RARO", "BAÚ DE CHEFÃO"...). A relíquia que está num baú fechado não é sorteada de novo.
+- **Só abre fora da luta:** durante a wave o brilho fica mais fraco e, chegando perto, aparece um cadeado com "fim da wave". Depois que a wave acaba (intervalo, visita do Bill ou pós-chefão), basta chegar perto e apertar E. A tampa abre com um clarão, a relíquia sobe com o nome e entra no inventário. Sem relíquia sobrando, o baú dá 40 dentes.
+- **Pós-luta do chefão (rework):**
+  - O chefão morre e o jogo não corta mais para a cena de entrar em casa.
+  - O baú de chefão cai entre o lugar onde ele morreu e a casa, e a música fica em silêncio.
+  - O painel de cima mostra "ABRA O BAÚ". Ao abrir, vem a relíquia de chefão e, logo depois, a escolha de SUPER carta.
+  - Depois disso, o painel mostra "ENTRE EM CASA", com uma seta sobre a porta. O jogador vai até a porta e aperta E, como na visita do Bill.
+  - Lá dentro a noite passa (e, no chefão que fecha o cenário, o pântano muda), e a próxima wave começa normalmente.
+
+Testado no navegador:
+- os 5 baús e o baú trancado na luta;
+- abrir no fim da wave, com a relíquia entregue e sem cartas;
+- Açu na wave 11: baú no chão, relíquia, SUPER carta, porta liberada só depois e entrar em casa levando à wave 12;
+- o cenário só trocando lá dentro, depois de entrar pela porta.
+
+A música em silêncio foi feita no código; não deu para ouvir no navegador de teste. O save foi restaurado depois.
+
+## Dante, o caçador de recompensas
+
+- **Sprites:** `sprites/dante/dante.gif` (4 quadros: as poses montadas e as peças) e `dante-strip.png` (4 poses de 36x32 e a espingarda, embutido no jogo).
+- **O caçador das missões agora é o Dante:** o caçador provisório (o jogador pintado de escuro, com chapéu e rifle) foi trocado pelo sprite dele, com a espingarda nas costas. Parado, de vez em quando ele mexe a mão; falando, gesticula (as 4 poses do GIF). Em cima dele aparece "DANTE · caçador de recompensas".
+- **Sotaque:** as falas de pagamento têm um italiano no meio: "serviço limpo, amico", "perfetto!", "capisce?", "registrado, bello!", "ecco, suas caudas".
+- **Apresentação:** na primeira vez que ele aparece (marca `dante1`), ele se apresenta antes de pagar: "buongiorno! Dante, caçador de recompensas", "vim de bem longe atrás de caçada boa, capisce?", o pagamento e "no quadro sempre tem mais serviço, amico!". As falas esperam a cena de chegada do Bill acabar.
+- **Ficha do Dante:** na aba MISSÕES do inventário, um cartão com o retrato dele e a descrição ("Caçador de recompensas profissional. Esse crocodilo vem de bem longe...").
+- **O nome dele nos textos das missões:**
+  - os papéis do quadro dizem "PEDIDO PELO DANTE, O CAÇADOR";
+  - os avisos de missão cumprida e o inventário dizem "o Dante vem com o próximo Bill";
+  - a fala do Bill sobre o quadro na Jacarélandia apresenta o Dante.
+
+Testado no navegador: o Dante aparece ao lado da carroça numa visita do Bill com missão cumprida, se apresenta depois da cena do Bill e paga as caudas; a ficha aparece na aba de missões. O save foi restaurado depois.
+
+## Dante australiano, sons dos baús, progressão pelos NPCs e conquistas novas
+
+- **Sotaque do Dante:** agora é australiano ("g'day, mate!", "crikey!", "sem stress", "cobber", "vim lá do outback").
+- **Sprite do Dante:**
+  - Guardado em `sprites/dante/dante-sheet.png` (os 4 quadros do GIF lado a lado).
+  - Na partida (ao lado do Bill), ele é montado por peças: pernas, corpo, mão e a espingarda nas costas. Falando, a mão gesticula e as pernas alternam.
+  - A pose encostada girando a faca aparece só na Jacarélandia, com ele encostado no quadro.
+- **Jacarélandia:**
+  - O quadro de missões mudou para cima, à direita da cabana. O Dante fica encostado nele. Uma árvore saiu de trás do quadro.
+  - A mesa de conquistas ficou no lugar antigo do quadro.
+  - A Cuca aparece na cidade, mexendo o caldeirão, depois que o jogador chega nela numa partida.
+- **Sons dos baús:** assobio caindo, baque ao pousar, quique, cadeado chacoalhando (apertar E na luta faz o baú tremer), tilintar perto, aviso ao chegar perto, destrancar no fim da wave, rangido da tampa, estouro ao abrir e um brilho próprio para cada tipo de baú. O baú do chefão toca uma fanfarra; o amaldiçoado, um acorde sombrio.
+- **Progressão: cada NPC libera um sistema na primeira conversa.**
+  - **Dante → bônus inicial.** A primeira conversa dá a missão APRESENTAÇÃO ("chegue na wave 8 sem a casa cair"). Quando ele paga, diz "toma, leva isso pra próxima" e o bônus inicial passa a aparecer em toda partida.
+  - **Contrabandista → relíquia da wave 1.** Até a primeira conversa, ele aparece sempre na cidade (depois volta aos 35%).
+  - **Cuca → feitiço do pântano.** A condição da partida agora se chama FEITIÇO DA CUCA e só aparece depois de conversar com ela. Na conversa ela mexe o caldeirão, que pisca roxo e verde.
+  - Enquanto o bônus e a relíquia estão travados, os jacarés das 10 primeiras waves têm menos vida (12% sem o bônus e 10% sem a relíquia).
+  - As conversas têm várias falas: E passa para a próxima, e a última libera o sistema com um aviso na tela.
+- **Conquistas: 46 no total.**
+  - As 26 antigas ficaram mais difíceis (ids novos, por isso a versão fácil não conta).
+  - Exemplos: 1.000 / 10.000 / 50.000 / 100.000 abates, waves 20, 40, 60 e 90, chefões vencidos com a casa acima da metade, wave 30 com os 3 jacarés.
+  - 20 novas: Bebezinho, Rei e Açu Albino, 3.000 abates numa partida, wave 30 sem comprar nada, 2.000 abates no golpe, 10 waves seguidas sem a casa levar dano, wave 20 em menos de 15 minutos, 5 super cartas, Cuca na lua cheia, 5 feitiços, caudas, missões, carroça, parceiros, escolhas da noite, baús, baú amaldiçoado, os 10 chefões e a wave 120.
+  - A mesa agora tem páginas de 24 conquistas (A/D ou setas nos cantos).
+  - As missões que dependiam das conquistas antigas passaram a usar as novas.
+
+Testado no navegador:
+- conversas com o Dante (missão dada) e com a Cuca (feitiço liberado);
+- partida sem bônus inicial e sem relíquia na wave 1 quando estão travados;
+- Dante pagando a apresentação e liberando o bônus;
+- baú amaldiçoado aberto com os sons e a conquista;
+- mesa de conquistas na página 2;
+- nenhum erro no console. O save foi restaurado depois.
+
+## Dante: jacaré velho, encontro na wave 15 e apresentação nova
+
+Esta seção substitui o que a anterior diz sobre o sotaque, o tamanho e a apresentação do Dante.
+
+- **Tamanho:** o pixel do Dante agora é igual ao do jogador (`DANTE.k = SCALE`), na partida e na Jacarélandia.
+- **Rifle:** o sprite do GIF vinha com as duas mãos desenhadas. Elas foram apagadas em `sprites/dante/dante-sheet.png` (o `dante.gif` original não mudou).
+- **Falas:** nada de palavras em inglês. Ele é um jacaré velho, de R puxado no fim das palavras ("caçadorr", "trabalharr") e risada "herherherher".
+- **Wave 15 (marca `dt_met`):** na primeira visita do Bill a partir da wave 15, ele chega andando e conversa com o Bill numa cena (`DANTE_CENA`). Depois fica ao lado da carroça: E puxa assunto (`DANTE_PAPO`).
+- **Jacarélandia:** antes do encontro, o Dante não aparece e o quadro fica vazio. Na volta, o Bill mostra ele na cutscene, e a primeira conversa (marca `dt_hub`) entrega a missão.
+- **Missão APRESENTAÇÃO (`apres15`):** chegar de novo até o fim da wave 15. Já vale na partida que começa em seguida. Até ser paga, é a única do quadro: as outras missões e os marcos esperam na fila (`missLocked`).
+- **Pagamento:** três falas, libera o bônus inicial (marca `dt_bonus`) e o quadro recebe as outras missões.
+
+Testado no navegador: cena da wave 15, conversa ao lado da carroça, cutscene e conversa na Jacarélandia, quadro só com a APRESENTAÇÃO, missão cumprida na wave 15 e paga na mesma visita do Bill. Nenhum erro no console. O save foi restaurado depois.
+
+## Histórico de partidas e marcos do começo (banco)
+
+Para equilibrar o jogo com dados do teste com jogadores. Tudo anônimo: só o token do ranking (o banco guarda o hash).
+
+- **Para ligar:** no Supabase > SQL Editor, rode `supabase/progresso.sql` de novo e depois `supabase/partidas.sql`. Enquanto não rodar, o jogo funciona igual e guarda até 20 partidas na fila do navegador.
+- **Partidas (tabela `runs`, função `save_run`):** uma linha por partida, mesmo sem apelido: versão, personagem, arma, golpe, wave, chefão, tempo, abates, como acabou, quem derrubou, bônus inicial, feitiço, relíquias, cartas, dentes ganhos e gastos, compras e missão.
+- **Como acabou (`ended`):** `casa`, `jogador`, `venceu`, `saiu` (largou pelo menu) ou `fechou` (fechou a aba ou travou).
+- **No jogo (`runLogTick`, `runLogEnd`, `runLogSend`):** a partida em andamento fica salva no navegador a cada wave (`gs_run_cur`). Ao acabar, entra na fila (`gs_run_q`) e só sai quando o banco confirma. Fechar a aba já tenta enviar. O id é criado no jogo, então reenviar não duplica.
+- **Fora do histórico:** Boss Run, painel dev, cheats `umtiro` e `cutscene`, e testes por URL (`?wave=`, `?condicao=`, `?trocachefe`).
+- **Marcos (tabela `milestones`):** o banco anota a data sozinho (gatilho na tabela `progress`): tutorial, primeira partida, wave 15, conheceu e conversou com o Dante, cumpriu a apresentação, liberou bônus, relíquia e feitiço. Marcos anteriores à tabela ficam sem data.
+- **Limite de flags por jogador:** 200 → 600 (`progresso.sql`). Com todas as conquistas e missões, passava de 200 e o progresso parava de salvar no servidor sem aviso.
+- **Para ler:** `supabase/consultas.sql` tem 10 consultas prontas (últimas partidas, onde acabam, personagens, compras, relíquias, cartas, funil do começo...).
+
+Testado no navegador com o envio simulado: casa caiu, jogador caiu, venceu, saiu no meio, fechou a aba, partida recuperada na abertura, fila sem conexão, e painel dev e Boss Run de fora. Nenhum erro no console. Os arquivos SQL ainda não foram executados num banco. O save foi restaurado depois.
+
+## Começo mais claro: entrar em casa, tour da loja e caudas
+
+- **"entre em casa":** ao fechar a loja do Bill (ou abrir o baú do chefão), aparece o mesmo texto roxo da Jacarélandia no canto de baixo à esquerda, até o jogador entrar (`drawHomeGoal`, `goalText`). Substitui a gaveta roxa, que já estava desligada.
+- **Porta antes da loja:** apertar E na porta sem ter passado na loja não fazia nada. Agora o Bill chama o jogador para a carroça.
+- **Tour da loja (`SHOP_TOUR`, marca `shopTour`):** na primeira vez que a loja abre numa partida, o Bill mostra dentes, ARMAS, DEFESA, o item escolhido, o conserto da casa e a saída. Clique, E ou ENTER passa; ESC pula. Quem já jogava também vê uma vez.
+- **Caudas (`tailsOn`):** a moeda só aparece depois da primeira missão paga. Antes disso a carroça da Jacarélandia não abre, o quadro mostra a recompensa como "???" e o inventário não fala em caudas.
+- **Explicação:** no primeiro pagamento, o Dante conta o que é cauda e que o que se compra com ela vale para sempre. Na volta, uma cena curta do Bill mostra a carroça (passo `cart` do `HUB_INTRO`).
+
+Testado no navegador: tour inteiro, reabrir a loja sem repetir, texto e porta, carroça fechada sem caudas e aberta com caudas, pagamento do Dante, cena da carroça e quadro com "???". Nenhum erro no console. O save foi restaurado depois.
+
+## Painel dev: zerar o save para testar do começo
+
+- **Onde:** painel dev (P, ou 0806 no treino) > aba JOGO > SAVE. Os dois botões pedem um segundo clique para confirmar.
+- **zerar save:** guarda o save inteiro no navegador (`backup_save`), limpa tudo e recarrega. O jogo começa como na primeira vez, com tutorial. Apelido, token, sons e configurações ficam.
+- **zerar de novo:** recomeça do zero sem trocar o backup, que é sempre o save de verdade.
+- **voltar ao meu save:** apaga o save de teste e devolve o guardado.
+- **Banco:** enquanto o save de teste está ativo (`testSave`), o `sbRpc` só deixa ler o ranking. Nada do teste vai para progresso, Jacarépedia, histórico de partidas ou ranking.
+- A troca é feita no começo do script, ao recarregar, para o jogo aberto não gravar por cima.
+- O backup fica só neste navegador: limpar os dados do site com o save zerado perde o backup (o que está no banco continua lá).
+
+Testado no navegador: zerar, jogar com o save de teste, zerar de novo e voltar. O save voltou com as mesmas marcas e números.
+
+## Menu inicial novo, SUPORTE e o aprendiz da Cuca
+
+- **Menu:** JOGAR, TUTORIAL, RANKINGS (abre a janela do ranking), CONFIGURAÇÕES, ATUALIZAÇÕES (os patch notes) e SUPORTE. HISTÓRIA saiu do menu; a tela ainda abre com a tecla H.
+- **Selo "NOVO!":** foi para o canto de cima da tábua, porque cobria o texto de ATUALIZAÇÕES.
+- **SUPORTE (`openSupport`, `SUP`):** o jogador escolhe RELATAR BUG ou DAR OPINIÃO e escreve até 1000 letras. Vão junto só dados técnicos, e a tela avisa quais (`supInfo`). Se der erro ou fechar sem enviar, o texto continua lá até recarregar a página.
+- **Banco:** `supabase/suporte.sql` cria a tabela `feedback` e a função `send_feedback` (20 segundos entre mensagens, 10 por dia por jogador). Para ler, consulta 11 do `consultas.sql`. Sem rodar o arquivo, o envio dá erro.
+- **Consultas:** os personagens agora aparecem com o nome do jogo (Frank Jaré, Ricky Gavi, Tony Croc) em vez do nome interno (billy, ricky, tony).
+- **Cuca fora da Jacarélandia:** no lugar dela, um aprendiz de chapéu roxo se esconde atrás de uma árvore de baixo (`aprSpot`, `drawHubAprendiz`). Só aparece para quem já encontrou a Cuca, sem cena nem aviso. De longe ele faz um "psst..."; de perto, sai de trás da árvore.
+- **Spoiler (`APR_SPOIL`):** a primeira conversa de cada visita conta o feitiço já sorteado para a próxima partida.
+- **Feitiço da Cuca:** antes era liberado na conversa com ela. Agora liga sozinho depois de encontrar a Cuca numa partida.
+
+Testado no navegador: menu, as quatro janelas, SUPORTE com texto curto, erro e envio simulado, aprendiz escondido e de perto, e o feitiço contado igual ao da partida. Nenhum erro novo no console. O `suporte.sql` foi executado e testado no banco em 18/12/2026: envio, recusas, espera entre mensagens e tabela trancada.
+
+## Aprendiz da Cuca: sprite próprio e mais escondido
+
+- **Sprite:** `sprites/aprendiz/aprendiz.gif`. O jogo usa duas poses, com 2 quadros cada: mãos para cima (o susto, quando é visto) e apontando (conversando). A pose caído está no arquivo, mas não é usada.
+- **Lugar:** foi para a árvore do canto de baixo à esquerda, longe da fogueira (`APR.tree`). Atrás dela não se vê nada dele.
+- **Distâncias:** o "psst..." só aparece a menos de 260 px, a cada 6 segundos. Ele sai de trás da árvore a menos de 170 px (`APR.see`), e o E só funciona depois que ele sai.
+
+Testado no navegador: escondido, susto, conversa e feitiço igual ao sorteado. Nenhum erro novo no console. O save foi restaurado depois.
