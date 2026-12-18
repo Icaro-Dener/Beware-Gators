@@ -3472,3 +3472,91 @@ Testado no navegador: menu, as quatro janelas, SUPORTE com texto curto, erro e e
 - **Distâncias:** o "psst..." só aparece a menos de 260 px, a cada 6 segundos. Ele sai de trás da árvore a menos de 170 px (`APR.see`), e o E só funciona depois que ele sai.
 
 Testado no navegador: escondido, susto, conversa e feitiço igual ao sorteado. Nenhum erro novo no console. O save foi restaurado depois.
+
+## Primeira vez no jogo: pergunta do tutorial e cidade fechada
+
+- **JOGAR pela primeira vez** agora pergunta: FAZER O TUTORIAL ou JOGAR DIRETO (`openTutAsk`). Antes ia direto para o tutorial. Depois de responder, não pergunta mais; com ESC, pergunta de novo na próxima vez.
+- **Depois do tutorial:** quem veio do JOGAR cai na escolha do jacaré, na fogueira. Antes o jogo chamava `hubEnter()` direto e o jogador andava pela Jacarélandia com o Bill e a Jacarépedia antes da primeira partida.
+- **Trava extra:** livro, quadro e Bill só respondem com a cidade aberta (`hubOpen`, depois da primeira partida).
+- **ATUALIZAÇÕES:** todas as versões resumidas, com no máximo 5 linhas curtas cada.
+
+Testado no navegador com o save zerado: pergunta, os dois botões, fim do tutorial, entrada na partida, volta para a fogueira e livro fechado antes da primeira partida. Nenhum erro novo no console. O save foi restaurado depois.
+
+## Baús para todas as relíquias, Dante refeito, modais simples e aliados na Jacarépedia
+
+- **Baús:** a cor diz a origem e o tamanho diz o preço (`chestTier`, grande a partir de 70 dentes em `CHEST.big`). Dourado: chefão e contrabandista. Madeira: presente e pacto. Preto com chifres: relíquia amaldiçoada. As de chefão não têm preço e usam o dourado grande.
+- **Presente:** a relíquia agora cai num baú, trancado até o fim da wave. Como presente só traz relíquia de até 55 dentes (`ITEM_SRC.giftMaxPrice`), o baú dele é sempre o pequeno.
+- **Contrabandista:** no fim da wave 1 cai o baú dourado; abrindo, escolhe 1 de 3 relíquias.
+- **Pacto:** caçada e cabeça a prêmio já soltavam o baú no fim da wave; o pacto do diabo agora também (paga na hora, `run.devilDue` guarda a relíquia).
+- **Próxima wave:** espera todos os baús serem abertos (`chestWait`), com ABRA O BAÚ no topo.
+- **Correção:** abrir um baú comum dava +40 dentes junto com a relíquia e apagava o ícone dela. Os 40 dentes agora só vêm quando não há relíquia sobrando.
+- **Dante:** na partida, segura a espingarda com as duas mãos (peças do sprite original). Na Jacarélandia, gira a faca sem a arma nas costas.
+- **APRESENTAÇÃO:** paga só o BÔNUS INICIAL, sem caudas. A explicação das caudas passou para a primeira missão que paga caudas.
+- **Inventário, aba MISSÕES:** mesma moldura e folhas da aba principal, com a missão ativa, NO QUADRO e CUMPRIDAS. Saiu a ficha do caçador.
+- **Quadro de missões:** só nome, objetivo, dificuldade e recompensa.
+- **Conquistas:** estante com os 46 troféus numa página; nome e progresso aparecem na plaquinha do troféu apontado (mouse, setas ou WASD).
+- **Jacarépedia, ALIADOS:** entram Velho Bill, Crocodilo Dante e Contrabandista (quando encontrados), e textos novos para Tio Tinga e Primo Antony. Grade 5x4.
+
+Testado no navegador: baú de presente, do contrabandista e do pacto do diabo, espera da wave, pagamento da APRESENTAÇÃO e da primeira missão com caudas, e as telas novas. Nenhum erro novo no console.
+
+## Dante com cena em toda chegada, avisos discretos e ajuste de armas
+
+- **Dante:** toda vez que vem pagar missão, chega andando pela direita, com as faixas da cena, e as falas passam no clique ou E (`dcut.L`). Antes só a primeira vez tinha cena; nas outras ele surgia numa fumaça.
+- **Lugar:** fica embaixo à direita da casa (`hunterSpot`), sem o nome e o subtítulo em cima.
+- **Avisos grandes removidos:** MISSÃO CUMPRIDA, MISSÃO REGISTRADA, MISSÃO NOVA e os de algo liberado usam o aviso discreto da conquista (`sideToast`), com o papelzinho do quadro no lugar do troféu.
+- **Chumbada de Pesca (mais fraca):** dano de +30% para +15%, tiro 30% maior (era 45%) e empurrão de 24 para 14.
+- **Uzi (mais forte):** dano por bala de 11-19 para 14-24 e tiro menos espalhado (0,16 para 0,13).
+- **Revólveres (mais fortes):** dano por bala de 27-47 para 34-59; o teto por bala subiu de 80 para 100.
+
+Testado no navegador: chegada pagando a APRESENTAÇÃO, chegada pagando caudas, primeiro encontro com o Bill, conversa com E e os avisos novos. O balanceamento foi conferido pelos números, sem simulação de partidas.
+
+## Caudas em duas lojas: Bill e Contrabandista
+
+- **Níveis:** cada item tem de 1 a 3 níveis, pagos uma vez e valendo em toda partida. Flags `cb_<id>`, `cb_<id>2`, `cb_<id>3`; `cartLv(id)` lê o nível e `cartUp(id)` vale só em partida (no treino, 0).
+- **Carroça do Bill (`CART_ITEMS`, 75 caudas):** dentes no começo (15/30/50), armas, defesas e parceiros mais baratos (4/8/12%), 1ª compra da visita 20% mais barata, aba DEFESA abrindo com mais itens, conserto mais barato, munição mais barata e contratos pagando mais.
+- **Mala do contrabandista (`MALA_ITEMS`, 72 caudas):** escolhas da relíquia da wave 1, relíquias por visita, escolhas do bônus inicial, relíquias mais baratas, revenda melhor e visita já na 1ª vinda do Bill.
+- **Novo começo:** a relíquia da wave 1 e o bônus inicial são sorteados (1 opção); com caudas viram 2 ou 3. O contrabandista traz 3 relíquias (eram 4), até 6.
+- **Itens antigos:** Bota de Couro, Tábuas Extras e Pinga do Tio saíram. Quem comprou recebe as caudas de volta (`CART_OLD`).
+- **Contrabandista na Jacarélandia:** fica sempre lá depois da primeira cauda. A 1ª conversa abre a mala (`ct_loja`).
+- **Revenda:** o contrabandista nunca paga mais do que cobra, para comprar e revender não dar lucro.
+- **Escopeta (mais fraca):** dano por chumbo de 10 para 8,5; cada jacaré atravessado tira 30% do dano (era 20%).
+- **Dante:** encosta no quadro da Jacarélandia. No painel dev, aba BILL, dois botões tocam as cenas dele sem mexer no progresso.
+- **Painel dev, SAVE:** botão de +20 caudas, só no save de teste.
+- **Jacarépedia, ALIADOS:** saíram Bill, Dante e Contrabandista, e Tio Tinga e Primo Antony voltaram ao texto anterior. Grade 4x4.
+- **Menu:** "Criado por Icaro Dener" no canto de baixo.
+
+Testado no navegador: compras nas duas lojas, devolução dos itens antigos, efeitos no nível zero e no máximo, baú com 1 relíquia, bônus com 1 carta e as duas cenas do Dante. O balanceamento foi conferido pelos números, sem simulação de partidas.
+
+## Ricky Gavi refeito, uzi e revólver com mais impacto
+
+- **Escolha de personagem:** faixa preta em cima, igual à de baixo, espelhada.
+- **Retrato do Ricky:** cores novas (`sprites/interface/retratos/ricky.png`).
+- **Pernas do Ricky:** de lado estavam trocadas (pés juntos parado, abertos quando o corpo subia). Agora fica parado com os pés abertos, e os dois aparecem. De frente e de costas usa as pernas do `pernas-frente-costas.gif` (pasta do Ricky), com a barriga cobrindo o alto delas.
+- **Parado:** só o peito e a cabeça sobem ao respirar; quadril e rabo ficam no chão (`hipY`). Virado para a esquerda, ele pisca. Corpo de costas novo (`corpo3-up.png`, da `ricky-folha-3.gif`).
+- **Rolamento (estilo Enter the Gungeon):** mergulha esticado, bate no chão em 46% do tempo (`DODGE.land`), dá a cambalhota rente ao chão e levanta. Sai rápido e freia no fim (`dodgeSpeedK`), com a mesma distância e duração. Poeira no impulso, na batida e no rastro.
+- **Uzi e katana maiores:** o Ricky desenhava as armas em 3/4; agora é tamanho cheio. A katana ficou 20% maior que a antiga (`look: 0.9`). O alcance e o dano do golpe não mudaram.
+- **Tiro da uzi e do revólver:** clarão em pixel na boca do cano que atirou (`GUN_FLASH`), bala traçante com miolo branco, coice maior na arma, na câmera e no jogador, faíscas no acerto e sons novos só para o jogador (`sfx.uziP`, `sfx.revolverP`). O revólver solta fumaça, empurra o dobro e trava o tempo por um instante no acerto (no máximo 5 vezes por segundo). Dano e cadência iguais.
+
+Testado no navegador: escolha de personagem, poses do Ricky nas 4 direções, rolamento quadro a quadro, uzi simples e dupla, revólver, katana e os três personagens. Nenhum erro novo no console. O som não foi ouvido, só executado.
+
+## Bônus inicial com 3 escolhas
+
+- **Bônus inicial:** volta a ter sempre 3 opções, de graça.
+- **CARTA NA MANGA** saiu da mala do contrabandista (só servia para isso). Quem comprou recebe as caudas de volta (`CART_OLD`: 4 e 7). A mala fica com 5 itens, 61 caudas.
+
+Testado no navegador: as 3 cartas na partida, a devolução das caudas, a katana e as pernas do Ricky de frente e de costas.
+
+## Caudas no painel dev
+
+- Aba JOGO, seção CAUDAS: **+10**, **+100** e **tirar as de teste**, também fora do save de teste (substitui o botão antigo de +20).
+- **Carteira à parte (`gs_devTails`):** fica só no navegador. Não conta como cauda ganha (Dante, conquista) e não vai para o banco. A compra gasta primeiro as de teste.
+- O item comprado com elas é gravado no save de verdade. Para só testar, usar antes o "zerar save".
+
+Testado no navegador: somar, comprar na mala do contrabandista e tirar as de teste; o save voltou ao que era.
+
+## Sprites das 6 últimas relíquias
+
+- Apito de Caça, Coleira de Dentes, Lata de Graxa, Caixa de Ferramentas, Balança Torta e Almanaque ganharam sprite (`sprites/interface/icones-reliquias-5.png`). Nenhuma relíquia usa mais desenho por código.
+- Oficina do Bill e Boa Lábia (itens de cauda) usam os mesmos ícones, então mudaram junto.
+
+Testado no navegador: os 6 ícones, os dois itens de cauda e a conferência de todas as relíquias.

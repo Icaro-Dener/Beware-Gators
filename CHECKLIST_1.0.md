@@ -1,6 +1,6 @@
 # Beware Gators! — checklist da versão 1.0
 
-Levantado em 17/12/2026 e atualizado no mesmo dia, depois das rodadas do final do jogo.
+Levantado em 17/12/2026. **Atualizado em 18/12/2026** (v0.47), conferido no código.
 
 **Legenda:** ✅ pronto · 🟡 pela metade (terminar ou esconder) · ⬜ falta · ✂️ cortar ou esconder na 1.0
 
@@ -18,40 +18,45 @@ Levantado em 17/12/2026 e atualizado no mesmo dia, depois das rodadas do final d
   - Ranking com quem zerou acima de todos.
   - Conquista CASA SEGURA.
 - [ ] 🟡 **Polir os 10 chefões.** Passar por cada um com o mesmo roteiro: apresentação, ataques que dá para ler, fases, morte, música e Boss Run.
-  - O Rei Caiman está sendo refeito (sprites novos, monolitos e cutscenes).
+  - Feito: Rei Caiman refeito na v0.47 (sprites novos, monolitos e cutscenes).
   - O Açu albino chega com 99.000 de vida e uns 6,9x o dano, o que provavelmente é demais.
-  - Os outros 8 ainda não foram revisados um por um.
+  - Falta: revisar os 10 um por um, jogando contra cada um.
 - [ ] ⬜ **Teste com jogadores de fora.** 5 ou mais pessoas que nunca jogaram, sem você explicar nada. Anotar:
   - onde travam e quando desistem;
   - o que nunca descobrem (golpe, Bill, porta da casa, Jacarélandia, quadro, carroça).
 - [ ] 🟡 **Os primeiros 10 minutos.**
-  - Feito: tutorial da Jacaroa (casa, dentes, cartas e cores, relíquias, inventário e modificadores), cena e tour da loja do Bill, texto "entre em casa", apresentação da Jacarélandia e caudas explicadas pelo Dante na primeira missão paga.
+  - Feito: tutorial da Jacaroa (casa, dentes, cartas e cores, relíquias, inventário e modificadores), cena e tour da loja do Bill, texto "entre em casa", apresentação da Jacarélandia, cena do Dante em toda chegada, caudas explicadas por ele na primeira missão paga e bônus inicial com 3 escolhas.
   - Objetivo do começo: sobreviver o máximo possível e chegar no Dante (wave 15). Sem meta extra, de propósito.
   - Falta: ver no teste com jogadores se tudo isso é entendido sem ajuda.
 - [ ] 🟡 **Economia de caudas.**
+  - Feito: 12 itens com níveis em duas lojas (Bill e contrabandista). As 31 missões pagam 212 caudas e comprar tudo custa 136, então sobram 76.
   - Hoje só as missões pagam caudas.
   - Arrancar a cauda do Açu na partida já existe (`run.tailN`), mas não vai para a carteira. É a fonte natural: ligar.
-  - Desenhar a tabela "o que ganho / em que gasto" da 1ª à 50ª partida.
+  - Desenhar a tabela "o que ganho / em que gasto" da 1ª à 50ª partida e decidir o que fazer com a sobra.
+  - O painel dev já soma caudas para testar (aba JOGO).
 - [ ] ⬜ **Desempenho.** Medir o FPS em notebook fraco, no fim do jogo (wave 80 ou mais, com modificadores, chuva e chefão), no modo infinito e em Chrome, Edge e Firefox.
 - [ ] ⬜ **Save seguro.**
   - Pôr número de versão no save, para migrar quando algo mudar.
   - Testar: fechar o navegador no meio da partida, ficar sem internet e jogar em dois aparelhos.
 - [ ] 🟡 **Organizar o projeto.**
-  - Feito: a v0.46 foi commitada e enviada, e o `.gitignore` deixa os backups `.bak` de fora.
-  - Falta: commitar as rodadas de hoje (final, infinito, ranking, chefões, cheats), tirar os cerca de 300 `.bak` da pasta e trabalhar em uma sessão por vez no `index.html` (hoje há duas mexendo nele).
+  - Feito: final, infinito, ranking, chefões e v0.47 enviados ao GitHub.
+  - Falta: enviar o commit "12 minutos para o nevoeiro" (só está neste computador), commitar as rodadas seguintes (baús, Dante, caudas, Ricky, tiros, sprites), tirar os cerca de 345 `.bak` da pasta e trabalhar em uma sessão por vez no `index.html`.
+  - Decidir o número da próxima versão e escrever as notas (o jogo ainda mostra 0.47).
 
 ## 2. Pela metade: terminar ou esconder
 
 - [ ] 🟡 **Contratos do Bill.** O código está pronto e completo, mas desligado (`CT_ON = false`). Decidir: ligar e equilibrar, ou ✂️ tirar da 1.0.
-- [ ] 🟡 **Carroça do Bill.** Só 4 itens provisórios (Dente da Sorte, Bota, Tábuas, Pinga). Definir o catálogo final (10 a 15 itens), os preços e talvez níveis.
-- [ ] 🟡 **Missões do quadro.** 30 missões, fila de marcos e Caçador funcionando, mas nenhuma foi jogada de verdade. Equilibrar metas e caudas depois do teste.
+- [x] ✅ **Carroça do Bill e mala do contrabandista.** 7 itens de loja no Bill e 5 de relíquias no contrabandista, com 1 a 3 níveis, valendo em toda partida. Falta só sentir os preços jogando.
+- [ ] 🟡 **Missões do quadro.** 31 missões, fila de marcos e Dante funcionando, mas nenhuma foi jogada de verdade. Equilibrar metas e caudas depois do teste.
 - [ ] 🟡 **Modo infinito.** Funciona e cresce sem teto (vida +4% composta, horda até 2x), mas o equilíbrio não foi jogado. Os chefões dele só revezam Açu albino e Purussaurus.
-- [x] ✅ **Caçador de Recompensas.** Agora é o Dante, com sprite próprio (jacaré velho, R puxado).
-- [ ] 🟡 **Quem libera o quê.** Dante (conhecido na wave 15) → bônus inicial e missões (pela missão de apresentação: chegar de novo até a wave 15). Contrabandista → relíquia da wave 1. Cuca → feitiço do pântano (condição da partida). Bill → loja. Tio Tinga → bebidas. Falta jogar o começo do zero para ver se a ordem faz sentido.
+- [x] ✅ **Caçador de Recompensas.** Agora é o Dante, com sprite próprio, cutscene e lugar fixo na Jacarélandia.
+- [ ] 🟡 **Quem libera o quê.** Dante (conhecido na wave 15) → bônus inicial e missões (pela missão de apresentação: chegar de novo até a wave 15). Contrabandista → relíquia da wave 1 (1 sorteada; escolher entre 2 ou 3 custa caudas). Cuca → feitiço do pântano (condição da partida). Bill → loja. Tio Tinga → bebidas. Falta jogar o começo do zero para ver se a ordem faz sentido.
 - [ ] 🟡 **Conquistas (46).** Refeitas e mais difíceis. Falta conferir se as metas (100 mil abates, wave 20 em 15 min) estão justas.
-- [ ] 🟡 **Ícone da Bota de Couro.** Desenhado no código. Fazer o sprite.
+- [x] ✅ **Ícone da Bota de Couro.** O item saiu da carroça, e quem comprou recebe as caudas de volta.
 - [ ] 🟡 **Armas do primo Antony** (uzi, revólveres, rifle, lança-chamas). Funcionam, mas o equilíbrio não foi testado em partida.
-- [ ] 🟡 **Sprites marcados como "provisórios" no README** (armadilhas, fogueiras e outros). Levantar a lista e trocar ou aceitar.
+- [ ] 🟡 **Sprites.** Lista levantada (seção 8). As 97 relíquias estão prontas; faltam 45 sprites, e os 18 mais visíveis são os do bônus inicial e das cartas da porta.
+- [ ] 🟡 **Balanço das últimas mudanças.** Uzi e revólveres mais fortes, escopeta mais fraca e revólver empurrando o dobro. Conferido só pelos números, sem jogar partidas.
+- [ ] 🟡 **Sons novos da uzi e do revólver.** Prontos, mas falta ouvir o volume no jogo.
 - [ ] 🟡 **Nome do jogo.** O README diz "Gator Shooter" e o jogo diz "Beware Gators!". Unificar.
 - [ ] 🟡 **Bebidas do Tio Tinga.** São só efeitos de tela momentâneos. Decidir se ficam assim (enfeite) ou se dão algum bônus na partida.
 - [ ] ✂️ **Pântano Azul.** Tema só do painel dev. Fica escondido.
@@ -66,11 +71,11 @@ Levantado em 17/12/2026 e atualizado no mesmo dia, depois das rodadas do final d
 - [x] ✅ Final, créditos, modo infinito e ranking de quem zerou
 - [x] ✅ Personagens (Frank Jaré, Ricky Gavi, Tony Croc) com poder e cartas próprias
 - [x] ✅ Armas (escopeta, uzi, revólveres e as novas: rifle, besta, tommy, magnum, granada, alien, minigun, lança-chamas) e golpes
-- [x] ✅ Cartas, tags, relíquias, maldições e presentes
+- [x] ✅ 65 cartas, tags, 97 relíquias, maldições e presentes
 - [x] ✅ Loja do Bill em etapas e Contrabandista
 - [x] ✅ Aliados: primo Antony, filhote, castores, Joey, capivara, sapos, Mordedora e Tio Tinga
 - [x] ✅ Defesas: cercado, paliçada, trincheira, placas, minas, armadilhas, para-raio, fogueiras e besta
-- [x] ✅ Jacarélandia: cidade andável, conquistas, Jacarepédia (com close no rosto dos chefões), Boss Run, boteco, quadro de missões e carroça
+- [x] ✅ Jacarélandia: cidade andável, conquistas, Jacarepédia (com close no rosto dos chefões), Boss Run, boteco, quadro de missões, carroça do Bill e mala do contrabandista
 - [x] ✅ Inventário (TAB) com as abas Inventário, Jacarepédia e Missões
 - [x] ✅ Progresso salvo no navegador e no servidor, e ranking online com filtro de apelidos
 - [x] ✅ História (storyboard), treinamento, patch notes e painel dev (o campo de wave agora usa a wave da tela)
@@ -97,7 +102,7 @@ Levantado em 17/12/2026 e atualizado no mesmo dia, depois das rodadas do final d
 
 ## 5. Acabamento de produto
 
-- [ ] ⬜ **Esconder o que é de desenvolvedor** na versão pública: o painel dev, os cheats (`bichos`, `cutscene`, `chefoes`, `umtiro`) e os parâmetros `?wave=`, `?ordem=`, `?trocachefe`.
+- [ ] ⬜ **Esconder o que é de desenvolvedor** na versão pública: o painel dev, os cheats (`bichos`, `cutscene`, `chefoes`, `umtiro`) e os parâmetros `?wave=`, `?ordem=`, `?trocachefe`, `?condicao=`. O código do painel (0806) funciona para qualquer jogador no campo de treino.
 - [ ] ⬜ **Licenças.** Conferir a origem e a licença de cada música, som e fonte. Sem isso não dá para vender.
 - [ ] 🟡 **Créditos.** Os do final existem; falta revisar o texto e pôr no menu.
 - [ ] ⬜ **Teclas remapeáveis.**
@@ -120,15 +125,28 @@ Levantado em 17/12/2026 e atualizado no mesmo dia, depois das rodadas do final d
 
 - [ ] ⬜ Separar o `index.html` em arquivos (sistemas, dados, sprites) com um passo que gera o arquivo único para publicar.
 - [ ] ⬜ Testes automáticos das regras principais: economia, missões, save, ritmo das waves e chefões. O `sim_bot.js` já simula partidas para equilíbrio e pode virar teste.
-- [ ] ⬜ Medir o tamanho do arquivo e o tempo de carregamento (as imagens estão embutidas em base64).
+- [ ] 🟡 Tamanho e carregamento: o `index.html` tem 3,5 MB, mas a pasta de músicas tem 87 MB. Comprimir e carregar cada música só quando for tocar, e medir o tempo.
+
+## 8. Sprites que faltam (45)
+
+Células de 16x16, salvo indicação.
+
+- [ ] **Bônus inicial (12):** mira, luva, saco de dentes, casa, desconto, ganância, dado, raio, fogo, gelo, veneno, trevo
+- [ ] **Cartas da porta (6):** gota de sangue, lâmina, barril de pólvora, aposta, troféu, fogueira
+- [ ] **Itens de cauda (10, hoje com ícone emprestado):** Mala Maior, Cartão Fidelidade e Comprador Certo primeiro; depois Dente da Sorte, Primeira é Mais Barata, Prateleira, Caixa de Munição, Letras Miúdas, Baú Mais Fundo, Atalho no Brejo
+- [ ] **No mapa (4):** armadilha fechada (9x7), lápide do Bebezinho (12x14), bomba do morteiro, caneco do Tio Tinga
+- [ ] **Jacarélandia e tutorial (6):** quadro de missões aberto, lampião da carroça, cerquinha, poste com lampião, toras, base da fogueira
+- [ ] **Recarga (7 armas, 2 quadros cada):** rifle, besta, tommy, magnum, granada, alien, minigun
+- [x] ✅ Relíquias (97) e Ricky (retrato, corpo, pernas, rolamento)
+- Opcional: visual próprio para o primo Antony
 
 ---
 
 ## Ordem sugerida
 
-1. **Agora:** commitar as rodadas de hoje, deixar uma sessão só no `index.html`, esconder o painel dev e os cheats, e decidir contratos e o nome.
-2. **Próximas semanas:** polir os 10 chefões, um por vez, jogando contra cada um. Ligar a cauda do Açu na carteira.
+1. **Agora:** commitar e enviar as rodadas de hoje, fechar o número da versão, esconder o painel dev e os cheats, e decidir contratos e o nome.
+2. **Próximas semanas:** polir os 10 chefões, um por vez, jogando contra cada um. Ligar a cauda do Açu na carteira. Em paralelo, os 18 sprites mais visíveis.
 3. **Depois:** primeiro teste com 5 jogadores. Anotar tudo e não consertar durante o teste.
-4. **Em seguida:** primeiros 10 minutos, economia (carroça e missões) e equilíbrio com base no teste, inclusive do infinito.
-5. **Depois disso:** licenças, desempenho e save seguro.
+4. **Em seguida:** primeiros 10 minutos, economia (caudas e missões) e equilíbrio com base no teste, inclusive do infinito.
+5. **Depois disso:** licenças, desempenho (músicas primeiro) e save seguro.
 6. **Por fim:** segundo teste com jogadores, página no itch.io e lançamento. A rejogabilidade (desafio diário e o personagem novo) entra em uma atualização logo depois.
