@@ -127,6 +127,20 @@ const TS_KEY = { bk: 'backup_save', swap: 'swap_save' }, TS_KEEP = ['gs_token', 
     }
   } catch (e) { console.warn(e); }                              // sem espaço para o backup: não apaga nada
 })();
+// RESET GERAL DA PROGRESSÃO (supabase/reset-progresso.sql): save de uma era antiga é limpo uma única vez neste navegador.
+// Ficam o token e o apelido (ranking), as configurações e as partidas ainda não enviadas. O save antigo vai para antes_reset.
+const SAVE_ERA = '2', ERA_KEEP = [...TS_KEEP, 'gs_stats', 'gs_patch', 'gs_run_cur', 'gs_run_q'];
+(() => {
+  try {
+    const L = localStorage; if (L.getItem('gs_era') === SAVE_ERA) return;
+    const old = Object.keys(L).filter(k => /^(gs_|gator)/.test(k) && k !== 'gs_era' && !ERA_KEEP.includes(k));
+    if (old.length && !L.getItem(TS_KEY.bk) && !L.getItem('antes_reset')) {
+      try { L.setItem('antes_reset', JSON.stringify(Object.fromEntries(old.map(k => [k, L.getItem(k)])))); } catch (e) { console.warn(e); }
+    }
+    for (const k of old) L.removeItem(k);
+    L.setItem('gs_era', SAVE_ERA);
+  } catch (e) { console.warn(e); }
+})();
 const testSave = (() => { try { return !!localStorage.getItem(TS_KEY.bk); } catch (e) { return false; } })();
 // =====================================================================
 // Config
@@ -11340,14 +11354,14 @@ function jpSeen(t) { if (jpd.fresh.delete(t)) jpdSave(); if (jpi.fresh.delete(t)
 async function jpdSend() {
   if (jpd.busy || !jpd.push.size) return;
   jpd.busy = true; const ids = [...jpd.push];
-  try { await sbRpc('discover', { p_token: lbToken(), p_enemies: ids }); ids.forEach(t => jpd.push.delete(t)); jpdSave(); }
+  try { await sbRpc('discover2', { p_token: lbToken(), p_enemies: ids }); ids.forEach(t => jpd.push.delete(t)); jpdSave(); }
   catch (e) { jpd.sendT = 30; }                       // sem conexão (ou banco sem a tabela ainda): tenta de novo depois
   jpd.busy = false;
 }
 // ao abrir o jogo: o que o banco já tem entra como descoberto (sem NOVO!) e o que ficou pendente sobe
 async function jpdSync() {
   try {
-    const rows = await sbRpc('get_discoveries', { p_token: lbToken() });
+    const rows = await sbRpc('get_discoveries2', { p_token: lbToken() });
     let ch = false;
     for (const r of rows || []) if (JPD_IDS.has(r.enemy) && !jpd.seen.has(r.enemy)) { jpd.seen.add(r.enemy); ch = true; }
     if (ch) jpdSave();
@@ -12280,9 +12294,10 @@ function nickImproprio(n) {
 // =====================================================================
 const META_KEY = 'gs_meta';
 const meta = { flags: new Set(), stats: {}, sendT: 0, toast: [], drawn: -1 };
-try { const j = JSON.parse(lsGet(META_KEY) || '{}'); for (const f of j.flags || []) meta.flags.add(f); Object.assign(meta.stats, j.stats || {}); } catch (e) {}
+try { let j = JSON.parse(lsGet(META_KEY) || '{}'); if (j.era !== SAVE_ERA) j = {};   // gravado por uma aba antiga, de antes do reset: não vale
+  for (const f of j.flags || []) meta.flags.add(f); Object.assign(meta.stats, j.stats || {}); } catch (e) {}
 const metaHas = f => meta.flags.has(f);
-const metaSave = () => lsSet(META_KEY, JSON.stringify({ flags: [...meta.flags], stats: meta.stats }));
+const metaSave = () => lsSet(META_KEY, JSON.stringify({ era: SAVE_ERA, flags: [...meta.flags], stats: meta.stats }));
 const metaSoon = s => { if (!(meta.sendT > 0)) meta.sendT = s; };
 function metaFlag(f) { if (meta.flags.has(f)) return; meta.flags.add(f); metaSave(); metaSoon(2); metaCheck(); if (/^(b_|z_|a_)/.test(f) && typeof missionTrigger === 'function') missionTrigger(f); }   // marco novo: talvez missão nova
 function metaStat(k, v, add) {
@@ -12291,12 +12306,12 @@ function metaStat(k, v, add) {
 }
 async function metaSync() {                                    // abertura: junta o que está no banco com o local e devolve tudo
   try {
-    const r = await sbRpc('get_progress', { p_token: lbToken() }), row = r && r[0];
+    const r = await sbRpc('get_progress2', { p_token: lbToken() }), row = r && r[0];
     if (row) { for (const f of row.flags || []) meta.flags.add(f); for (const k in row.stats || {}) meta.stats[k] = Math.max(meta.stats[k] || 0, +row.stats[k] || 0); metaSave(); }
   } catch (e) {}
   metaCheck(true); metaSend();
 }
-async function metaSend() { meta.sendT = 0; try { await sbRpc('save_progress', { p_token: lbToken(), p_flags: [...meta.flags], p_stats: meta.stats }); } catch (e) {} }
+async function metaSend() { meta.sendT = 0; try { await sbRpc('save_progress2', { p_token: lbToken(), p_flags: [...meta.flags], p_stats: meta.stats }); } catch (e) {} }
 // fim de wave / fim de partida: soma os abates novos, maior wave, dentes de uma vez
 function metaRunTick() {
   if (mode !== 'rogue') return;

@@ -3560,3 +3560,12 @@ Testado no navegador: somar, comprar na mala do contrabandista e tirar as de tes
 - Oficina do Bill e Boa Lábia (itens de cauda) usam os mesmos ícones, então mudaram junto.
 
 Testado no navegador: os 6 ícones, os dois itens de cauda e a conferência de todas as relíquias.
+
+## Reset da progressão (ranking intacto)
+
+- **`supabase/reset-progresso.sql`:** guarda cópia em `progress_antes_reset` e `discoveries_antes_reset`, zera `progress` e `discoveries` e cria as funções `save_progress2`, `get_progress2`, `discover2` e `get_discoveries2`. As antigas ficam sem permissão, para um jogo velho aberto não devolver o progresso. Rodar de novo não apaga nada.
+- **Não muda:** ranking e apelidos (`players`), histórico de partidas, marcos e suporte.
+- **No jogo (`SAVE_ERA`):** save de era antiga é limpo uma vez em cada navegador, com cópia em `antes_reset`. Ficam token, apelido, configurações, música e partidas ainda não enviadas. Para um reset futuro é preciso mudar a era e também o banco.
+- **Ordem:** primeiro o SQL, depois publicar o `index.html`. Não rodar mais `progresso.sql` nem `jacarepedia.sql`.
+
+Testado no navegador com um save falso: limpou uma vez, manteve token e apelido, e o progresso novo continuou depois de recarregar. Um save velho regravado por uma aba antiga é ignorado (o `gs_meta` leva a era), e o JOGAR volta a oferecer o tutorial. O SQL foi executado em 18/12/2026.

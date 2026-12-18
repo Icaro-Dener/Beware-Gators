@@ -1,3 +1,4 @@
+-- ATENÇÃO: depois do reset-progresso.sql, NÃO rode mais este arquivo (ele religa as funções antigas, e jogos velhos devolveriam o progresso zerado).
 -- Gator Shooter: jacarés descobertos na Jacarepédia (1 linha por jogador e jacaré)
 -- Cole tudo no Supabase > SQL Editor > New query > Run. Pode rodar de novo sem problema.
 -- Usa o mesmo token secreto do ranking (o servidor guarda só o hash); funciona mesmo sem apelido.
