@@ -3569,3 +3569,41 @@ Testado no navegador: os 6 ícones, os dois itens de cauda e a conferência de t
 - **Ordem:** primeiro o SQL, depois publicar o `index.html`. Não rodar mais `progresso.sql` nem `jacarepedia.sql`.
 
 Testado no navegador com um save falso: limpou uma vez, manteve token e apelido, e o progresso novo continuou depois de recarregar. Um save velho regravado por uma aba antiga é ignorado (o `gs_meta` leva a era), e o JOGAR volta a oferecer o tutorial. O SQL foi executado em 18/12/2026.
+
+## Sprites que faltavam: mercadores, lápides, armadilha, caneca, poste, tronco e fogueira
+
+- **Mercadores da Jacarélandia:** os 12 itens têm ícone próprio (`sprites/interface/icones-mercadores.png`), na ordem da lista: 7 do Bill e 5 do contrabandista. O fundo dos ícones do contrabandista ficou mais claro, para a mala preta aparecer.
+- **Lápides dos manos:** uma para cada irmão do Bebezinho (`sprites/boss/lapides-manos.png`).
+- **Armadilha:** aberta e fechada (`sprites/defesas/armadilha-strip.png`).
+- **Caneca do Tio Tinga:** `sprites/defesas/caneca-tinga.png`, na mão dele e em cima da turma.
+- **Poste de luz:** `sprites/cenario/poste-luz.png`, no tutorial e ao lado da carroça do Bill. O brilho acompanha o lampião.
+- **Tronco:** `sprites/cenario/tronco.png`, nos assentos da escolha do jacaré e do tutorial, e no disfarce do Crocodilo Australiano (só no treino).
+- **Fogueira:** `sprites/cenario/fogueira.png` (lenha e pedras), com a chama animada que já existia por cima. Apagada pelo gelo, fica só a lenha.
+- **Morteiro:** atira a mesma granada do lança-granadas, girando (`drawGrenade`).
+- As imagens ficam em `PROP_IMG`, no começo do código.
+
+Testado no navegador: escolha do jacaré, tutorial, as duas lojas da cidade e uma tela com todos os sprites lado a lado. Nenhum erro no console.
+
+## Campo de treino reaberto, fogueira nova e poste do Bill
+
+- **Fogueira**: a chama agora é a `sprites/cenario/fogo-p-1..4.png` (4 quadros, a mesma das árvores queimando), em `drawFirePit`. Vale para a Jacarélandia, o tutorial e a defesa Fogueira.
+- **Poste do Bill**: `hubLantern` usa a posição fixa de `HUB.bill`; o poste fica fincado no chão e não viaja mais com a carroça na chegada.
+- **Campo de treino**: placa TREINO na cerca dos espantalhos da Jacarélandia (`HUB.train`, aparece depois da 1ª partida). E entra; a placa JACARÉLANDIA ou a pausa voltam. Código em `campo*` (modo `test`, com o terreiro do tutorial).
+  - **Tiro ao alvo** (30 s), **Só no golpe** (40 s), **Horda de treino** (ondas até cair) e **Corrida** (2 voltas pelas bandeiras): contagem de 3 s, medalhas de bronze, prata e ouro e recorde. Q para.
+  - **Armas** e **Golpes**: experimenta a arma e o golpe de cada jacaré. **Jaula**: 1 a 4 soltam jacaré, rusher, range e tank (só os já descobertos na Jacarepédia), E recolhe.
+  - **Boneco de dano**: mostra o dano por segundo dos últimos 5 s e o maior acerto.
+  - Munição sem fim (o pente ainda recarrega), poder de volta em no máximo 5 s. Cair não dá game over.
+  - Não conta para progresso, missões, ranking nem banco; só os recordes ficam no navegador (`gs_campo`). Metas em `CAMPO_ST`.
+
+Testado no navegador (simulação acelerada): os 4 desafios até o fim, troca de armas e golpes, jaula, boneco, queda, pausa, volta para a cidade, partida normal e tutorial; estatísticas iguais antes e depois e nenhum erro no console. A dificuldade das medalhas ainda não foi ajustada jogando de verdade.
+
+## Campo de treino: visual próprio, mais objetos e placas em fila
+
+- **Paleta de anoitecer** (`campoGround`, `drawCampoDusk`): grama azulada, terra lilás, calçada de pedra e luz quente nas tochas, postes e fogueira. O tutorial continua com o fim de tarde dele.
+- **Disposição nova** (px do mundo): placas em fila no alto, casa à esquerda (`CAMPO_HOUSE`), arena de areia no meio com a jaula na entrada, estande à direita, acampamento embaixo e três espantalhos soltos. O próximo mapa devolve a casa ao centro.
+- **Objetos** em `CAMPO_DECO` (colisão em `CAMPO_SOL`): barraca, fogueira, toras, baú, caixotes, barris, fardos de feno, cavalete de armas, tochas, postes, cercas e varal de bandeirinhas.
+- **Placas** só com o desenho: moldura dourada nos desafios, medalha no canto. Nome, regra, recorde e medalhas ficam no **painel do canto superior direito**, que também mostra o desafio em andamento e o resultado.
+- Saíram o boneco de dano (texto e dano por segundo) e a faixa fixa do topo.
+- A casa só vira alvo (e mostra vida) na Horda; nos outros os jacarés vão atrás do jogador. Metas da Corrida refeitas para o percurso novo: 17, 13,5 e 11 s.
+
+Testado no navegador (simulação acelerada): os 4 desafios, troca de arma e golpe, jaula, saída para a cidade, partida normal e tutorial.
